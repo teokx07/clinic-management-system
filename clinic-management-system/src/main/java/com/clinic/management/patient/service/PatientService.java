@@ -1,7 +1,7 @@
-package com.clinic.management.service;
+package com.clinic.management.patient.service;
 
-import com.clinic.management.entity.Patient;
-import com.clinic.management.repository.PatientRepository;
+import com.clinic.management.patient.entity.Patient;
+import com.clinic.management.patient.repository.PatientRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;

@@ -1,4 +1,4 @@
-package com.clinic.management.entity;
+package com.clinic.management.patient.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;

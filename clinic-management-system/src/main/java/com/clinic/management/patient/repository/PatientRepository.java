@@ -1,6 +1,6 @@
-package com.clinic.management.repository;
+package com.clinic.management.patient.repository;
 
-import com.clinic.management.entity.Patient;
+import com.clinic.management.patient.entity.Patient;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
