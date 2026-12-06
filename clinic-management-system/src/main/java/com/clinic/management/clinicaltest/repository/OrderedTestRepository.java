@@ -30,6 +30,11 @@ public interface OrderedTestRepository
             ClinicalTestStatus testStatus
     );
 
+    boolean existsByMedicalRecordMedicalRecordIdAndTestStatus(
+            Long medicalRecordId,
+            ClinicalTestStatus testStatus
+    );
+
     boolean existsByMedicalRecordMedicalRecordIdAndTestStatusNot(
             Long medicalRecordId,
             ClinicalTestStatus testStatus

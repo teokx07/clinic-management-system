@@ -4,7 +4,9 @@ package com.clinic.management.medicalrecord.service;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.ClinicalTestStatus;
 import com.clinic.management.common.enums.MedicalRecordStatus;
 import com.clinic.management.common.enums.PrescriptionStatus;
 import com.clinic.management.common.enums.UserRole;
@@ -35,19 +37,22 @@ public class MedicalRecordService {
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final PrescriptionRepository prescriptionRepository;
+    private final OrderedTestRepository orderedTestRepository;
 
     public MedicalRecordService(
             MedicalRecordRepository medicalRecordRepository,
             AppointmentRepository appointmentRepository,
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
-            PrescriptionRepository prescriptionRepository
+            PrescriptionRepository prescriptionRepository,
+            OrderedTestRepository orderedTestRepository
     ) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.prescriptionRepository = prescriptionRepository;
+        this.orderedTestRepository = orderedTestRepository;
     }
 
     @Transactional
@@ -163,6 +168,18 @@ public class MedicalRecordService {
                 != MedicalRecordStatus.DRAFT) {
             throw new IllegalStateException(
                     "Only draft medical records can be finalized."
+            );
+        }
+
+        boolean hasPendingTests = orderedTestRepository
+                .existsByMedicalRecordMedicalRecordIdAndTestStatus(
+                        medicalRecordId,
+                        ClinicalTestStatus.PENDING
+                );
+
+        if (hasPendingTests) {
+            throw new IllegalStateException(
+                    "All requested clinical tests must be recorded before finalizing this medical record."
             );
         }
 

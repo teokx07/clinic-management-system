@@ -433,25 +433,31 @@ public class OrderedTestService {
                 test.getTestStatus() != ClinicalTestStatus.PENDING
         );
 
+        boolean wasAwaitingResults =
+                medicalRecord.getRecordStatus()
+                        == MedicalRecordStatus.AWAITING_TEST_RESULTS;
+
         if (allResultsRecorded) {
             medicalRecord.setRecordStatus(MedicalRecordStatus.DRAFT);
             medicalRecordRepository.save(medicalRecord);
 
-            Doctor doctor = medicalRecord.getDoctor();
+            if (wasAwaitingResults) {
+                Doctor doctor = medicalRecord.getDoctor();
 
-            notificationService.createNotification(
-                    doctor.getUserAccount(),
-                    null,
-                    "MEDICAL_RECORD",
-                    medicalRecord.getMedicalRecordId(),
-                    "All clinical test results received",
-                    "All requested clinical test results for medical record "
-                            + medicalRecord.getMedicalRecordId()
-                            + " have been recorded. You can review the results and complete the medical record.",
-                    "CLINICAL_TESTS_COMPLETED",
-                    MedicalRecordStatus.AWAITING_TEST_RESULTS.name(),
-                    MedicalRecordStatus.DRAFT.name()
-            );
+                notificationService.createNotification(
+                        doctor.getUserAccount(),
+                        null,
+                        "MEDICAL_RECORD",
+                        medicalRecord.getMedicalRecordId(),
+                        "All clinical test results received",
+                        "All requested clinical test results for medical record "
+                                + medicalRecord.getMedicalRecordId()
+                                + " have been recorded. You can review the results and complete the medical record.",
+                        "CLINICAL_TESTS_COMPLETED",
+                        MedicalRecordStatus.AWAITING_TEST_RESULTS.name(),
+                        MedicalRecordStatus.DRAFT.name()
+                );
+            }
         } else {
             medicalRecord.setRecordStatus(
                     MedicalRecordStatus.AWAITING_TEST_RESULTS
