@@ -1,4 +1,3 @@
-
 package com.clinic.management.clinicaltest.repository;
 
 import com.clinic.management.clinicaltest.entity.OrderedTest;
@@ -19,6 +18,20 @@ public interface OrderedTestRepository
 
     List<OrderedTest> findAllByAppointmentAppointmentIdAndTestStatus(
             Long appointmentId,
+            ClinicalTestStatus testStatus
+    );
+
+    List<OrderedTest> findAllByMedicalRecordMedicalRecordIdOrderByCreatedAtAsc(
+            Long medicalRecordId
+    );
+
+    List<OrderedTest> findAllByMedicalRecordMedicalRecordIdAndTestStatus(
+            Long medicalRecordId,
+            ClinicalTestStatus testStatus
+    );
+
+    boolean existsByMedicalRecordMedicalRecordIdAndTestStatusNot(
+            Long medicalRecordId,
             ClinicalTestStatus testStatus
     );
 

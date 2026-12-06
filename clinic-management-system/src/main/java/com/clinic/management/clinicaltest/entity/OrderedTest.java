@@ -1,8 +1,11 @@
+
 package com.clinic.management.clinicaltest.entity;
 
 import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.branch.entity.Branch;
 import com.clinic.management.common.enums.ClinicalTestStatus;
 import com.clinic.management.doctor.entity.Doctor;
+import com.clinic.management.medicalrecord.entity.MedicalRecord;
 import com.clinic.management.receptionist.entity.Receptionist;
 import jakarta.persistence.*;
 
@@ -18,12 +21,16 @@ public class OrderedTest {
     private Long orderedTestId;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "medical_record_id", nullable = false)
+    private MedicalRecord medicalRecord;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "appointment_id", nullable = false)
     private Appointment appointment;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "branch_id", nullable = false)
-    private com.clinic.management.branch.entity.Branch branch;
+    private Branch branch;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "clinical_test_type_id", nullable = false)
@@ -72,6 +79,14 @@ public class OrderedTest {
         return orderedTestId;
     }
 
+    public MedicalRecord getMedicalRecord() {
+        return medicalRecord;
+    }
+
+    public void setMedicalRecord(MedicalRecord medicalRecord) {
+        this.medicalRecord = medicalRecord;
+    }
+
     public Appointment getAppointment() {
         return appointment;
     }
@@ -80,11 +95,11 @@ public class OrderedTest {
         this.appointment = appointment;
     }
 
-    public com.clinic.management.branch.entity.Branch getBranch() {
+    public Branch getBranch() {
         return branch;
     }
 
-    public void setBranch(com.clinic.management.branch.entity.Branch branch) {
+    public void setBranch(Branch branch) {
         this.branch = branch;
     }
 

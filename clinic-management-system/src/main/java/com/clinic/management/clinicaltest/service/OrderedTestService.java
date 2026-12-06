@@ -18,9 +18,13 @@ import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
 import com.clinic.management.clinicaltest.repository.TestResultHistoryRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.ClinicalTestStatus;
+import com.clinic.management.common.enums.MedicalRecordStatus;
 import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.doctor.entity.Doctor;
 import com.clinic.management.doctor.repository.DoctorRepository;
+import com.clinic.management.medicalrecord.entity.MedicalRecord;
+import com.clinic.management.medicalrecord.repository.MedicalRecordRepository;
+import com.clinic.management.notification.service.NotificationService;
 import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -40,28 +44,30 @@ public class OrderedTestService {
     private final TestResultHistoryRepository testResultHistoryRepository;
     private final ClinicalTestTypeRepository clinicalTestTypeRepository;
     private final AppointmentRepository appointmentRepository;
+    private final MedicalRecordRepository medicalRecordRepository;
     private final DoctorRepository doctorRepository;
     private final ReceptionistRepository receptionistRepository;
+    private final NotificationService notificationService;
 
     public OrderedTestService(
             OrderedTestRepository orderedTestRepository,
             TestResultHistoryRepository testResultHistoryRepository,
             ClinicalTestTypeRepository clinicalTestTypeRepository,
             AppointmentRepository appointmentRepository,
+            MedicalRecordRepository medicalRecordRepository,
             DoctorRepository doctorRepository,
-            ReceptionistRepository receptionistRepository
+            ReceptionistRepository receptionistRepository,
+            NotificationService notificationService
     ) {
         this.orderedTestRepository = orderedTestRepository;
         this.testResultHistoryRepository = testResultHistoryRepository;
         this.clinicalTestTypeRepository = clinicalTestTypeRepository;
         this.appointmentRepository = appointmentRepository;
+        this.medicalRecordRepository = medicalRecordRepository;
         this.doctorRepository = doctorRepository;
         this.receptionistRepository = receptionistRepository;
+        this.notificationService = notificationService;
     }
-
-    // =========================================================
-    // ORDER CLINICAL TESTS
-    // =========================================================
 
     public List<OrderedClinicalTestResponse> orderClinicalTests(
             Long appointmentId,
@@ -111,12 +117,35 @@ public class OrderedTestService {
             );
         }
 
+        MedicalRecord medicalRecord = medicalRecordRepository
+                .findCurrentRecordByAppointmentId(appointmentId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "A current medical record must exist before ordering clinical tests."
+                        )
+                );
+
+        if (!medicalRecord.getDoctor().getDoctorId()
+                .equals(doctor.getDoctorId())) {
+            throw new IllegalArgumentException(
+                    "You can only order tests for your own medical records."
+            );
+        }
+
+        if (medicalRecord.getRecordStatus() != MedicalRecordStatus.DRAFT
+                && medicalRecord.getRecordStatus()
+                != MedicalRecordStatus.AWAITING_TEST_RESULTS) {
+            throw new IllegalStateException(
+                    "Clinical tests cannot be ordered for this medical record."
+            );
+        }
+
         Branch branch = appointment.getBranch();
 
         List<OrderedTest> existingTests =
                 orderedTestRepository
-                        .findAllByAppointmentAppointmentIdOrderByCreatedAtAsc(
-                                appointmentId
+                        .findAllByMedicalRecordMedicalRecordIdOrderByCreatedAtAsc(
+                                medicalRecord.getMedicalRecordId()
                         );
 
         Set<Long> existingTypeIds = new HashSet<>();
@@ -130,8 +159,7 @@ public class OrderedTestService {
         for (Long testTypeId : testTypeIds) {
             if (existingTypeIds.contains(testTypeId)) {
                 throw new IllegalArgumentException(
-                        "A selected clinical test has already been ordered "
-                                + "for this appointment."
+                        "A selected clinical test has already been ordered for this medical record."
                 );
             }
         }
@@ -147,14 +175,13 @@ public class OrderedTestService {
                                     .filter(ClinicalTestType::isActive)
                                     .orElseThrow(() ->
                                             new EntityNotFoundException(
-                                                    "An active clinical test "
-                                                            + "was not found "
-                                                            + "at this Branch."
+                                                    "An active clinical test was not found at this branch."
                                             )
                                     );
 
                     OrderedTest orderedTest = new OrderedTest();
 
+                    orderedTest.setMedicalRecord(medicalRecord);
                     orderedTest.setAppointment(appointment);
                     orderedTest.setBranch(branch);
                     orderedTest.setClinicalTestType(testType);
@@ -165,14 +192,16 @@ public class OrderedTestService {
                 })
                 .toList();
 
+        medicalRecord.setRecordStatus(
+                MedicalRecordStatus.AWAITING_TEST_RESULTS
+        );
+
+        medicalRecordRepository.save(medicalRecord);
+
         return savedTests.stream()
                 .map(this::toOrderedTestResponse)
                 .toList();
     }
-
-    // =========================================================
-    // GET APPOINTMENT TESTS
-    // =========================================================
 
     @Transactional(readOnly = true)
     public List<OrderedClinicalTestResponse> getAppointmentTests(
@@ -191,10 +220,6 @@ public class OrderedTestService {
                 .map(this::toOrderedTestResponse)
                 .toList();
     }
-
-    // =========================================================
-    // RECORD TEST RESULT
-    // =========================================================
 
     public OrderedClinicalTestResponse recordTestResult(
             Long orderedTestId,
@@ -226,12 +251,11 @@ public class OrderedTestService {
 
         OrderedTest savedTest = orderedTestRepository.save(orderedTest);
 
+        notifyDoctorOfResultUpdate(savedTest, receptionist);
+        updateMedicalRecordTestStatus(savedTest.getMedicalRecord());
+
         return toOrderedTestResponse(savedTest);
     }
-
-    // =========================================================
-    // CORRECT TEST RESULT
-    // =========================================================
 
     public OrderedClinicalTestResponse correctTestResult(
             Long orderedTestId,
@@ -300,20 +324,17 @@ public class OrderedTestService {
         orderedTest.setResultNotes(normalizeText(request.resultNotes()));
         orderedTest.setRecordedByReceptionist(receptionist);
         orderedTest.setRecordedAt(LocalDateTime.now());
-
-        // A corrected result must be reviewed again by a Doctor.
         orderedTest.setReviewedByDoctor(null);
         orderedTest.setReviewedAt(null);
         orderedTest.setTestStatus(ClinicalTestStatus.RECORDED);
 
         OrderedTest savedTest = orderedTestRepository.save(orderedTest);
 
+        notifyDoctorOfResultUpdate(savedTest, receptionist);
+        updateMedicalRecordTestStatus(savedTest.getMedicalRecord());
+
         return toOrderedTestResponse(savedTest);
     }
-
-    // =========================================================
-    // DOCTOR REVIEW
-    // =========================================================
 
     public OrderedClinicalTestResponse reviewTestResult(
             Long orderedTestId,
@@ -354,10 +375,6 @@ public class OrderedTestService {
         return toOrderedTestResponse(savedTest);
     }
 
-    // =========================================================
-    // TEST RESULT HISTORY
-    // =========================================================
-
     @Transactional(readOnly = true)
     public List<TestResultHistoryResponse> getTestResultHistory(
             Long orderedTestId,
@@ -381,9 +398,67 @@ public class OrderedTestService {
                 .toList();
     }
 
-    // =========================================================
-    // ACTOR VALIDATION
-    // =========================================================
+    private void notifyDoctorOfResultUpdate(
+            OrderedTest orderedTest,
+            Receptionist receptionist
+    ) {
+        Doctor doctor = orderedTest.getOrderedByDoctor();
+
+        notificationService.createNotification(
+                doctor.getUserAccount(),
+                receptionist.getUserAccount(),
+                "ORDERED_TEST",
+                orderedTest.getOrderedTestId(),
+                "Clinical test result updated",
+                "A clinical test result for "
+                        + orderedTest.getClinicalTestType().getTestName()
+                        + " has been recorded or corrected.",
+                "CLINICAL_TEST_RESULT_UPDATED",
+                null,
+                orderedTest.getTestStatus().name()
+        );
+    }
+
+    private void updateMedicalRecordTestStatus(
+            MedicalRecord medicalRecord
+    ) {
+        List<OrderedTest> tests =
+                orderedTestRepository
+                        .findAllByMedicalRecordMedicalRecordIdOrderByCreatedAtAsc(
+                                medicalRecord.getMedicalRecordId()
+                        );
+
+        boolean allResultsRecorded = !tests.isEmpty()
+                && tests.stream().allMatch(test ->
+                test.getTestStatus() != ClinicalTestStatus.PENDING
+        );
+
+        if (allResultsRecorded) {
+            medicalRecord.setRecordStatus(MedicalRecordStatus.DRAFT);
+            medicalRecordRepository.save(medicalRecord);
+
+            Doctor doctor = medicalRecord.getDoctor();
+
+            notificationService.createNotification(
+                    doctor.getUserAccount(),
+                    null,
+                    "MEDICAL_RECORD",
+                    medicalRecord.getMedicalRecordId(),
+                    "All clinical test results received",
+                    "All requested clinical test results for medical record "
+                            + medicalRecord.getMedicalRecordId()
+                            + " have been recorded. You can review the results and complete the medical record.",
+                    "CLINICAL_TESTS_COMPLETED",
+                    MedicalRecordStatus.AWAITING_TEST_RESULTS.name(),
+                    MedicalRecordStatus.DRAFT.name()
+            );
+        } else {
+            medicalRecord.setRecordStatus(
+                    MedicalRecordStatus.AWAITING_TEST_RESULTS
+            );
+            medicalRecordRepository.save(medicalRecord);
+        }
+    }
 
     private Doctor getActiveDoctor(UserAccount actor) {
         validateActor(actor, UserRole.DOCTOR);
@@ -400,7 +475,7 @@ public class OrderedTestService {
         if (doctor.getBranch() == null
                 || !doctor.getBranch().isActive()) {
             throw new IllegalArgumentException(
-                    "The Doctor's assigned Branch is inactive."
+                    "The Doctor's assigned branch is inactive."
             );
         }
 
@@ -415,15 +490,14 @@ public class OrderedTestService {
                 .filter(Receptionist::isActive)
                 .orElseThrow(() ->
                         new IllegalArgumentException(
-                                "No active Receptionist profile is linked "
-                                        + "to this account."
+                                "No active Receptionist profile is linked to this account."
                         )
                 );
 
         if (receptionist.getBranch() == null
                 || !receptionist.getBranch().isActive()) {
             throw new IllegalArgumentException(
-                    "The Receptionist's assigned Branch is inactive."
+                    "The Receptionist's assigned branch is inactive."
             );
         }
 
@@ -468,22 +542,16 @@ public class OrderedTestService {
             if (!appointment.getBranch().getBranchId()
                     .equals(receptionist.getBranch().getBranchId())) {
                 throw new IllegalArgumentException(
-                        "Receptionists can only access tests "
-                                + "at their assigned Branch."
+                        "Receptionists can only access tests at their assigned branch."
                 );
             }
 
         } else {
             throw new IllegalArgumentException(
-                    "Patients cannot access clinical test records "
-                            + "through this operation."
+                    "Patients cannot access clinical test records through this operation."
             );
         }
     }
-
-    // =========================================================
-    // ENTITY LOOKUPS
-    // =========================================================
 
     private Appointment getAppointment(Long appointmentId) {
         if (appointmentId == null || appointmentId <= 0) {
@@ -511,15 +579,10 @@ public class OrderedTestService {
                 )
                 .orElseThrow(() ->
                         new EntityNotFoundException(
-                                "Ordered clinical test not found "
-                                        + "at your assigned Branch."
+                                "Ordered clinical test not found at your assigned branch."
                         )
                 );
     }
-
-    // =========================================================
-    // VALIDATION HELPERS
-    // =========================================================
 
     private void validateResultRequest(String resultValue) {
         if (resultValue == null || resultValue.isBlank()) {
@@ -550,10 +613,6 @@ public class OrderedTestService {
 
         return normalized;
     }
-
-    // =========================================================
-    // RESPONSE MAPPING
-    // =========================================================
 
     private OrderedClinicalTestResponse toOrderedTestResponse(
             OrderedTest orderedTest
