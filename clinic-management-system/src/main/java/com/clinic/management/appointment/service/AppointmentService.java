@@ -1,0 +1,1152 @@
+
+package com.clinic.management.appointment.service;
+
+import com.clinic.management.account.entity.UserAccount;
+import com.clinic.management.appointment.dto.AppointmentBookingRequest;
+import com.clinic.management.appointment.dto.AppointmentCancellationRequest;
+import com.clinic.management.appointment.dto.AppointmentHistoryResponse;
+import com.clinic.management.appointment.dto.AppointmentRescheduleRequest;
+import com.clinic.management.appointment.dto.AppointmentResponse;
+import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.appointment.entity.AppointmentHistory;
+import com.clinic.management.appointment.repository.AppointmentHistoryRepository;
+import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.branch.entity.Branch;
+import com.clinic.management.branch.entity.BranchOperatingHours;
+import com.clinic.management.branch.repository.BranchOperatingHoursRepository;
+import com.clinic.management.clinicaltest.entity.OrderedTest;
+import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
+import com.clinic.management.common.enums.AppointmentHistoryAction;
+import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.AppointmentType;
+import com.clinic.management.common.enums.AppointmentVisitType;
+import com.clinic.management.common.enums.ClinicalTestStatus;
+import com.clinic.management.common.enums.ClinicDayOfWeek;
+import com.clinic.management.common.enums.UserRole;
+import com.clinic.management.doctor.entity.Doctor;
+import com.clinic.management.doctor.entity.DoctorSchedule;
+import com.clinic.management.doctor.repository.DoctorRepository;
+import com.clinic.management.doctor.repository.DoctorScheduleRepository;
+import com.clinic.management.patient.entity.Patient;
+import com.clinic.management.patient.repository.PatientRepository;
+import com.clinic.management.receptionist.entity.Receptionist;
+import com.clinic.management.receptionist.repository.ReceptionistRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.List;
+
+@Service
+@Transactional
+public class AppointmentService {
+
+    private static final int STANDARD_DURATION_MINUTES = 15;
+    private static final int LONG_DURATION_MINUTES = 30;
+    private static final int MINIMUM_BOOKING_LEAD_MINUTES = 10;
+    private static final int CANCELLATION_CUTOFF_HOURS = 24;
+
+    private static final List<AppointmentStatus> OCCUPYING_STATUSES =
+            List.of(
+                    AppointmentStatus.CONFIRMED,
+                    AppointmentStatus.AWAITING_TEST_RESULTS
+            );
+
+    private final AppointmentRepository appointmentRepository;
+    private final AppointmentHistoryRepository appointmentHistoryRepository;
+    private final PatientRepository patientRepository;
+    private final DoctorRepository doctorRepository;
+    private final DoctorScheduleRepository doctorScheduleRepository;
+    private final ReceptionistRepository receptionistRepository;
+    private final BranchOperatingHoursRepository branchOperatingHoursRepository;
+    private final OrderedTestRepository orderedTestRepository;
+
+    public AppointmentService(
+            AppointmentRepository appointmentRepository,
+            AppointmentHistoryRepository appointmentHistoryRepository,
+            PatientRepository patientRepository,
+            DoctorRepository doctorRepository,
+            DoctorScheduleRepository doctorScheduleRepository,
+            ReceptionistRepository receptionistRepository,
+            BranchOperatingHoursRepository branchOperatingHoursRepository,
+            OrderedTestRepository orderedTestRepository
+    ) {
+        this.appointmentRepository = appointmentRepository;
+        this.appointmentHistoryRepository = appointmentHistoryRepository;
+        this.patientRepository = patientRepository;
+        this.doctorRepository = doctorRepository;
+        this.doctorScheduleRepository = doctorScheduleRepository;
+        this.receptionistRepository = receptionistRepository;
+        this.branchOperatingHoursRepository = branchOperatingHoursRepository;
+        this.orderedTestRepository = orderedTestRepository;
+    }
+
+    // =========================================================
+    // PATIENT BOOKING
+    // =========================================================
+
+    public AppointmentResponse bookAppointmentForPatient(
+            AppointmentBookingRequest request,
+            UserAccount actor
+    ) {
+        validateActorAccount(actor, UserRole.PATIENT);
+
+        Patient patient = patientRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Patient::isActive)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "No active Patient profile is linked to this account."
+                        )
+                );
+
+        if (request.appointmentType() != AppointmentType.SCHEDULED) {
+            throw new IllegalArgumentException(
+                    "Patients can only book scheduled appointments."
+            );
+        }
+
+        return createAppointment(patient, request, actor, null);
+    }
+
+    // =========================================================
+    // RECEPTIONIST BOOKING
+    // =========================================================
+
+    public AppointmentResponse bookAppointmentForReceptionist(
+            Long patientId,
+            AppointmentBookingRequest request,
+            UserAccount actor
+    ) {
+        validateActorAccount(actor, UserRole.RECEPTIONIST);
+
+        Receptionist receptionist = getActiveReceptionist(actor);
+
+        Patient patient = patientRepository.findById(patientId)
+                .filter(Patient::isActive)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Active Patient not found."
+                        )
+                );
+
+        return createAppointment(
+                patient,
+                request,
+                actor,
+                receptionist
+        );
+    }
+
+    private AppointmentResponse createAppointment(
+            Patient patient,
+            AppointmentBookingRequest request,
+            UserAccount actor,
+            Receptionist receptionist
+    ) {
+        validateBookingRequest(request);
+
+        if (receptionist == null
+                && request.appointmentType() != AppointmentType.SCHEDULED) {
+            throw new IllegalArgumentException(
+                    "Only Receptionists can create walk-in appointments."
+            );
+        }
+
+        Doctor doctor = doctorRepository.findByIdForUpdate(
+                        request.doctorId()
+                )
+                .filter(Doctor::isActive)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Active Doctor not found."
+                        )
+                );
+
+        if (doctor.getUserAccount() == null
+                || !doctor.getUserAccount().isActive()
+                || doctor.getUserAccount().getRole() != UserRole.DOCTOR) {
+            throw new IllegalArgumentException(
+                    "The Doctor account is inactive or invalid."
+            );
+        }
+
+        Branch branch = doctor.getBranch();
+
+        if (branch == null || !branch.isActive()) {
+            throw new IllegalArgumentException(
+                    "The Doctor's assigned Branch is inactive."
+            );
+        }
+
+        if (receptionist != null
+                && !receptionist.getBranch().getBranchId()
+                .equals(branch.getBranchId())) {
+            throw new IllegalArgumentException(
+                    "Receptionists can only book appointments "
+                            + "for Doctors at their assigned Branch."
+            );
+        }
+
+        LocalTime endTime = calculateEndTime(
+                request.startTime(),
+                request.visitType()
+        );
+
+        validateBookingLeadTime(
+                request.appointmentDate(),
+                request.startTime()
+        );
+
+        validateDoctorSchedule(
+                doctor,
+                request.appointmentDate(),
+                request.startTime(),
+                endTime
+        );
+
+        validateBranchOperatingHours(
+                branch,
+                request.appointmentDate(),
+                request.startTime(),
+                endTime
+        );
+
+        validateAvailability(
+                doctor,
+                request.appointmentDate(),
+                request.startTime(),
+                endTime,
+                null
+        );
+
+        Appointment appointment = new Appointment();
+
+        appointment.setPatient(patient);
+        appointment.setDoctor(doctor);
+        appointment.setBranch(branch);
+        appointment.setAppointmentDate(request.appointmentDate());
+        appointment.setStartTime(request.startTime());
+        appointment.setVisitType(request.visitType());
+        appointment.setAppointmentType(request.appointmentType());
+        appointment.setReason(normalizeReason(request.reason()));
+        appointment.setStatus(AppointmentStatus.CONFIRMED);
+        appointment.setCreatedByAccount(actor);
+
+        Appointment savedAppointment =
+                appointmentRepository.save(appointment);
+
+        recordHistory(
+                savedAppointment,
+                AppointmentHistoryAction.BOOKED,
+                null,
+                savedAppointment.getVisitType(),
+                null,
+                null,
+                savedAppointment.getAppointmentDate(),
+                savedAppointment.getStartTime(),
+                null,
+                savedAppointment.getStatus(),
+                request.reason(),
+                actor
+        );
+
+        return toAppointmentResponse(savedAppointment);
+    }
+
+    // =========================================================
+    // RESCHEDULING
+    // =========================================================
+
+    public AppointmentResponse rescheduleAppointment(
+            Long appointmentId,
+            AppointmentRescheduleRequest request,
+            UserAccount actor
+    ) {
+        validateActiveActor(actor);
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Appointment not found."
+                        )
+                );
+
+        validateAppointmentAccess(appointment, actor);
+
+        if (appointment.getStatus() != AppointmentStatus.CONFIRMED) {
+            throw new IllegalArgumentException(
+                    "Only confirmed appointments can be rescheduled."
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        LocalDateTime originalStart = appointment.getAppointmentDate()
+                .atTime(appointment.getStartTime());
+
+        if (Duration.between(now, originalStart)
+                .compareTo(Duration.ofHours(CANCELLATION_CUTOFF_HOURS)) < 0) {
+            throw new IllegalArgumentException(
+                    "Appointments must be rescheduled at least "
+                            + "24 hours before their scheduled start."
+            );
+        }
+
+        validateRescheduleRequest(request);
+
+        Doctor doctor = doctorRepository.findByIdForUpdate(
+                        appointment.getDoctor().getDoctorId()
+                )
+                .filter(Doctor::isActive)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "The assigned Doctor is inactive."
+                        )
+                );
+
+        LocalTime newEndTime = calculateEndTime(
+                request.startTime(),
+                request.visitType()
+        );
+
+        validateBookingLeadTime(
+                request.appointmentDate(),
+                request.startTime()
+        );
+
+        validateDoctorSchedule(
+                doctor,
+                request.appointmentDate(),
+                request.startTime(),
+                newEndTime
+        );
+
+        validateBranchOperatingHours(
+                appointment.getBranch(),
+                request.appointmentDate(),
+                request.startTime(),
+                newEndTime
+        );
+
+        validateAvailability(
+                doctor,
+                request.appointmentDate(),
+                request.startTime(),
+                newEndTime,
+                appointment.getAppointmentId()
+        );
+
+        AppointmentVisitType oldVisitType = appointment.getVisitType();
+        LocalDate oldDate = appointment.getAppointmentDate();
+        LocalTime oldStartTime = appointment.getStartTime();
+        AppointmentStatus oldStatus = appointment.getStatus();
+
+        appointment.setAppointmentDate(request.appointmentDate());
+        appointment.setStartTime(request.startTime());
+        appointment.setVisitType(request.visitType());
+
+        if (request.reason() != null
+                && !request.reason().isBlank()) {
+            appointment.setReason(normalizeReason(request.reason()));
+        }
+
+        // A reminder for the previous appointment time must not be reused.
+        appointment.setReminderSentAt(null);
+
+        Appointment savedAppointment =
+                appointmentRepository.save(appointment);
+
+        recordHistory(
+                savedAppointment,
+                AppointmentHistoryAction.RESCHEDULED,
+                oldVisitType,
+                savedAppointment.getVisitType(),
+                oldDate,
+                oldStartTime,
+                savedAppointment.getAppointmentDate(),
+                savedAppointment.getStartTime(),
+                oldStatus,
+                savedAppointment.getStatus(),
+                request.reason(),
+                actor
+        );
+
+        return toAppointmentResponse(savedAppointment);
+    }
+
+    // =========================================================
+    // CANCELLATION
+    // =========================================================
+
+    public AppointmentResponse cancelAppointment(
+            Long appointmentId,
+            AppointmentCancellationRequest request,
+            UserAccount actor
+    ) {
+        validateActiveActor(actor);
+
+        if (request == null
+                || request.reason() == null
+                || request.reason().isBlank()) {
+            throw new IllegalArgumentException(
+                    "A cancellation reason is required."
+            );
+        }
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Appointment not found."
+                        )
+                );
+
+        validateAppointmentAccess(appointment, actor);
+
+        if (appointment.getStatus() != AppointmentStatus.CONFIRMED) {
+            throw new IllegalArgumentException(
+                    "Only confirmed appointments can be cancelled."
+            );
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        LocalDateTime appointmentStart = appointment.getAppointmentDate()
+                .atTime(appointment.getStartTime());
+
+        if (Duration.between(now, appointmentStart)
+                .compareTo(Duration.ofHours(CANCELLATION_CUTOFF_HOURS)) < 0) {
+            throw new IllegalArgumentException(
+                    "Appointments must be cancelled at least "
+                            + "24 hours before their scheduled start."
+            );
+        }
+
+        AppointmentVisitType oldVisitType = appointment.getVisitType();
+        LocalDate oldDate = appointment.getAppointmentDate();
+        LocalTime oldStartTime = appointment.getStartTime();
+        AppointmentStatus oldStatus = appointment.getStatus();
+
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+
+        Appointment savedAppointment =
+                appointmentRepository.save(appointment);
+
+        recordHistory(
+                savedAppointment,
+                AppointmentHistoryAction.CANCELLED,
+                oldVisitType,
+                oldVisitType,
+                oldDate,
+                oldStartTime,
+                oldDate,
+                oldStartTime,
+                oldStatus,
+                AppointmentStatus.CANCELLED,
+                request.reason(),
+                actor
+        );
+
+        return toAppointmentResponse(savedAppointment);
+    }
+
+    // =========================================================
+    // STATUS MANAGEMENT
+    // =========================================================
+
+    public AppointmentResponse updateAppointmentStatus(
+            Long appointmentId,
+            AppointmentStatus newStatus,
+            String reason,
+            UserAccount actor
+    ) {
+        validateActiveActor(actor);
+
+        if (newStatus == null) {
+            throw new IllegalArgumentException(
+                    "Appointment status is required."
+            );
+        }
+
+        if (newStatus == AppointmentStatus.CANCELLED) {
+            throw new IllegalArgumentException(
+                    "Use the cancellation operation to cancel appointments."
+            );
+        }
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Appointment not found."
+                        )
+                );
+
+        validateAppointmentAccess(appointment, actor);
+
+        AppointmentStatus oldStatus = appointment.getStatus();
+
+        if (!isValidStatusTransition(appointment, newStatus, actor.getRole())) {
+            throw new IllegalArgumentException(
+                    "The requested appointment status transition is not permitted."
+            );
+        }
+
+        AppointmentHistoryAction action = switch (newStatus) {
+            case NO_SHOW -> AppointmentHistoryAction.NO_SHOW;
+            case AWAITING_TEST_RESULTS ->
+                    AppointmentHistoryAction.AWAITING_TEST_RESULTS;
+            case COMPLETED -> AppointmentHistoryAction.COMPLETED;
+            default -> AppointmentHistoryAction.STATUS_CHANGED;
+        };
+
+        appointment.setStatus(newStatus);
+
+        Appointment savedAppointment =
+                appointmentRepository.save(appointment);
+
+        recordHistory(
+                savedAppointment,
+                action,
+                savedAppointment.getVisitType(),
+                savedAppointment.getVisitType(),
+                savedAppointment.getAppointmentDate(),
+                savedAppointment.getStartTime(),
+                savedAppointment.getAppointmentDate(),
+                savedAppointment.getStartTime(),
+                oldStatus,
+                newStatus,
+                reason,
+                actor
+        );
+
+        return toAppointmentResponse(savedAppointment);
+    }
+
+    private boolean isValidStatusTransition(
+            Appointment appointment,
+            AppointmentStatus newStatus,
+            UserRole role
+    ) {
+        AppointmentStatus oldStatus = appointment.getStatus();
+
+        if (oldStatus == AppointmentStatus.CONFIRMED
+                && newStatus == AppointmentStatus.NO_SHOW) {
+            return role == UserRole.DOCTOR
+                    || role == UserRole.RECEPTIONIST;
+        }
+
+        if (role != UserRole.DOCTOR) {
+            return false;
+        }
+
+        if (newStatus != AppointmentStatus.AWAITING_TEST_RESULTS
+                && newStatus != AppointmentStatus.COMPLETED) {
+            return false;
+        }
+
+        List<OrderedTest> orderedTests =
+                orderedTestRepository
+                        .findAllByAppointmentAppointmentIdOrderByCreatedAtAsc(
+                                appointment.getAppointmentId()
+                        );
+
+        if (oldStatus == AppointmentStatus.CONFIRMED
+                && newStatus == AppointmentStatus.AWAITING_TEST_RESULTS) {
+            return !orderedTests.isEmpty();
+        }
+
+        if (oldStatus == AppointmentStatus.CONFIRMED
+                && newStatus == AppointmentStatus.COMPLETED) {
+            return orderedTests.isEmpty();
+        }
+
+        if (oldStatus == AppointmentStatus.AWAITING_TEST_RESULTS
+                && newStatus == AppointmentStatus.COMPLETED) {
+
+            return !orderedTests.isEmpty()
+                    && orderedTests.stream().allMatch(
+                    test -> test.getTestStatus()
+                            == ClinicalTestStatus.REVIEWED
+            );
+        }
+
+        return false;
+    }
+
+    // =========================================================
+    // APPOINTMENT RETRIEVAL
+    // =========================================================
+
+    @Transactional(readOnly = true)
+    public AppointmentResponse getAppointment(Long appointmentId) {
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Appointment not found."
+                        )
+                );
+
+        return toAppointmentResponse(appointment);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> getPatientAppointments(
+            Long patientId,
+            UserAccount actor
+    ) {
+        validateActiveActor(actor);
+
+        Patient patient = patientRepository.findById(patientId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Patient not found."
+                        )
+                );
+
+        validatePatientAccess(patient, actor);
+
+        return appointmentRepository
+                .findAllByPatientOrderByAppointmentDateDescStartTimeDesc(patient)
+                .stream()
+                .map(this::toAppointmentResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> getDoctorAppointments(
+            Long doctorId,
+            LocalDate appointmentDate,
+            UserAccount actor
+    ) {
+        validateActorAccount(actor, UserRole.DOCTOR);
+
+        Doctor doctor = doctorRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Doctor::isActive)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "No active Doctor profile is linked to this account."
+                        )
+                );
+
+        if (!doctor.getDoctorId().equals(doctorId)) {
+            throw new IllegalArgumentException(
+                    "Doctors can only view their own appointments."
+            );
+        }
+
+        return appointmentRepository
+                .findAllByDoctorAndAppointmentDateAndStatusInOrderByStartTimeAsc(
+                        doctor,
+                        appointmentDate,
+                        OCCUPYING_STATUSES
+                )
+                .stream()
+                .map(this::toAppointmentResponse)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<AppointmentHistoryResponse> getAppointmentHistory(
+            Long appointmentId,
+            UserAccount actor
+    ) {
+        validateActiveActor(actor);
+
+        Appointment appointment = appointmentRepository.findById(appointmentId)
+                .orElseThrow(() ->
+                        new EntityNotFoundException(
+                                "Appointment not found."
+                        )
+                );
+
+        validateAppointmentAccess(appointment, actor);
+
+        return appointmentHistoryRepository
+                .findAllByAppointmentAppointmentIdOrderByChangedAtDesc(
+                        appointmentId
+                )
+                .stream()
+                .map(this::toHistoryResponse)
+                .toList();
+    }
+
+    // =========================================================
+    // AVAILABILITY VALIDATION
+    // =========================================================
+
+    private void validateBookingLeadTime(
+            LocalDate appointmentDate,
+            LocalTime startTime
+    ) {
+        if (appointmentDate == null || startTime == null) {
+            throw new IllegalArgumentException(
+                    "Appointment date and start time are required."
+            );
+        }
+
+        LocalDateTime requestedStart = appointmentDate.atTime(startTime);
+        LocalDateTime earliestAllowed =
+                LocalDateTime.now().plusMinutes(MINIMUM_BOOKING_LEAD_MINUTES);
+
+        if (requestedStart.isBefore(earliestAllowed)) {
+            throw new IllegalArgumentException(
+                    "Appointments must be booked at least "
+                            + "10 minutes in advance."
+            );
+        }
+
+        if (startTime.getSecond() != 0
+                || startTime.getNano() != 0
+                || startTime.getMinute() % 15 != 0) {
+            throw new IllegalArgumentException(
+                    "Appointment start times must align "
+                            + "with 15-minute intervals."
+            );
+        }
+    }
+
+    private void validateDoctorSchedule(
+            Doctor doctor,
+            LocalDate date,
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        ClinicDayOfWeek dayOfWeek =
+                ClinicDayOfWeek.valueOf(date.getDayOfWeek().name());
+
+        List<DoctorSchedule> schedules =
+                doctorScheduleRepository
+                        .findAllByDoctorDoctorIdAndDayOfWeekAndActiveTrue(
+                                doctor.getDoctorId(),
+                                dayOfWeek
+                        );
+
+        boolean covered = schedules.stream().anyMatch(schedule -> {
+            boolean effectiveFromValid =
+                    schedule.getEffectiveFrom() == null
+                            || !date.isBefore(schedule.getEffectiveFrom());
+
+            boolean effectiveUntilValid =
+                    schedule.getEffectiveUntil() == null
+                            || !date.isAfter(schedule.getEffectiveUntil());
+
+            return effectiveFromValid
+                    && effectiveUntilValid
+                    && !startTime.isBefore(schedule.getStartTime())
+                    && !endTime.isAfter(schedule.getEndTime());
+        });
+
+        if (!covered) {
+            throw new IllegalArgumentException(
+                    "The requested time is outside the Doctor's working schedule."
+            );
+        }
+    }
+
+    private void validateBranchOperatingHours(
+            Branch branch,
+            LocalDate date,
+            LocalTime startTime,
+            LocalTime endTime
+    ) {
+        ClinicDayOfWeek dayOfWeek =
+                ClinicDayOfWeek.valueOf(date.getDayOfWeek().name());
+
+        BranchOperatingHours operatingHours =
+                branchOperatingHoursRepository
+                        .findByBranchAndDayOfWeek(branch, dayOfWeek)
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Branch operating hours are not configured "
+                                                + "for the requested day."
+                                )
+                        );
+
+        if (operatingHours.isClosed()) {
+            throw new IllegalArgumentException(
+                    "The Branch is closed on the requested day."
+            );
+        }
+
+        if (operatingHours.getOpeningTime() == null
+                || operatingHours.getClosingTime() == null
+                || startTime.isBefore(operatingHours.getOpeningTime())
+                || endTime.isAfter(operatingHours.getClosingTime())) {
+            throw new IllegalArgumentException(
+                    "The requested appointment is outside Branch operating hours."
+            );
+        }
+    }
+
+    private void validateAvailability(
+            Doctor doctor,
+            LocalDate date,
+            LocalTime requestedStart,
+            LocalTime requestedEnd,
+            Long excludedAppointmentId
+    ) {
+        List<Appointment> existingAppointments =
+                appointmentRepository
+                        .findAllByDoctorAndAppointmentDateAndStatusIn(
+                                doctor,
+                                date,
+                                OCCUPYING_STATUSES
+                        );
+
+        for (Appointment existing : existingAppointments) {
+            if (excludedAppointmentId != null
+                    && existing.getAppointmentId().equals(excludedAppointmentId)) {
+                continue;
+            }
+
+            LocalTime existingStart = existing.getStartTime();
+            LocalTime existingEnd = calculateEndTime(
+                    existingStart,
+                    existing.getVisitType()
+            );
+
+            boolean overlaps =
+                    requestedStart.isBefore(existingEnd)
+                            && requestedEnd.isAfter(existingStart);
+
+            if (overlaps) {
+                throw new IllegalArgumentException(
+                        "The requested appointment slot is unavailable."
+                );
+            }
+        }
+    }
+
+    // =========================================================
+    // VALIDATION HELPERS
+    // =========================================================
+
+    private void validateBookingRequest(
+            AppointmentBookingRequest request
+    ) {
+        if (request == null
+                || request.doctorId() == null
+                || request.appointmentDate() == null
+                || request.startTime() == null
+                || request.visitType() == null
+                || request.appointmentType() == null) {
+            throw new IllegalArgumentException(
+                    "All required appointment booking fields must be provided."
+            );
+        }
+    }
+
+    private void validateRescheduleRequest(
+            AppointmentRescheduleRequest request
+    ) {
+        if (request == null
+                || request.appointmentDate() == null
+                || request.startTime() == null
+                || request.visitType() == null) {
+            throw new IllegalArgumentException(
+                    "Date, start time and visit type are required for rescheduling."
+            );
+        }
+    }
+
+    private void validateActiveActor(UserAccount actor) {
+        if (actor == null || !actor.isActive()) {
+            throw new IllegalArgumentException(
+                    "An active authenticated account is required."
+            );
+        }
+    }
+
+    private void validateActorAccount(
+            UserAccount actor,
+            UserRole requiredRole
+    ) {
+        validateActiveActor(actor);
+
+        if (actor.getRole() != requiredRole) {
+            throw new IllegalArgumentException(
+                    "This operation is not permitted for your account role."
+            );
+        }
+    }
+
+    private Receptionist getActiveReceptionist(UserAccount actor) {
+        Receptionist receptionist = receptionistRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Receptionist::isActive)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "No active Receptionist profile is linked to this account."
+                        )
+                );
+
+        if (receptionist.getBranch() == null
+                || !receptionist.getBranch().isActive()) {
+            throw new IllegalArgumentException(
+                    "The Receptionist's assigned Branch is inactive."
+            );
+        }
+
+        return receptionist;
+    }
+
+    private void validateAppointmentAccess(
+            Appointment appointment,
+            UserAccount actor
+    ) {
+        switch (actor.getRole()) {
+            case PATIENT -> {
+                Patient patient = patientRepository
+                        .findByUserAccountUserAccountId(actor.getUserAccountId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Patient profile not found."
+                                )
+                        );
+
+                if (!appointment.getPatient().getPatientId()
+                        .equals(patient.getPatientId())) {
+                    throw new IllegalArgumentException(
+                            "You cannot access another Patient's appointment."
+                    );
+                }
+            }
+
+            case DOCTOR -> {
+                Doctor doctor = doctorRepository
+                        .findByUserAccountUserAccountId(actor.getUserAccountId())
+                        .orElseThrow(() ->
+                                new IllegalArgumentException(
+                                        "Doctor profile not found."
+                                )
+                        );
+
+                if (!appointment.getDoctor().getDoctorId()
+                        .equals(doctor.getDoctorId())) {
+                    throw new IllegalArgumentException(
+                            "Doctors can only access their own appointments."
+                    );
+                }
+            }
+
+            case RECEPTIONIST -> {
+                Receptionist receptionist = getActiveReceptionist(actor);
+
+                if (!appointment.getBranch().getBranchId()
+                        .equals(receptionist.getBranch().getBranchId())) {
+                    throw new IllegalArgumentException(
+                            "Receptionists can only access appointments "
+                                    + "at their assigned Branch."
+                    );
+                }
+            }
+        }
+    }
+
+    private void validatePatientAccess(
+            Patient patient,
+            UserAccount actor
+    ) {
+        if (actor.getRole() == UserRole.PATIENT) {
+            Patient authenticatedPatient = patientRepository
+                    .findByUserAccountUserAccountId(actor.getUserAccountId())
+                    .orElseThrow(() ->
+                            new IllegalArgumentException(
+                                    "Patient profile not found."
+                            )
+                    );
+
+            if (!authenticatedPatient.getPatientId()
+                    .equals(patient.getPatientId())) {
+                throw new IllegalArgumentException(
+                        "You cannot access another Patient's appointments."
+                );
+            }
+        } else if (actor.getRole() == UserRole.RECEPTIONIST) {
+            Receptionist receptionist = getActiveReceptionist(actor);
+
+            boolean hasAppointmentAtBranch =
+                    appointmentRepository
+                            .findAllByPatientOrderByAppointmentDateDescStartTimeDesc(
+                                    patient
+                            )
+                            .stream()
+                            .anyMatch(appointment ->
+                                    appointment.getBranch().getBranchId()
+                                            .equals(receptionist.getBranch().getBranchId())
+                            );
+
+            if (!hasAppointmentAtBranch) {
+                throw new IllegalArgumentException(
+                        "This Patient has no appointments at your assigned Branch."
+                );
+            }
+        } else {
+            throw new IllegalArgumentException(
+                    "Doctors cannot access Patient appointment lists through this operation."
+            );
+        }
+    }
+
+    // =========================================================
+    // APPOINTMENT CALCULATIONS
+    // =========================================================
+
+    private LocalTime calculateEndTime(
+            LocalTime startTime,
+            AppointmentVisitType visitType
+    ) {
+        if (startTime == null || visitType == null) {
+            throw new IllegalArgumentException(
+                    "Start time and visit type are required."
+            );
+        }
+
+        int duration = switch (visitType) {
+            case STANDARD -> STANDARD_DURATION_MINUTES;
+            case LONG -> LONG_DURATION_MINUTES;
+        };
+
+        if (startTime.getSecond() != 0 || startTime.getNano() != 0) {
+            throw new IllegalArgumentException(
+                    "Appointment start time cannot contain seconds or nanoseconds."
+            );
+        }
+
+        if (startTime.plusMinutes(duration).isBefore(startTime)) {
+            throw new IllegalArgumentException(
+                    "Appointment cannot extend beyond midnight."
+            );
+        }
+
+        return startTime.plusMinutes(duration);
+    }
+
+    private String normalizeReason(String reason) {
+        if (reason == null || reason.isBlank()) {
+            return null;
+        }
+
+        return reason.trim();
+    }
+
+    // =========================================================
+    // HISTORY RECORDING
+    // =========================================================
+
+    private void recordHistory(
+            Appointment appointment,
+            AppointmentHistoryAction action,
+            AppointmentVisitType oldVisitType,
+            AppointmentVisitType newVisitType,
+            LocalDate oldDate,
+            LocalTime oldStartTime,
+            LocalDate newDate,
+            LocalTime newStartTime,
+            AppointmentStatus oldStatus,
+            AppointmentStatus newStatus,
+            String reason,
+            UserAccount actor
+    ) {
+        AppointmentHistory history = new AppointmentHistory();
+
+        history.setAppointment(appointment);
+        history.setActionType(action);
+        history.setOldVisitType(oldVisitType);
+        history.setNewVisitType(newVisitType);
+        history.setOldAppointmentDate(oldDate);
+        history.setOldStartTime(oldStartTime);
+        history.setNewAppointmentDate(newDate);
+        history.setNewStartTime(newStartTime);
+        history.setOldStatus(oldStatus);
+        history.setNewStatus(newStatus);
+        history.setReason(normalizeReason(reason));
+        history.setChangedByAccount(actor);
+
+        appointmentHistoryRepository.save(history);
+    }
+
+    // =========================================================
+    // RESPONSE MAPPING
+    // =========================================================
+
+    private AppointmentResponse toAppointmentResponse(
+            Appointment appointment
+    ) {
+        LocalTime endTime = calculateEndTime(
+                appointment.getStartTime(),
+                appointment.getVisitType()
+        );
+
+        return new AppointmentResponse(
+                appointment.getAppointmentId(),
+                appointment.getPatient().getPatientId(),
+                appointment.getPatient().getFullName(),
+                appointment.getDoctor().getDoctorId(),
+                appointment.getDoctor().getFullName(),
+                appointment.getBranch().getBranchId(),
+                appointment.getBranch().getBranchName(),
+                appointment.getAppointmentDate(),
+                appointment.getStartTime(),
+                endTime,
+                appointment.getVisitType(),
+                appointment.getAppointmentType(),
+                appointment.getStatus(),
+                appointment.getReason(),
+                appointment.getCreatedAt()
+        );
+    }
+
+    private AppointmentHistoryResponse toHistoryResponse(
+            AppointmentHistory history
+    ) {
+        UserAccount changedBy = history.getChangedByAccount();
+
+        String changedByName = resolveActorName(changedBy);
+
+        return new AppointmentHistoryResponse(
+                history.getAppointmentHistoryId(),
+                history.getActionType(),
+                history.getOldVisitType(),
+                history.getNewVisitType(),
+                history.getOldAppointmentDate(),
+                history.getOldStartTime(),
+                history.getNewAppointmentDate(),
+                history.getNewStartTime(),
+                history.getOldStatus(),
+                history.getNewStatus(),
+                history.getReason(),
+                changedBy != null ? changedBy.getUserAccountId() : null,
+                changedByName,
+                history.getChangedAt()
+        );
+    }
+
+    private String resolveActorName(UserAccount account) {
+        if (account == null) {
+            return null;
+        }
+
+        return switch (account.getRole()) {
+            case PATIENT -> patientRepository
+                    .findByUserAccountUserAccountId(account.getUserAccountId())
+                    .map(Patient::getFullName)
+                    .orElse(account.getEmail());
+
+            case DOCTOR -> doctorRepository
+                    .findByUserAccountUserAccountId(account.getUserAccountId())
+                    .map(Doctor::getFullName)
+                    .orElse(account.getEmail());
+
+            case RECEPTIONIST -> receptionistRepository
+                    .findByUserAccountUserAccountId(account.getUserAccountId())
+                    .map(Receptionist::getFullName)
+                    .orElse(account.getEmail());
+        };
+    }
+}

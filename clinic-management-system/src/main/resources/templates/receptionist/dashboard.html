@@ -1,0 +1,45 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Receptionist Dashboard</title>
+</head>
+<body>
+
+<h1>Receptionist Dashboard</h1>
+
+<p>
+    Welcome,
+    <strong th:text="${receptionist.fullName}">Receptionist Name</strong>!
+</p>
+
+<hr>
+
+<h2>Dashboard Summary</h2>
+
+<p>
+    Today's Appointments:
+    <strong th:text="${todayAppointmentCount}">0</strong>
+</p>
+
+<p>
+    Total Registered Patients:
+    <strong th:text="${totalRegisteredPatients}">0</strong>
+</p>
+
+<hr>
+
+<h2>Account</h2>
+
+<p>
+    <a th:href="@{/receptionist/profile}">View My Profile</a>
+</p>
+
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Logout</button>
+</form>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Patient Profile</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+<main>
+
+    <h1>My Patient Profile</h1>
+
+    <p>
+        View your personal information and notification preferences.
+    </p>
+
+    <!-- Profile Update Success Message -->
+    <p th:if="${param.updated}" style="color: green;">
+        Your profile has been updated successfully.
+    </p>
+
+    <hr>
+
+    <!-- Personal Information -->
+    <section>
+
+        <h2>Personal Information</h2>
+
+        <p>
+            <strong>Full Name:</strong>
+            <span th:text="${patient.fullName}"></span>
+        </p>
+
+        <p>
+            <strong>Email Address:</strong>
+            <span th:text="${patient.email}"></span>
+        </p>
+
+        <p>
+            <strong>Phone Number:</strong>
+            <span th:text="${patient.phone}"></span>
+        </p>
+
+        <p>
+            <strong>Date of Birth:</strong>
+            <span th:text="${patient.dateOfBirth}"></span>
+        </p>
+
+        <p>
+            <strong>Gender:</strong>
+            <span th:text="${patient.gender}"></span>
+        </p>
+
+        <p>
+            <strong>Address:</strong>
+            <span th:text="${patient.address != null and !patient.address.isEmpty()
+                ? patient.address : 'Not provided'}"></span>
+        </p>
+
+    </section>
+
+    <hr>
+
+    <!-- Notification Preferences -->
+    <section>
+
+        <h2>Notification Preferences</h2>
+
+        <p>
+            <strong>Email Notifications:</strong>
+            <span th:text="${patient.emailNotificationsEnabled
+                ? 'Enabled' : 'Disabled'}"></span>
+        </p>
+
+        <p>
+            In-app notifications remain available in your patient portal.
+        </p>
+
+    </section>
+
+    <hr>
+
+    <!-- Edit Profile -->
+    <section>
+
+        <h2>Manage Profile</h2>
+
+        <p>
+            You can update your personal information and email notification preference.
+        </p>
+
+        <a th:href="@{/patient/profile/edit}">
+            Edit My Profile
+        </a>
+
+    </section>
+
+</main>
+
+</body>
+</html>

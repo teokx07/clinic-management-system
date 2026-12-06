@@ -1,0 +1,77 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Dashboard</title>
+</head>
+<body>
+
+<h1>Doctor Dashboard</h1>
+
+<p>
+    Welcome,
+    <strong th:text="${doctor.fullName}">Doctor Name</strong>!
+</p>
+
+<hr>
+
+<h2>Dashboard Summary</h2>
+
+<p>
+    Today's Appointments:
+    <strong th:text="${todayAppointmentCount}">0</strong>
+</p>
+
+<p>
+    Pending Appointment Requests:
+    <strong th:text="${pendingAppointmentCount}">0</strong>
+</p>
+
+<hr>
+
+<h2>Today's Appointments</h2>
+
+<div th:if="${#lists.isEmpty(todayAppointments)}">
+    <p>You have no appointments scheduled for today.</p>
+</div>
+
+<table th:unless="${#lists.isEmpty(todayAppointments)}" border="1" cellpadding="8">
+    <thead>
+    <tr>
+        <th>Appointment ID</th>
+        <th>Time</th>
+        <th>Visit Type</th>
+        <th>Appointment Type</th>
+        <th>Reason</th>
+        <th>Status</th>
+    </tr>
+    </thead>
+
+    <tbody>
+    <tr th:each="appointment : ${todayAppointments}">
+        <td th:text="${appointment.id}">1</td>
+        <td th:text="${appointment.appointmentTime}">09:00</td>
+        <td th:text="${appointment.visitType}">STANDARD</td>
+        <td th:text="${appointment.appointmentType}">SCHEDULED</td>
+        <td th:text="${appointment.reason}">General consultation</td>
+        <td th:text="${appointment.status}">PENDING</td>
+    </tr>
+    </tbody>
+</table>
+
+<hr>
+
+<h2>Account</h2>
+
+<p>
+    <a th:href="@{/doctor/profile}">View My Profile</a>
+</p>
+
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Logout</button>
+</form>
+
+</body>
+</html>

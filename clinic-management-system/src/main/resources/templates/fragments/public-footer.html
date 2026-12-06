@@ -1,0 +1,35 @@
+
+<footer th:fragment="footer"
+        xmlns:th="http://www.thymeleaf.org"
+        class="site-footer">
+
+    <div class="footer-content">
+
+        <div>
+            <a th:href="@{/}" class="footer-brand">
+                ✚ Clinic Management
+            </a>
+
+            <p>
+                A convenient platform for clinic appointment
+                and health management.
+            </p>
+        </div>
+
+        <div class="footer-links">
+            <a th:href="@{/#about}">About</a>
+            <a th:href="@{/#services}">Services</a>
+            <a th:href="@{/#branches}">Branches</a>
+            <a th:href="@{/auth/login}">Login</a>
+        </div>
+
+    </div>
+
+    <div class="footer-bottom">
+        <p>
+            &copy; 2026 Clinic Appointment and Health Management System.
+            All rights reserved.
+        </p>
+    </div>
+
+</footer>

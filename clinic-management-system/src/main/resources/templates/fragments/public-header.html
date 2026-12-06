@@ -1,0 +1,29 @@
+
+<header th:fragment="header"
+        xmlns:th="http://www.thymeleaf.org"
+        class="site-header">
+
+    <div class="navbar">
+
+        <a th:href="@{/}" class="brand">
+            <span class="brand-icon">✚</span>
+            <span>Clinic Management</span>
+        </a>
+
+        <nav class="nav-links">
+            <a th:href="@{/#home}">Home</a>
+            <a th:href="@{/#about}">About</a>
+            <a th:href="@{/#services}">Services</a>
+            <a th:href="@{/#branches}">Branches</a>
+            <a th:href="@{/#contact}">Contact</a>
+        </nav>
+
+        <div class="nav-actions">
+            <a th:href="@{/auth/login}" class="login-link">Login</a>
+            <a th:href="@{/auth/register}" class="btn btn-primary">
+                Register
+            </a>
+        </div>
+
+    </div>
+</header>

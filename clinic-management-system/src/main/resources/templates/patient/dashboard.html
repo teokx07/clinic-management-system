@@ -1,0 +1,243 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Patient Dashboard</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+<main>
+
+    <h1>Patient Dashboard</h1>
+
+    <p>
+        Welcome, <span th:text="${patient.fullName}">Patient</span>!
+    </p>
+
+    <p>Here is an overview of your clinic information.</p>
+
+    <section>
+        <h2>Quick Actions</h2>
+
+        <a th:href="@{/patient/appointments/book}">
+            Book an Appointment
+        </a>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Upcoming Appointments</h2>
+
+        <p th:if="${#lists.isEmpty(upcomingAppointments)}">
+            You have no upcoming appointments.
+        </p>
+
+        <table th:unless="${#lists.isEmpty(upcomingAppointments)}"
+               border="1" cellpadding="8">
+
+            <thead>
+            <tr>
+                <th>Date</th>
+                <th>Time</th>
+                <th>Doctor</th>
+                <th>Branch</th>
+                <th>Status</th>
+                <th>Reservation Expiry</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="appointment : ${upcomingAppointments}">
+
+                <td th:text="${appointment.appointmentDate}"></td>
+
+                <td th:text="${appointment.appointmentTime}"></td>
+
+                <td th:text="${appointment.doctor.fullName}"></td>
+
+                <td th:text="${appointment.branch.branchName}"></td>
+
+                <td>
+                    <span th:if="${appointment.status.name() == 'PENDING'}">
+                        Pending Doctor Approval
+                    </span>
+
+                    <span th:if="${appointment.status.name() == 'CONFIRMED'}">
+                        Confirmed
+                    </span>
+                </td>
+
+                <td>
+                    <span th:if="${appointment.status.name() == 'PENDING'
+                                  and appointment.reservationExpiresAt != null}"
+                          th:text="${appointment.reservationExpiresAt}">
+                    </span>
+
+                    <span th:unless="${appointment.status.name() == 'PENDING'
+                                      and appointment.reservationExpiresAt != null}">
+                        -
+                    </span>
+                </td>
+
+            </tr>
+            </tbody>
+        </table>
+
+        <a th:href="@{/patient/appointments}">
+            View All Appointments
+        </a>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Pending Appointment Requests</h2>
+
+        <p th:if="${#lists.isEmpty(pendingAppointments)}">
+            You have no pending appointment requests.
+        </p>
+
+        <ul th:unless="${#lists.isEmpty(pendingAppointments)}">
+
+            <li th:each="appointment : ${pendingAppointments}">
+
+                Appointment on
+                <strong th:text="${appointment.appointmentDate}"></strong>
+                at
+                <strong th:text="${appointment.appointmentTime}"></strong>
+
+                — Awaiting doctor's review.
+
+                <span th:if="${appointment.reservationExpiresAt != null}">
+                    Reservation expires at:
+                    <strong th:text="${appointment.reservationExpiresAt}"></strong>
+                </span>
+
+            </li>
+
+        </ul>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Latest Medical Record</h2>
+
+        <p th:if="${latestMedicalRecord == null}">
+            No medical records available yet.
+        </p>
+
+        <div th:if="${latestMedicalRecord != null}">
+
+            <p>
+                Visit Date:
+                <span th:text="${latestMedicalRecord.visitDate}"></span>
+            </p>
+
+            <p>
+                Doctor:
+                <span th:text="${latestMedicalRecord.doctor.fullName}"></span>
+            </p>
+
+            <p>
+                Diagnosis:
+                <span th:text="${latestMedicalRecord.diagnosis}"></span>
+            </p>
+
+            <a th:href="@{/patient/medical-records}">
+                View Medical Records
+            </a>
+
+        </div>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Latest Prescription</h2>
+
+        <p th:if="${latestPrescription == null}">
+            No prescriptions available yet.
+        </p>
+
+        <div th:if="${latestPrescription != null}">
+
+            <p>
+                Prescription Date:
+                <span th:text="${latestPrescription.prescriptionDate}"></span>
+            </p>
+
+            <p>
+                Doctor:
+                <span th:text="${latestPrescription.doctor.fullName}"></span>
+            </p>
+
+            <p>
+                Status:
+                <span th:text="${latestPrescription.status}"></span>
+            </p>
+
+            <a th:href="@{/patient/prescriptions}">
+                View Prescriptions
+            </a>
+
+        </div>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Billing Overview</h2>
+
+        <p th:if="${#lists.isEmpty(bills)}">
+            You have no bills at the moment.
+        </p>
+
+        <table th:unless="${#lists.isEmpty(bills)}"
+               border="1" cellpadding="8">
+
+            <thead>
+            <tr>
+                <th>Bill Date</th>
+                <th>Total Amount</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="bill : ${bills}">
+                <td th:text="${bill.billDate}"></td>
+                <td th:text="${bill.totalAmount}"></td>
+                <td th:text="${bill.status}"></td>
+            </tr>
+            </tbody>
+        </table>
+
+        <a th:href="@{/patient/bills}">
+            View Billing Details
+        </a>
+    </section>
+
+    <hr>
+
+    <section>
+        <h2>Notifications</h2>
+
+        <p>
+            Unread notifications:
+            <strong th:text="${unreadNotificationCount}">0</strong>
+        </p>
+
+        <a th:href="@{/patient/notifications}">
+            View Notifications
+        </a>
+    </section>
+
+</main>
+
+</body>
+</html>

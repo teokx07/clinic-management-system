@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Payment Receipt</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 30px;
+        }
+
+        .receipt {
+            max-width: 750px;
+            margin: auto;
+            padding: 25px;
+            border: 1px solid #ccc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        th, td {
+            border: 1px solid #ccc;
+            padding: 10px;
+            text-align: left;
+        }
+
+        .total {
+            text-align: right;
+            margin-top: 20px;
+        }
+
+        .actions {
+            margin-top: 25px;
+        }
+
+        @media print {
+            .actions {
+                display: none;
+            }
+
+            body {
+                margin: 0;
+            }
+
+            .receipt {
+                border: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="receipt">
+
+    <h1>Payment Receipt</h1>
+
+    <p><strong>Clinic Appointment and Health Management System</strong></p>
+    <p>Academic demonstration receipt — no real money was transferred.</p>
+
+    <hr>
+
+    <h2>Receipt Information</h2>
+
+    <p>
+        Payment ID:
+        <span th:text="${payment.id}"></span>
+    </p>
+
+    <p>
+        Transaction Reference:
+        <span th:text="${payment.transactionReference}"></span>
+    </p>
+
+    <p>
+        Payment Date:
+        <span th:text="${#temporals.format(payment.paymentDate, 'dd MMM yyyy HH:mm')}"></span>
+    </p>
+
+    <p>
+        Payment Method:
+        <span th:text="${payment.paymentMethod}"></span>
+    </p>
+
+    <p>
+        Payment Status:
+        <strong th:text="${payment.status}"></strong>
+    </p>
+
+    <hr>
+
+    <h2>Patient Information</h2>
+
+    <p>
+        Patient Name:
+        <span th:text="${payment.bill.patient.fullName}"></span>
+    </p>
+
+    <p>
+        Patient Email:
+        <span th:text="${payment.bill.patient.email}"></span>
+    </p>
+
+    <hr>
+
+    <h2>Bill Information</h2>
+
+    <p>
+        Bill Reference:
+        <span th:text="${payment.bill.id}"></span>
+    </p>
+
+    <p>
+        Appointment Reference:
+        <span th:text="${payment.bill.appointment.id}"></span>
+    </p>
+
+    <p>
+        Bill Date:
+        <span th:text="${#temporals.format(payment.bill.billDate, 'dd MMM yyyy HH:mm')}"></span>
+    </p>
+
+    <h3>Bill Items</h3>
+
+    <table>
+        <thead>
+        <tr>
+            <th>Description</th>
+            <th>Quantity</th>
+            <th>Unit Price (RM)</th>
+            <th>Amount (RM)</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="item : ${payment.bill.items}">
+            <td th:text="${item.description}"></td>
+            <td th:text="${item.quantity}"></td>
+            <td th:text="${item.unitPrice}"></td>
+            <td th:text="${item.amount}"></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="total">
+
+        <p>
+            Subtotal: RM
+            <span th:text="${payment.bill.subtotal}"></span>
+        </p>
+
+        <p>
+            Discount: RM
+            <span th:text="${payment.bill.discount}"></span>
+        </p>
+
+        <h2>
+            Amount Paid: RM
+            <span th:text="${payment.amount}"></span>
+        </h2>
+
+    </div>
+
+    <hr>
+
+    <p><strong>Thank you for your payment.</strong></p>
+
+    <div class="actions">
+
+        <button type="button" onclick="window.print()">
+            Print / Save as PDF
+        </button>
+
+        <br><br>
+
+        <a th:href="@{/patient/bills}">
+            Back to My Bills
+        </a>
+
+        <br><br>
+
+        <a th:href="@{/patient/dashboard}">
+            Back to Dashboard
+        </a>
+
+        <br><br>
+
+        <a th:href="@{/patient/profile}">
+            My Profile
+        </a>
+
+        <br><br>
+
+        <a th:href="@{/patient/appointments}">
+            My Appointments
+        </a>
+
+        <br><br>
+
+        <a th:href="@{/patient/medical-records}">
+            My Medical Records
+        </a>
+
+        <br><br>
+
+        <a th:href="@{/patient/prescriptions}">
+            My Prescriptions
+        </a>
+
+        <br><br>
+
+        <a th:href="@{/patient/notifications}">
+            My Notifications
+        </a>
+
+    </div>
+
+</div>
+
+</body>
+</html>

@@ -1,0 +1,99 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Medical Records</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+<main>
+
+    <h1>My Medical Records</h1>
+
+    <p>
+        View your consultation history and medical records.
+        Previous versions are retained for medical history and transparency.
+    </p>
+
+    <!-- Empty state -->
+    <div th:if="${medicalRecords == null or medicalRecords.isEmpty()}">
+        <p>You do not have any medical records yet.</p>
+    </div>
+
+    <!-- Medical record list -->
+    <section th:each="record : ${medicalRecords}">
+
+        <hr>
+
+        <h2>
+            Visit Date:
+            <span th:text="${#temporals.format(record.visitDate, 'dd MMM yyyy HH:mm')}"></span>
+        </h2>
+
+        <!-- Record version -->
+        <p>
+            Record Version:
+            <strong th:text="${record.versionNumber}"></strong>
+        </p>
+
+        <p th:if="${record.isCurrent}">
+            <strong>Current Version</strong>
+        </p>
+
+        <p th:unless="${record.isCurrent}">
+            Previous Version — retained for medical history
+        </p>
+
+        <!-- Consultation information -->
+        <h3>Consultation Details</h3>
+
+        <p>
+            Doctor:
+            <span th:text="${record.doctor.fullName}"></span>
+        </p>
+
+        <p>
+            Symptoms:
+            <span th:text="${record.symptoms ?: 'Not provided'}"></span>
+        </p>
+
+        <p>
+            Diagnosis:
+            <span th:text="${record.diagnosis ?: 'Not provided'}"></span>
+        </p>
+
+        <p>
+            Treatment:
+            <span th:text="${record.treatment ?: 'Not provided'}"></span>
+        </p>
+
+        <p>
+            Additional Notes:
+            <span th:text="${record.notes ?: 'No additional notes'}"></span>
+        </p>
+
+        <!-- Record status -->
+        <h3>Record Status</h3>
+
+        <p>
+            Status:
+            <strong th:text="${record.status}"></strong>
+        </p>
+
+        <!-- Void information -->
+        <div th:if="${record.status.name() == 'VOIDED'}">
+            <p>
+                Void Reason:
+                <span th:text="${record.voidReason ?: 'No reason provided'}"></span>
+            </p>
+        </div>
+
+    </section>
+
+</main>
+
+</body>
+</html>

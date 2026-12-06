@@ -1,0 +1,101 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Prescriptions</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+<main>
+
+    <h1>My Prescriptions</h1>
+
+    <p>
+        View your prescriptions and the medication instructions provided by your doctor.
+    </p>
+
+    <!-- Empty state -->
+    <div th:if="${#lists.isEmpty(prescriptions)}">
+        <p>You do not have any prescriptions yet.</p>
+    </div>
+
+    <!-- Prescription list -->
+    <section th:each="prescription : ${prescriptions}">
+
+        <hr>
+
+        <h2>
+            Prescription Date:
+            <span th:text="${prescription.prescriptionDate}"></span>
+        </h2>
+
+        <h3>Prescription Information</h3>
+
+        <p>
+            Doctor:
+            <span th:text="${prescription.doctor.fullName}"></span>
+        </p>
+
+        <p>
+            Status:
+            <strong th:text="${prescription.status}"></strong>
+        </p>
+
+        <p th:if="${prescription.notes != null and !prescription.notes.isEmpty()}">
+            Additional Notes:
+            <span th:text="${prescription.notes}"></span>
+        </p>
+
+        <!-- Medication details -->
+        <h3>Medication Details</h3>
+
+        <div th:if="${#lists.isEmpty(prescription.items)}">
+            <p>No medication items recorded.</p>
+        </div>
+
+        <table th:unless="${#lists.isEmpty(prescription.items)}"
+               border="1" cellpadding="10">
+
+            <thead>
+            <tr>
+                <th>Medication</th>
+                <th>Dosage</th>
+                <th>Frequency</th>
+                <th>Duration</th>
+                <th>Quantity</th>
+                <th>Instructions</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="item : ${prescription.items}">
+
+                <td th:text="${item.medicationName}"></td>
+
+                <td th:text="${item.dosage}"></td>
+
+                <td th:text="${item.frequency}"></td>
+
+                <td th:text="${item.duration}"></td>
+
+                <td th:text="${item.quantity}"></td>
+
+                <td th:text="${item.instructions != null
+                               and !item.instructions.isEmpty()
+                               ? item.instructions
+                               : '-'}"></td>
+
+            </tr>
+            </tbody>
+
+        </table>
+
+    </section>
+
+</main>
+
+</body>
+</html>

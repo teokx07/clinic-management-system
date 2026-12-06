@@ -1,0 +1,203 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Doctor Appointments</title>
+</head>
+<body>
+
+<h1>My Appointments</h1>
+
+<p>
+    Welcome, <span th:text="${doctor.fullName}">Doctor</span>!
+</p>
+
+<p>
+    <a th:href="@{/doctor/dashboard}">Back to Dashboard</a>
+</p>
+
+<h2>Appointment Requests and Appointments</h2>
+
+<p th:if="${successMessage}" th:text="${successMessage}"
+   style="color: green;"></p>
+
+<p th:if="${errorMessage}" th:text="${errorMessage}"
+   style="color: red;"></p>
+
+<div th:if="${#lists.isEmpty(appointments)}">
+    <p>You currently have no appointments.</p>
+</div>
+
+<div th:unless="${#lists.isEmpty(appointments)}">
+
+    <table border="1" cellpadding="8">
+        <thead>
+        <tr>
+            <th>Appointment ID</th>
+            <th>Patient Name</th>
+            <th>Patient Email</th>
+            <th>Patient Phone</th>
+            <th>Date</th>
+            <th>Time</th>
+            <th>Visit Type</th>
+            <th>Appointment Type</th>
+            <th>Reason</th>
+            <th>Status</th>
+            <th>Reservation Expiry</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+
+        <tbody>
+        <tr th:each="appointment : ${appointments}">
+            <td th:text="${appointment.id}">1</td>
+
+            <td th:text="${appointment.patient.fullName}">
+                Patient Name
+            </td>
+
+            <td th:text="${appointment.patient.email}">
+                patient@email.com
+            </td>
+
+            <td th:text="${appointment.patient.phone}">
+                0123456789
+            </td>
+
+            <td th:text="${appointment.appointmentDate}">
+                2026-12-07
+            </td>
+
+            <td th:text="${appointment.appointmentTime}">
+                10:30
+            </td>
+
+            <td>
+                <span th:if="${appointment.visitType.name() == 'STANDARD'}">
+                    Standard Visit (15 minutes)
+                </span>
+
+                <span th:if="${appointment.visitType.name() == 'LONG'}">
+                    Long Visit (30 minutes)
+                </span>
+            </td>
+
+            <td th:text="${appointment.appointmentType}">
+                SCHEDULED
+            </td>
+
+            <td th:text="${appointment.reason}">
+                General consultation
+            </td>
+
+            <td>
+                <span th:if="${appointment.status.name() == 'PENDING'
+                              and appointment.reservationExpiresAt != null}"
+                      th:attr="data-expiry=${appointment.reservationExpiresAt}"
+                      class="pending-status">
+                    Pending Doctor Approval
+                </span>
+
+                <span th:if="${appointment.status.name() == 'PENDING'
+                              and appointment.reservationExpiresAt == null}">
+                    Pending Doctor Approval
+                </span>
+
+                <span th:if="${appointment.status.name() == 'CONFIRMED'}">
+                    Confirmed
+                </span>
+
+                <span th:if="${appointment.status.name() == 'COMPLETED'}">
+                    Completed
+                </span>
+
+                <span th:if="${appointment.status.name() == 'CANCELLED'}">
+                    Cancelled
+                </span>
+
+                <span th:if="${appointment.status.name() == 'REJECTED'}">
+                    Rejected
+                </span>
+
+                <span th:if="${appointment.status.name() == 'NO_SHOW'}">
+                    No Show
+                </span>
+            </td>
+
+            <td>
+                <span th:if="${appointment.reservationExpiresAt != null}"
+                      th:text="${appointment.reservationExpiresAt}">
+                </span>
+
+                <span th:unless="${appointment.reservationExpiresAt != null}">
+                    -
+                </span>
+            </td>
+
+            <td>
+                <div th:if="${appointment.status.name() == 'PENDING'}"
+                     class="pending-actions"
+                     th:attr="data-expiry=${appointment.reservationExpiresAt}">
+
+                    <form th:action="@{/doctor/appointments/{id}/approve(id=${appointment.id})}"
+                          method="post">
+                        <button type="submit">Approve</button>
+                    </form>
+
+                    <form th:action="@{/doctor/appointments/{id}/reject(id=${appointment.id})}"
+                          method="post">
+                        <button type="submit">Reject</button>
+                    </form>
+
+                </div>
+
+                <span th:unless="${appointment.status.name() == 'PENDING'}">
+                    No action available
+                </span>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+
+</div>
+
+<br>
+
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Logout</button>
+</form>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        const now = new Date();
+
+        document.querySelectorAll(".pending-actions").forEach(function (actions) {
+
+            const expiryValue = actions.dataset.expiry;
+
+            if (!expiryValue) {
+                return;
+            }
+
+            const expiryDate = new Date(expiryValue);
+
+            if (expiryDate <= now) {
+
+                actions.innerHTML = "<span>Request Expired</span>";
+
+                const row = actions.closest("tr");
+                const status = row.querySelector(".pending-status");
+
+                if (status) {
+                    status.textContent = "Request Expired";
+                }
+            }
+        });
+
+    });
+</script>
+
+</body>
+</html>

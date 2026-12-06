@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside th:fragment="patientSidebar" class="patient-sidebar">
+
+    <div class="sidebar-header">
+        <h2>Clinic123</h2>
+        <p>Patient Portal</p>
+    </div>
+
+    <nav aria-label="Patient navigation">
+        <ul>
+            <li>
+                <a th:href="@{/patient/dashboard}">
+                    Dashboard
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/patient/appointments}">
+                    Appointments
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/patient/medical-records}">
+                    Medical Records
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/patient/prescriptions}">
+                    Prescriptions
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/patient/bills}">
+                    Billing
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/patient/notifications}">
+                    Notifications
+                </a>
+            </li>
+
+            <li>
+                <a th:href="@{/patient/profile}">
+                    My Profile
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit">Sign Out</button>
+        </form>
+    </div>
+
+</aside>
+
+</body>
+</html>

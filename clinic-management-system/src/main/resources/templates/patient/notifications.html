@@ -1,0 +1,95 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Notifications</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+<main>
+
+    <h1>My Notifications</h1>
+
+    <p>
+        View important updates about your appointments, medical records,
+        prescriptions and payments.
+    </p>
+
+    <!-- Success and error messages -->
+    <div th:if="${successMessage}" style="color: green;">
+        <p th:text="${successMessage}"></p>
+    </div>
+
+    <div th:if="${errorMessage}" style="color: red;">
+        <p th:text="${errorMessage}"></p>
+    </div>
+
+    <!-- Unread notification count -->
+    <section>
+        <h2>Notification Summary</h2>
+
+        <p>
+            Unread Notifications:
+            <strong th:text="${unreadCount}">0</strong>
+        </p>
+    </section>
+
+    <hr>
+
+    <!-- Empty state -->
+    <div th:if="${#lists.isEmpty(notifications)}">
+        <p>You do not have any notifications yet.</p>
+    </div>
+
+    <!-- Notification list -->
+    <section th:each="notification : ${notifications}">
+
+        <h2>
+            <span th:text="${notification.isRead ? 'Read Notification' : 'Unread Notification'}">
+            </span>
+        </h2>
+
+        <p>
+            <strong>Message:</strong>
+            <span th:text="${notification.message}"></span>
+        </p>
+
+        <p>
+            <strong>Notification Type:</strong>
+            <span th:text="${notification.type}"></span>
+        </p>
+
+        <p>
+            <strong>Delivery Channel:</strong>
+            <span th:text="${notification.channel}"></span>
+        </p>
+
+        <p>
+            <strong>Date Received:</strong>
+            <span th:text="${notification.createdAt}"></span>
+        </p>
+
+        <p>
+            <strong>Read Status:</strong>
+            <span th:text="${notification.isRead ? 'Read' : 'Unread'}"></span>
+        </p>
+
+        <!-- Mark as read -->
+        <form th:if="${!notification.isRead}"
+              th:action="@{/patient/notifications/{notificationId}/read(notificationId=${notification.id})}"
+              method="post">
+
+            <button type="submit">Mark as Read</button>
+        </form>
+
+        <hr>
+
+    </section>
+
+</main>
+
+</body>
+</html>

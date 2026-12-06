@@ -1,14 +1,187 @@
-<!doctype html>
-<html lang="en">
+
+<!DOCTYPE html>
+<html lang="en"
+      xmlns:th="http://www.thymeleaf.org">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <title>Clinic Management System</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Home | Clinic Appointment and Health Management System</title>
+
+    <meta name="description"
+          content="Access clinic information, explore services and manage your clinic appointments.">
+
+    <link rel="stylesheet" th:href="@{/css/home.css}">
 </head>
+
 <body>
-    <h1>Welcome to Our Clinic Management System!</h1>
-    <p>Spring Boot and MySQL are successfully connected.</p>
+
+<header th:replace="~{fragments/public-header :: header}"></header>
+
+<main>
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <div class="hero-content">
+            <span class="eyebrow">WELCOME TO OUR CLINIC</span>
+
+            <h1>Your Health Matters.<br>
+                We're Here to Help.</h1>
+
+            <p>
+                Access clinic information, explore available services
+                and manage your appointments through one convenient platform.
+            </p>
+
+            <div class="hero-actions">
+                <a th:href="@{/auth/register}" class="btn btn-primary">
+                    Register as a Patient
+                </a>
+
+                <a th:href="@{/auth/login}" class="btn btn-outline">
+                    Sign In
+                </a>
+            </div>
+        </div>
+
+        <div class="hero-visual">
+            <div class="hero-icon">✚</div>
+            <h2>Clinic Care, Made Easier</h2>
+            <p>
+                Convenient appointment management and access
+                to your clinic information.
+            </p>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="section about-section" id="about">
+        <div class="section-heading">
+            <span class="eyebrow">ABOUT US</span>
+            <h2>Making Clinic Management Simpler</h2>
+            <p>
+                Our platform brings appointment management and
+                healthcare administration together in one place.
+            </p>
+        </div>
+
+        <div class="about-content">
+            <div class="about-card">
+                <span class="feature-icon">♡</span>
+                <h3>Patient Convenience</h3>
+                <p>
+                    Access appointment information and relevant
+                    healthcare records through your patient account.
+                </p>
+            </div>
+
+            <div class="about-card">
+                <span class="feature-icon">◷</span>
+                <h3>Appointment Management</h3>
+                <p>
+                    Check available appointment slots and manage
+                    your bookings conveniently.
+                </p>
+            </div>
+
+            <div class="about-card">
+                <span class="feature-icon">+</span>
+                <h3>Connected Clinic Services</h3>
+                <p>
+                    Support clinic operations through an integrated
+                    appointment and health management platform.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section class="section services-section" id="services">
+        <div class="section-heading">
+            <span class="eyebrow">OUR PLATFORM</span>
+            <h2>Explore Our Services</h2>
+            <p>
+                Discover the services and features available through
+                our clinic management platform.
+            </p>
+        </div>
+
+        <div class="service-list">
+            <article class="service-card">
+                <h3>Appointment Booking</h3>
+                <p>
+                    View available Doctors and appointment slots
+                    before making a booking.
+                </p>
+            </article>
+
+            <article class="service-card">
+                <h3>Medical Records</h3>
+                <p>
+                    Access your medical record information
+                    through your patient account.
+                </p>
+            </article>
+
+            <article class="service-card">
+                <h3>Prescriptions</h3>
+                <p>
+                    View prescription details and medication instructions.
+                </p>
+            </article>
+
+            <article class="service-card">
+                <h3>Billing and Payments</h3>
+                <p>
+                    View bills and access available payment information.
+                </p>
+            </article>
+        </div>
+    </section>
+
+    <!-- Branch Section -->
+    <section class="section branch-section" id="branches">
+        <div class="section-heading">
+            <span class="eyebrow">OUR LOCATIONS</span>
+            <h2>Find a Clinic Branch</h2>
+            <p>
+                Explore our clinic branches and their contact information.
+                Branch details will be displayed here.
+            </p>
+        </div>
+
+        <div class="branch-placeholder">
+            <span class="feature-icon">⌖</span>
+            <h3>Branch Information</h3>
+            <p>
+                Branch locations, operating hours and contact details
+                will be available here.
+            </p>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section class="section contact-section" id="contact">
+        <div class="contact-content">
+            <div>
+                <span class="eyebrow">GET IN TOUCH</span>
+                <h2>Need More Information?</h2>
+                <p>
+                    Contact your preferred clinic branch for
+                    enquiries about appointments and services.
+                </p>
+            </div>
+
+            <a th:href="@{/auth/login}" class="btn btn-primary">
+                Access Your Account
+            </a>
+        </div>
+    </section>
+
+</main>
+
+<footer th:replace="~{fragments/public-footer :: footer}"></footer>
+
 </body>
 </html>

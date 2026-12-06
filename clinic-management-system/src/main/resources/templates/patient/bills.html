@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>My Bills</title>
+</head>
+<body>
+
+<div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+<main>
+
+    <h1>My Bills</h1>
+
+    <p>
+        View your clinic bills, outstanding amounts and payment history.
+    </p>
+
+    <!-- Success and error messages -->
+    <div th:if="${successMessage}" style="color: green;">
+        <p th:text="${successMessage}"></p>
+    </div>
+
+    <div th:if="${errorMessage}" style="color: red;">
+        <p th:text="${errorMessage}"></p>
+    </div>
+
+    <!-- Empty bill list -->
+    <div th:if="${#lists.isEmpty(bills)}">
+        <p>You do not have any bills yet.</p>
+    </div>
+
+    <!-- Bill details -->
+    <section th:each="bill : ${bills}">
+
+        <hr>
+
+        <h2>Bill Information</h2>
+
+        <p>
+            Bill ID:
+            <strong th:text="${bill.id}"></strong>
+        </p>
+
+        <p>
+            Bill Date:
+            <span th:text="${bill.billDate}"></span>
+        </p>
+
+        <p>
+            Appointment ID:
+            <span th:text="${bill.appointment.id}"></span>
+        </p>
+
+        <p>
+            Bill Status:
+            <strong th:text="${bill.status}"></strong>
+        </p>
+
+        <!-- Bill items -->
+        <h3>Bill Items</h3>
+
+        <div th:if="${#lists.isEmpty(bill.items)}">
+            <p>No bill items recorded.</p>
+        </div>
+
+        <table th:unless="${#lists.isEmpty(bill.items)}"
+               border="1" cellpadding="10">
+
+            <thead>
+            <tr>
+                <th>Description</th>
+                <th>Quantity</th>
+                <th>Unit Price (RM)</th>
+                <th>Amount (RM)</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="item : ${bill.items}">
+                <td th:text="${item.description}"></td>
+                <td th:text="${item.quantity}"></td>
+                <td th:text="${item.unitPrice}"></td>
+                <td th:text="${item.amount}"></td>
+            </tr>
+            </tbody>
+
+        </table>
+
+        <!-- Bill summary -->
+        <h3>Bill Summary</h3>
+
+        <p>
+            Subtotal: RM
+            <span th:text="${bill.subtotal}"></span>
+        </p>
+
+        <p>
+            Discount: RM
+            <span th:text="${bill.discount}"></span>
+        </p>
+
+        <h3>
+            Total Amount: RM
+            <span th:text="${bill.totalAmount}"></span>
+        </h3>
+
+        <!-- Payment action -->
+        <div th:if="${bill.status == 'UNPAID'}">
+            <a th:href="@{/patient/bills/{billId}/payment(billId=${bill.id})}">
+                Pay Now
+            </a>
+        </div>
+
+        <div th:if="${bill.status == 'PAID'}">
+            <p>Payment completed.</p>
+        </div>
+
+        <!-- Payment history -->
+        <h3>Payment History</h3>
+
+        <div th:if="${#lists.isEmpty(bill.payments)}">
+            <p>No payment attempts yet.</p>
+        </div>
+
+        <table th:unless="${#lists.isEmpty(bill.payments)}"
+               border="1" cellpadding="10">
+
+            <thead>
+            <tr>
+                <th>Payment Date</th>
+                <th>Amount (RM)</th>
+                <th>Payment Method</th>
+                <th>Transaction Reference</th>
+                <th>Payment Status</th>
+                <th>Receipt</th>
+            </tr>
+            </thead>
+
+            <tbody>
+            <tr th:each="payment : ${bill.payments}">
+
+                <td th:text="${payment.paymentDate}"></td>
+
+                <td th:text="${payment.amount}"></td>
+
+                <td th:text="${payment.paymentMethod}"></td>
+
+                <td th:text="${payment.transactionReference}"></td>
+
+                <td th:text="${payment.status}"></td>
+
+                <td>
+                    <a th:if="${payment.status.name() == 'SUCCESS'}"
+                       th:href="@{/patient/payments/{paymentId}/receipt(paymentId=${payment.id})}">
+                        View Receipt
+                    </a>
+
+                    <span th:unless="${payment.status.name() == 'SUCCESS'}">
+                        Not available
+                    </span>
+                </td>
+
+            </tr>
+            </tbody>
+
+        </table>
+
+    </section>
+
+</main>
+
+</body>
+</html>

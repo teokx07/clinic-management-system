@@ -1,0 +1,100 @@
+
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Doctor Profile</title>
+</head>
+<body>
+
+<h1>My Doctor Profile</h1>
+
+<p>
+    <a th:href="@{/doctor/dashboard}">Back to Dashboard</a>
+</p>
+
+<hr>
+
+<div th:if="${successMessage}" style="color: green;">
+    <p th:text="${successMessage}"></p>
+</div>
+
+<div th:if="${errorMessage}" style="color: red;">
+    <p th:text="${errorMessage}"></p>
+</div>
+
+<h2>Personal Information</h2>
+
+<form th:action="@{/doctor/profile/update}" method="post">
+
+    <p>
+        <label for="fullName">Full Name:</label><br>
+        <input
+                type="text"
+                id="fullName"
+                name="fullName"
+                th:value="${doctor.fullName}"
+                maxlength="150"
+                required>
+    </p>
+
+    <p>
+        <label for="email">Email:</label><br>
+        <input
+                type="email"
+                id="email"
+                th:value="${doctor.userAccount.email}"
+                readonly>
+    </p>
+
+    <p>
+        <label for="phone">Phone Number:</label><br>
+        <input
+                type="tel"
+                id="phone"
+                name="phone"
+                th:value="${doctor.phone}"
+                pattern="[0-9]{10,11}"
+                minlength="10"
+                maxlength="11"
+                title="Enter a Malaysian phone number with exactly 10 or 11 digits."
+                required>
+    </p>
+
+    <button type="submit">Save Changes</button>
+
+</form>
+
+<hr>
+
+<h2>Professional Information</h2>
+
+<p>
+    <strong>Specialization:</strong>
+    <span th:text="${doctor.specialization}">General Practice</span>
+</p>
+
+<p>
+    <strong>Qualification:</strong>
+    <span th:text="${doctor.qualification}">MBBS</span>
+</p>
+
+<p>
+    <strong>Consultation Fee:</strong>
+    RM <span th:text="${doctor.consultationFee}">50.00</span>
+</p>
+
+<p>
+    <strong>Assigned Branch:</strong>
+    <span th:text="${doctor.branch.branchName}">Clinic Branch</span>
+</p>
+
+<hr>
+
+<form th:action="@{/logout}" method="post">
+    <button type="submit">Logout</button>
+</form>
+
+</body>
+</html>

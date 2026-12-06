@@ -1,4 +1,8 @@
+
 package com.clinic.management.common.enums;
 
-public class UserRole {
+public enum UserRole {
+    PATIENT,
+    DOCTOR,
+    RECEPTIONIST
 }

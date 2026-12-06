@@ -1,0 +1,206 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Online Payment</title>
+</head>
+<body>
+
+<h1>Online Payment</h1>
+
+<p>Academic demonstration only — no money will be transferred.</p>
+
+<h2>Bill Summary</h2>
+
+<p>
+    Bill Reference:
+    <strong th:text="${bill.id}"></strong>
+</p>
+
+<p>
+    Bill Date:
+    <span th:text="${#temporals.format(bill.billDate, 'dd MMM yyyy HH:mm')}"></span>
+</p>
+
+<p>
+    Appointment Reference:
+    <span th:text="${bill.appointment.id}"></span>
+</p>
+
+<p>
+    Total Amount:
+    <strong>
+        RM <span th:text="${#numbers.formatDecimal(bill.totalAmount, 1, 'COMMA', 2, 'POINT')}"></span>
+    </strong>
+</p>
+
+<hr>
+
+<h2>Payment Details</h2>
+
+<form th:action="@{/patient/bills/{billId}/pay(billId=${bill.id})}"
+      th:object="${paymentRequest}"
+      method="post">
+
+    <label for="paymentMethod">Payment Method:</label>
+
+    <select id="paymentMethod" th:field="*{paymentMethod}" required>
+        <option value="">-- Select Payment Method --</option>
+        <option value="CARD">Credit / Debit Card</option>
+        <option value="ONLINE_TRANSFER">Online Bank Transfer</option>
+        <option value="E_WALLET">E-Wallet</option>
+    </select>
+
+    <div id="cardFields" hidden>
+        <h3>Card Details</h3>
+
+        <label for="cardholderName">Cardholder Name:</label>
+        <input type="text" id="cardholderName"
+               th:field="*{cardholderName}"
+               autocomplete="cc-name">
+
+        <label for="cardNumber">Card Number:</label>
+        <input type="text" id="cardNumber"
+               th:field="*{cardNumber}"
+               autocomplete="cc-number"
+               inputmode="numeric"
+               maxlength="23"
+               placeholder="1234 5678 9012 3456">
+
+        <label for="expiryMonth">Expiry Month:</label>
+        <input type="number" id="expiryMonth"
+               th:field="*{expiryMonth}"
+               min="1" max="12" placeholder="MM">
+
+        <label for="expiryYear">Expiry Year:</label>
+        <input type="number" id="expiryYear"
+               th:field="*{expiryYear}"
+               min="2026" placeholder="YYYY">
+
+        <label for="cvv">CVV:</label>
+        <input type="password" id="cvv"
+               th:field="*{cvv}"
+               autocomplete="cc-csc">
+    </div>
+
+    <div id="bankFields" hidden>
+        <h3>Online Bank Transfer</h3>
+
+        <label for="bankName">Select Bank:</label>
+        <select id="bankName" th:field="*{bankName}">
+            <option value="">-- Select Bank --</option>
+            <option value="Maybank">Maybank</option>
+            <option value="CIMB">CIMB</option>
+            <option value="Public Bank">Public Bank</option>
+            <option value="RHB">RHB</option>
+            <option value="Hong Leong Bank">Hong Leong Bank</option>
+        </select>
+    </div>
+
+    <div id="walletFields" hidden>
+        <h3>E-Wallet Details</h3>
+
+        <label for="eWalletProvider">E-Wallet Provider:</label>
+        <select id="eWalletProvider" th:field="*{eWalletProvider}">
+            <option value="">-- Select Provider --</option>
+            <option value="Touch 'n Go">Touch 'n Go eWallet</option>
+            <option value="GrabPay">GrabPay</option>
+            <option value="Boost">Boost</option>
+            <option value="ShopeePay">ShopeePay</option>
+        </select>
+
+        <label for="phoneNumber">Phone Number:</label>
+        <input type="tel" id="phoneNumber"
+               th:field="*{phoneNumber}"
+               placeholder="e.g. 0123456789">
+    </div>
+
+    <hr>
+
+    <h3>Simulation Outcome</h3>
+    <p>
+        The system determines the outcome automatically after you submit
+        valid payment details. You cannot select the outcome yourself.
+    </p>
+
+    <button type="submit">Confirm Demo Payment</button>
+
+    <a th:href="@{/patient/bills}">Cancel / Back to Bills</a>
+
+</form>
+
+<br>
+
+<h3>Navigation</h3>
+
+<a th:href="@{/patient/dashboard}">Back to Dashboard</a>
+
+<br><br>
+
+<a th:href="@{/patient/profile}">My Profile</a>
+
+<br><br>
+
+<a th:href="@{/patient/appointments}">My Appointments</a>
+
+<br><br>
+
+<a th:href="@{/patient/medical-records}">My Medical Records</a>
+
+<br><br>
+
+<a th:href="@{/patient/prescriptions}">My Prescriptions</a>
+
+<br><br>
+
+<a th:href="@{/patient/bills}">My Bills and Payments</a>
+
+<br><br>
+
+<a th:href="@{/patient/notifications}">My Notifications</a>
+
+<script>
+    const paymentMethod = document.getElementById("paymentMethod");
+
+    const cardFields = document.getElementById("cardFields");
+    const bankFields = document.getElementById("bankFields");
+    const walletFields = document.getElementById("walletFields");
+
+    function updatePaymentFields() {
+        const method = paymentMethod.value;
+
+        cardFields.hidden = method !== "CARD";
+        bankFields.hidden = method !== "ONLINE_TRANSFER";
+        walletFields.hidden = method !== "E_WALLET";
+
+        setRequired(cardFields, method === "CARD");
+        setRequired(bankFields, method === "ONLINE_TRANSFER");
+        setRequired(walletFields, method === "E_WALLET");
+    }
+
+    function setRequired(container, required) {
+        container.querySelectorAll("input, select").forEach(field => {
+            field.required = required;
+        });
+    }
+
+    paymentMethod.addEventListener("change", updatePaymentFields);
+
+    updatePaymentFields();
+
+    // Automatically add a space after every 4 card-number digits
+    const cardNumberInput = document.getElementById("cardNumber");
+
+    cardNumberInput.addEventListener("input", function () {
+
+        let digits = this.value.replace(/\D/g, "").substring(0, 19);
+
+        this.value = digits.match(/.{1,4}/g)?.join(" ") || "";
+
+    });
+
+</script>
+
+</body>
+</html>

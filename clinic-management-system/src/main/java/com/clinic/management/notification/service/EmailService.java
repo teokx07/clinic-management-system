@@ -1,0 +1,213 @@
+
+package com.clinic.management.notification.service;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.stereotype.Service;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+
+@Service
+public class EmailService {
+
+    private final JavaMailSender mailSender;
+
+    @Value("${spring.mail.username}")
+    private String senderEmail;
+
+    @Value("${clinic.app.base-url:http://localhost:8080}")
+    private String baseUrl;
+
+    public EmailService(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
+
+    public void sendPatientVerificationEmail(
+            String recipientEmail,
+            String rawToken,
+            LocalDateTime expiresAt
+    ) {
+        validateEmailDetails(recipientEmail, rawToken, expiresAt);
+
+        String verificationUrl = buildUrl(
+                "/verify-email",
+                rawToken
+        );
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Verify Your Clinic Account");
+
+        message.setText(
+                "Hello,\n\n"
+                        + "Thank you for registering with our clinic.\n\n"
+                        + "Please verify your email address by clicking the link below:\n\n"
+                        + verificationUrl
+                        + "\n\n"
+                        + "This link is valid for a limited time. Please use it as soon as possible.\n\n"
+                        + "If you did not create this account, please ignore this email.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    public void sendPatientAccountLinkingEmail(
+            String recipientEmail,
+            String rawToken,
+            LocalDateTime expiresAt
+    ) {
+        validateEmailDetails(recipientEmail, rawToken, expiresAt);
+
+        String linkingUrl = buildUrl(
+                "/link-patient-account/verify",
+                rawToken
+        );
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Complete Your Clinic Patient Account Linking");
+
+        message.setText(
+                "Hello,\n\n"
+                        + "A request was made to link an existing clinic patient profile "
+                        + "to an online account using this email address.\n\n"
+                        + "To verify your email address and create your online account, "
+                        + "please click the link below:\n\n"
+                        + linkingUrl
+                        + "\n\n"
+                        + "This link is valid for a limited time. Please use it as soon as possible.\n\n"
+                        + "If you did not request this, please ignore this email. "
+                        + "No account will be linked unless the verification process is completed.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    public void sendPasswordResetEmail(
+            String recipientEmail,
+            String rawToken,
+            LocalDateTime expiresAt
+    ) {
+        validateEmailDetails(recipientEmail, rawToken, expiresAt);
+
+        String resetUrl = buildUrl(
+                "/reset-password",
+                rawToken
+        );
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Reset Your Clinic Account Password");
+
+        message.setText(
+                "Hello,\n\n"
+                        + "We received a request to reset your clinic account password.\n\n"
+                        + "Click the link below to create a new password:\n\n"
+                        + resetUrl
+                        + "\n\n"
+                        + "This link is valid for a limited time. Please use it as soon as possible.\n\n"
+                        + "If you did not request a password reset, please ignore this email.\n\n"
+                        + "Your existing password will remain unchanged unless you successfully complete the reset.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    public void sendEmailChangeVerificationEmail(
+            String recipientEmail,
+            String rawToken,
+            LocalDateTime expiresAt
+    ) {
+        validateEmailDetails(recipientEmail, rawToken, expiresAt);
+
+        String verificationUrl = buildUrl(
+                "/verify-email-change",
+                rawToken
+        );
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Verify Your New Clinic Account Email");
+
+        message.setText(
+                "Hello,\n\n"
+                        + "A request was made to change the email address "
+                        + "associated with your clinic account.\n\n"
+                        + "Please verify ownership of this new email address "
+                        + "by clicking the link below:\n\n"
+                        + verificationUrl
+                        + "\n\n"
+                        + "This link is valid for a limited time. Please use it as soon as possible.\n\n"
+                        + "Your existing email address will remain unchanged "
+                        + "until verification is completed.\n\n"
+                        + "If you did not request this change, please ignore "
+                        + "this email and your existing email address will remain unchanged.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    private String buildUrl(String path, String rawToken) {
+
+        String normalizedBaseUrl = baseUrl.trim();
+
+        if (normalizedBaseUrl.isBlank()
+                || (!normalizedBaseUrl.startsWith("https://")
+                && !normalizedBaseUrl.startsWith("http://"))) {
+            throw new IllegalStateException(
+                    "Clinic application base URL is invalid."
+            );
+        }
+
+        while (normalizedBaseUrl.endsWith("/")) {
+            normalizedBaseUrl = normalizedBaseUrl.substring(
+                    0,
+                    normalizedBaseUrl.length() - 1
+            );
+        }
+
+        String encodedToken = URLEncoder.encode(
+                rawToken,
+                StandardCharsets.UTF_8
+        );
+
+        return normalizedBaseUrl
+                + path
+                + "?token="
+                + encodedToken;
+    }
+
+    private void validateEmailDetails(
+            String recipientEmail,
+            String rawToken,
+            LocalDateTime expiresAt
+    ) {
+        if (recipientEmail == null || recipientEmail.isBlank()
+                || rawToken == null || rawToken.isBlank()
+                || expiresAt == null) {
+
+            throw new IllegalArgumentException(
+                    "Recipient email, token and expiry are required."
+            );
+        }
+    }
+}
