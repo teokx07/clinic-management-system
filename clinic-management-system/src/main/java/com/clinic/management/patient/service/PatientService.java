@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @Transactional
@@ -68,6 +69,18 @@ public class PatientService {
     }
 
     @Transactional(readOnly = true)
+    public Optional<Patient> getPatientByUserAccountId(
+            Long userAccountId
+    ) {
+        if (userAccountId == null) {
+            return Optional.empty();
+        }
+
+        return patientRepository
+                .findByUserAccountUserAccountId(userAccountId);
+    }
+
+    @Transactional(readOnly = true)
     public List<PatientResponse> getAllActivePatients() {
         return patientRepository.findAllByActiveTrue()
                 .stream()
@@ -116,53 +129,24 @@ public class PatientService {
         Map<String, String> oldValues = new LinkedHashMap<>();
         Map<String, String> newValues = new LinkedHashMap<>();
 
-        addChange(
-                oldValues,
-                newValues,
-                "fullName",
-                patient.getFullName(),
-                request.fullName().trim()
-        );
+        addChange(oldValues, newValues, "fullName",
+                patient.getFullName(), request.fullName().trim());
 
-        addChange(
-                oldValues,
-                newValues,
-                "phone",
-                patient.getPhone(),
-                request.phone().trim()
-        );
+        addChange(oldValues, newValues, "phone",
+                patient.getPhone(), request.phone().trim());
 
-        addChange(
-                oldValues,
-                newValues,
-                "dateOfBirth",
-                patient.getDateOfBirth(),
-                request.dateOfBirth()
-        );
+        addChange(oldValues, newValues, "dateOfBirth",
+                patient.getDateOfBirth(), request.dateOfBirth());
 
-        addChange(
-                oldValues,
-                newValues,
-                "gender",
-                patient.getGender(),
-                request.gender()
-        );
+        addChange(oldValues, newValues, "gender",
+                patient.getGender(), request.gender());
 
-        addChange(
-                oldValues,
-                newValues,
-                "address",
-                patient.getAddress(),
-                request.address().trim()
-        );
+        addChange(oldValues, newValues, "address",
+                patient.getAddress(), request.address().trim());
 
-        addChange(
-                oldValues,
-                newValues,
-                "emailNotificationsEnabled",
+        addChange(oldValues, newValues, "emailNotificationsEnabled",
                 patient.isEmailNotificationsEnabled(),
-                request.emailNotificationsEnabled()
-        );
+                request.emailNotificationsEnabled());
 
         patient.setFullName(request.fullName().trim());
         patient.setPhone(request.phone().trim());
@@ -285,21 +269,13 @@ public class PatientService {
             Object newValue
     ) {
         if (!Objects.equals(oldValue, newValue)) {
-            oldValues.put(
-                    fieldName,
-                    String.valueOf(oldValue)
-            );
-
-            newValues.put(
-                    fieldName,
-                    String.valueOf(newValue)
-            );
+            oldValues.put(fieldName, String.valueOf(oldValue));
+            newValues.put(fieldName, String.valueOf(newValue));
         }
     }
 
     private String toJson(Map<String, String> values) {
         StringBuilder json = new StringBuilder("{");
-
         boolean first = true;
 
         for (Map.Entry<String, String> entry : values.entrySet()) {

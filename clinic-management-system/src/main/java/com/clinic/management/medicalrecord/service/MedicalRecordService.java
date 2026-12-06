@@ -350,6 +350,37 @@ public class MedicalRecordService {
                 .toList();
     }
 
+    public List<MedicalRecordResponse> getMyMedicalRecords(
+            UserAccount actor
+    ) {
+        if (actor == null
+                || !actor.isActive()
+                || actor.getRole() != UserRole.PATIENT) {
+            throw new IllegalArgumentException(
+                    "An active Patient account is required."
+            );
+        }
+
+        Patient patient = patientRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Patient::isActive)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "No active Patient profile is linked to this account."
+                        )
+                );
+
+        return medicalRecordRepository
+                .findAllByPatientAndIsCurrentTrueOrderByCreatedAtDesc(patient)
+                .stream()
+                .filter(record ->
+                        record.getRecordStatus()
+                                == MedicalRecordStatus.FINALIZED
+                )
+                .map(this::toResponse)
+                .toList();
+    }
+
     public List<MedicalRecordResponse> getMedicalRecordVersions(
             Long appointmentId,
             UserAccount actor

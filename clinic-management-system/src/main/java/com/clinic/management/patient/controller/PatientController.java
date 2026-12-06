@@ -1,17 +1,15 @@
 
 package com.clinic.management.patient.controller;
 
+import com.clinic.management.appointment.dto.AppointmentResponse;
+import com.clinic.management.appointment.service.AppointmentService;
+import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.medicalrecord.dto.MedicalRecordResponse;
+import com.clinic.management.medicalrecord.service.MedicalRecordService;
+import com.clinic.management.notification.service.NotificationService;
+import com.clinic.management.patient.dto.PatientProfileUpdateRequest;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.service.PatientService;
-import com.clinic.management.appointment.entity.Appointment;
-import com.clinic.management.appointment.service.AppointmentService;
-import com.clinic.management.medicalrecord.entity.MedicalRecord;
-import com.clinic.management.medicalrecord.service.MedicalRecordService;
-import com.clinic.management.prescription.entity.Prescription;
-import com.clinic.management.prescription.service.PrescriptionService;
-import com.clinic.management.billing.entity.Bill;
-import com.clinic.management.billing.service.BillService;
-import com.clinic.management.notification.service.NotificationService;
 import com.clinic.management.security.CustomUserDetails;
 
 import jakarta.validation.Valid;
@@ -21,8 +19,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -33,124 +31,105 @@ public class PatientController {
     private final PatientService patientService;
     private final AppointmentService appointmentService;
     private final MedicalRecordService medicalRecordService;
-    private final PrescriptionService prescriptionService;
-    private final BillService billService;
     private final NotificationService notificationService;
 
     public PatientController(
             PatientService patientService,
             AppointmentService appointmentService,
             MedicalRecordService medicalRecordService,
-            PrescriptionService prescriptionService,
-            BillService billService,
-            NotificationService notificationService) {
-
+            NotificationService notificationService
+    ) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
         this.medicalRecordService = medicalRecordService;
-        this.prescriptionService = prescriptionService;
-        this.billService = billService;
         this.notificationService = notificationService;
     }
 
-    // Patient dashboard
     @GetMapping("/patient/dashboard")
     public String dashboard(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            Model model) {
-
-        Patient patient = patientService
-                .getPatientByUserAccountId(userDetails.getId())
-                .orElse(null);
+            Model model
+    ) {
+        Patient patient = getAuthenticatedPatient(userDetails);
 
         if (patient == null) {
             return "error/access-denied";
         }
 
-        Long userAccountId = userDetails.getId();
         LocalDateTime now = LocalDateTime.now();
 
-        List<Appointment> appointments =
-                appointmentService.getPatientAppointments(userAccountId);
+        List<AppointmentResponse> appointments =
+                appointmentService.getPatientAppointments(
+                        patient.getPatientId(),
+                        userDetails.getUserAccount()
+                );
 
-        // Only show future appointments that are still active.
-        // Expired pending requests are excluded.
-        List<Appointment> upcomingAppointments = appointments.stream()
-                .filter(appointment -> {
-                    if (appointment.getAppointmentDate() == null
-                            || appointment.getAppointmentTime() == null) {
-                        return false;
-                    }
+        List<AppointmentResponse> upcomingAppointments =
+                appointments.stream()
+                        .filter(appointment ->
+                                appointment.appointmentDate() != null
+                                        && appointment.startTime() != null
+                        )
+                        .filter(appointment -> {
+                            LocalDateTime appointmentDateTime =
+                                    LocalDateTime.of(
+                                            appointment.appointmentDate(),
+                                            appointment.startTime()
+                                    );
 
-                    LocalDateTime appointmentDateTime = LocalDateTime.of(
-                            appointment.getAppointmentDate(),
-                            appointment.getAppointmentTime()
-                    );
+                            return appointmentDateTime.isAfter(now)
+                                    && (
+                                    appointment.status()
+                                            == AppointmentStatus.CONFIRMED
+                                            || appointment.status()
+                                            == AppointmentStatus.AWAITING_TEST_RESULTS
+                            );
+                        })
+                        .toList();
 
-                    if (!appointmentDateTime.isAfter(now)) {
-                        return false;
-                    }
+        List<MedicalRecordResponse> medicalRecords =
+                medicalRecordService.getMyMedicalRecords(
+                        userDetails.getUserAccount()
+                );
 
-                    if (appointment.getStatus() == AppointmentStatus.CONFIRMED) {
-                        return true;
-                    }
-
-                    return appointment.getStatus() == AppointmentStatus.PENDING
-                            && (appointment.getReservationExpiresAt() == null
-                            || appointment.getReservationExpiresAt().isAfter(now));
-                })
-                .toList();
-
-        // Only show pending requests whose reservation has not expired.
-        List<Appointment> pendingAppointments = appointments.stream()
-                .filter(appointment ->
-                        appointment.getStatus() == AppointmentStatus.PENDING
-                                && (appointment.getReservationExpiresAt() == null
-                                || appointment.getReservationExpiresAt().isAfter(now)))
-                .toList();
-
-        List<MedicalRecord> medicalRecords =
-                medicalRecordService.getPatientMedicalRecords(userAccountId);
-
-        MedicalRecord latestMedicalRecord = medicalRecords.stream()
-                .filter(record -> Boolean.TRUE.equals(record.getIsCurrent()))
-                .findFirst()
-                .orElse(null);
-
-        List<Prescription> prescriptions =
-                prescriptionService.getPatientPrescriptions(userAccountId);
-
-        Prescription latestPrescription = prescriptions.stream()
-                .findFirst()
-                .orElse(null);
-
-        List<Bill> bills =
-                billService.getPatientBills(userAccountId);
+        MedicalRecordResponse latestMedicalRecord =
+                medicalRecords.isEmpty()
+                        ? null
+                        : medicalRecords.get(0);
 
         long unreadNotificationCount =
-                notificationService.getUnreadCount(userAccountId);
+                notificationService.getMyUnreadNotificationCount(
+                        userDetails.getUserAccount()
+                );
 
         model.addAttribute("patient", patient);
-        model.addAttribute("upcomingAppointments", upcomingAppointments);
-        model.addAttribute("pendingAppointments", pendingAppointments);
+        model.addAttribute(
+                "upcomingAppointments",
+                upcomingAppointments
+        );
+        model.addAttribute("pendingAppointments", List.of());
         model.addAttribute("currentDateTime", now);
-        model.addAttribute("latestMedicalRecord", latestMedicalRecord);
-        model.addAttribute("latestPrescription", latestPrescription);
-        model.addAttribute("bills", bills);
-        model.addAttribute("unreadNotificationCount", unreadNotificationCount);
+        model.addAttribute("medicalRecords", medicalRecords);
+        model.addAttribute(
+                "latestMedicalRecord",
+                latestMedicalRecord
+        );
+        model.addAttribute("latestPrescription", null);
+        model.addAttribute("bills", List.of());
+        model.addAttribute(
+                "unreadNotificationCount",
+                unreadNotificationCount
+        );
 
         return "patient/dashboard";
     }
 
-    // View own patient profile
     @GetMapping("/patient/profile")
     public String viewProfile(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            Model model) {
-
-        Patient patient = patientService
-                .getPatientByUserAccountId(userDetails.getId())
-                .orElse(null);
+            Model model
+    ) {
+        Patient patient = getAuthenticatedPatient(userDetails);
 
         if (patient == null) {
             return "error/access-denied";
@@ -161,33 +140,26 @@ public class PatientController {
         return "patient/profile";
     }
 
-    // Display edit profile form
     @GetMapping("/patient/profile/edit")
     public String editProfile(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            Model model) {
-
-        Patient patient = patientService
-                .getPatientByUserAccountId(userDetails.getId())
-                .orElse(null);
+            Model model
+    ) {
+        Patient patient = getAuthenticatedPatient(userDetails);
 
         if (patient == null) {
             return "error/access-denied";
         }
 
         PatientProfileUpdateRequest request =
-                new PatientProfileUpdateRequest();
-
-        request.setFullName(patient.getFullName());
-        request.setPhone(patient.getPhone());
-        request.setDateOfBirth(patient.getDateOfBirth());
-        request.setGender(patient.getGender());
-        request.setAddress(patient.getAddress());
-        request.setEmailNotificationsEnabled(
-                Boolean.TRUE.equals(
-                        patient.getEmailNotificationsEnabled()
-                )
-        );
+                new PatientProfileUpdateRequest(
+                        patient.getFullName(),
+                        patient.getPhone(),
+                        patient.getDateOfBirth(),
+                        patient.getGender(),
+                        patient.getAddress(),
+                        patient.isEmailNotificationsEnabled()
+                );
 
         model.addAttribute("patient", patient);
         model.addAttribute("profileRequest", request);
@@ -195,18 +167,15 @@ public class PatientController {
         return "patient/edit-profile";
     }
 
-    // Process profile updates
     @PostMapping("/patient/profile/edit")
     public String updateProfile(
             @AuthenticationPrincipal CustomUserDetails userDetails,
             @Valid @ModelAttribute("profileRequest")
             PatientProfileUpdateRequest request,
             BindingResult bindingResult,
-            Model model) {
-
-        Patient patient = patientService
-                .getPatientByUserAccountId(userDetails.getId())
-                .orElse(null);
+            Model model
+    ) {
+        Patient patient = getAuthenticatedPatient(userDetails);
 
         if (patient == null) {
             return "error/access-denied";
@@ -220,31 +189,35 @@ public class PatientController {
 
         try {
             patientService.updatePatientProfile(
-                    userDetails.getId(),
+                    patient.getPatientId(),
                     request
             );
 
             return "redirect:/patient/profile?updated";
 
         } catch (IllegalArgumentException exception) {
-
-            if ("This phone number is already registered."
-                    .equals(exception.getMessage())) {
-
-                bindingResult.rejectValue(
-                        "phone",
-                        "error.phone",
-                        exception.getMessage()
-                );
-
-            } else {
-                bindingResult.reject(
-                        "profile",
-                        exception.getMessage()
-                );
-            }
+            bindingResult.reject(
+                    "profile",
+                    exception.getMessage()
+            );
 
             return "patient/edit-profile";
         }
+    }
+
+    private Patient getAuthenticatedPatient(
+            CustomUserDetails userDetails
+    ) {
+        if (userDetails == null
+                || userDetails.getUserAccount() == null) {
+            return null;
+        }
+
+        return patientService
+                .getPatientByUserAccountId(
+                        userDetails.getUserAccountId()
+                )
+                .filter(Patient::isActive)
+                .orElse(null);
     }
 }
