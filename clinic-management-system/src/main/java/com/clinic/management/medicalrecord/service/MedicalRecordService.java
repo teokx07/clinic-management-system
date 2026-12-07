@@ -299,7 +299,7 @@ public class MedicalRecordService {
 
         List<Prescription> prescriptions =
                 prescriptionRepository
-                        .findAllByMedicalRecordMedicalRecordIdAndIsCurrentTrue(
+                        .findAllByMedicalRecordMedicalRecordIdAndCurrentTrue(
                                 medicalRecordId
                         );
 
@@ -366,7 +366,7 @@ public class MedicalRecordService {
                 );
 
         return medicalRecordRepository
-                .findAllByPatientAndIsCurrentTrueOrderByCreatedAtDesc(
+                .findAllByPatientAndCurrentTrueOrderByCreatedAtDesc(
                         patient
                 )
                 .stream()
@@ -399,7 +399,7 @@ public class MedicalRecordService {
                 );
 
         return medicalRecordRepository
-                .findAllByPatientAndIsCurrentTrueOrderByCreatedAtDesc(patient)
+                .findAllByPatientAndCurrentTrueOrderByCreatedAtDesc(patient)
                 .stream()
                 .filter(record ->
                         record.getRecordStatus()

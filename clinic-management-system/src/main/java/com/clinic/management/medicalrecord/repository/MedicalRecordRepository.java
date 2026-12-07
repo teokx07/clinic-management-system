@@ -29,7 +29,7 @@ public interface MedicalRecordRepository
             Patient patient
     );
 
-    List<MedicalRecord> findAllByPatientAndIsCurrentTrueOrderByCreatedAtDesc(
+    List<MedicalRecord> findAllByPatientAndCurrentTrueOrderByCreatedAtDesc(
             Patient patient
     );
 

@@ -1,8 +1,10 @@
 -- Clinic Appointment and Health Management System
 -- Database: clinic_management
 -- Target: MySQL 8.4+
--- WARNING: Drops existing clinic tables and deletes their data.
--- Run against the LOCAL database only.
+
+-- Clinic Management System
+-- TARGET: ONLINE DATABASE
+-- WARNING: Permanently deletes all existing table data.
 
 USE clinic_management;
 
@@ -10,29 +12,32 @@ SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS
     account_tokens,
-    notifications,
-    payments,
-    bill_items,
-    bills,
-    dispensing_records,
-    prescription_items,
-    prescriptions,
-    test_result_history,
-    ordered_tests,
-    medical_records,
     appointment_history,
     appointments,
-    stock_movements,
+    bill_items,
+    bills,
+    branch_operating_hours,
+    branches,
+    clinical_test_types,
+    dispensing_records,
+    doctor_schedules,
+    doctors,
+    medical_inventory,
+    medical_record_tests,
+    medical_records,
     medication_inventory,
     medications,
-    clinical_test_types,
-    doctor_schedules,
-    branch_operating_hours,
-    receptionists,
-    doctors,
+    notifications,
+    ordered_tests,
     patients,
+    payments,
+    prescription_items,
+    prescriptions,
+    receptionists,
+    reschedule_requests,
+    stock_movements,
+    test_result_history,
     user_accounts,
-    branches,
     clinic_branches;
 
 SET FOREIGN_KEY_CHECKS = 1;
@@ -49,6 +54,7 @@ CREATE TABLE branches (
                           city VARCHAR(100) NOT NULL,
                           state VARCHAR(100) NOT NULL,
                           postcode VARCHAR(15) NOT NULL,
+                          consultation_fee DECIMAL(10,2) NOT NULL DEFAULT 0.00,
                           is_active BOOLEAN NOT NULL DEFAULT TRUE,
                           created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
                           updated_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)

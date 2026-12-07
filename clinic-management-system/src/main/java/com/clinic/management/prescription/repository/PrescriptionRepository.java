@@ -12,20 +12,20 @@ import java.util.Optional;
 public interface PrescriptionRepository
         extends JpaRepository<Prescription, Long> {
 
-    Optional<Prescription> findByAppointmentAppointmentIdAndIsCurrentTrue(
+    Optional<Prescription> findByAppointmentAppointmentIdAndCurrentTrue(
             Long appointmentId
     );
 
-    List<Prescription> findAllByDoctorDoctorIdAndIsCurrentTrueOrderByCreatedAtDesc(
+    List<Prescription> findAllByDoctorDoctorIdAndCurrentTrueOrderByCreatedAtDesc(
             Long doctorId
     );
 
-    List<Prescription> findAllByMedicalRecordMedicalRecordIdAndIsCurrentTrue(
+    List<Prescription> findAllByMedicalRecordMedicalRecordIdAndCurrentTrue(
             Long medicalRecordId
     );
 
 
-    List<Prescription> findAllByAppointmentPatientPatientIdAndIsCurrentTrueOrderByCreatedAtDesc(
+    List<Prescription> findAllByAppointmentPatientPatientIdAndCurrentTrueOrderByCreatedAtDesc(
             Long patientId
     );
 

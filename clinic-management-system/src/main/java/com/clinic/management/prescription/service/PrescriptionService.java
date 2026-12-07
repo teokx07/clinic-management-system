@@ -79,7 +79,7 @@ public class PrescriptionService {
                 ));
 
         return prescriptionRepository
-                .findAllByAppointmentPatientPatientIdAndIsCurrentTrueOrderByCreatedAtDesc(
+                .findAllByAppointmentPatientPatientIdAndCurrentTrueOrderByCreatedAtDesc(
                         patient.getPatientId()
                 )
                 .stream()
@@ -115,7 +115,7 @@ public class PrescriptionService {
         validateMedicalRecord(medicalRecord, appointment, doctor);
 
         if (prescriptionRepository
-                .findByAppointmentAppointmentIdAndIsCurrentTrue(
+                .findByAppointmentAppointmentIdAndCurrentTrue(
                         appointment.getAppointmentId()
                 )
                 .isPresent()) {
@@ -301,7 +301,7 @@ public class PrescriptionService {
         Doctor doctor = getActiveDoctor(actor);
 
         return prescriptionRepository
-                .findAllByDoctorDoctorIdAndIsCurrentTrueOrderByCreatedAtDesc(
+                .findAllByDoctorDoctorIdAndCurrentTrueOrderByCreatedAtDesc(
                         doctor.getDoctorId()
                 )
                 .stream()
