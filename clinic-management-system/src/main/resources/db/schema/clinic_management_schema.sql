@@ -595,7 +595,7 @@ CREATE TABLE medical_records (
                                  CONSTRAINT chk_medical_records_version CHECK (version_number >= 1),
 
                                  CONSTRAINT chk_medical_records_status
-                                     CHECK (record_status IN ('DRAFT', 'FINALIZED', 'VOIDED')),
+                                     CHECK (record_status IN ('DRAFT', 'AWAITING_TEST_RESULTS', 'FINALIZED', 'VOIDED')),
 
                                  CONSTRAINT chk_medical_records_current CHECK (is_current IN (0, 1)),
 
