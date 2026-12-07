@@ -1,10 +1,14 @@
+
 package com.clinic.management.common.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,8 +29,8 @@ public class GlobalExceptionHandler {
                 .getFieldErrors()
                 .stream()
                 .findFirst()
-                .map(org.springframework.context.support.DefaultMessageSourceResolvable::getDefaultMessage)
-                .orElse("Invalid request");
+                .map(error -> error.getDefaultMessage())
+                .orElse("Invalid request.");
 
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
@@ -35,28 +39,14 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(ResponseStatusException.class)
-    public Object handleResponseStatusException(
-            ResponseStatusException ex,
-            HttpServletRequest request
-    ) {
-        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
-
-        String message = ex.getReason() != null
-                ? ex.getReason()
-                : status.getReasonPhrase();
-
-        return buildErrorResponse(status, message, request);
-    }
-
-    @ExceptionHandler(NoResourceFoundException.class)
-    public Object handleNotFoundException(
-            NoResourceFoundException ignored,
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public Object handleMalformedJsonException(
+            HttpMessageNotReadableException ex,
             HttpServletRequest request
     ) {
         return buildErrorResponse(
-                HttpStatus.NOT_FOUND,
-                "The requested page or resource could not be found.",
+                HttpStatus.BAD_REQUEST,
+                "Invalid or malformed request body.",
                 request
         );
     }
@@ -77,9 +67,65 @@ public class GlobalExceptionHandler {
         );
     }
 
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public Object handleTypeMismatchException(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request
+    ) {
+        String message = "Invalid value for parameter '"
+                + ex.getName()
+                + "'.";
+
+        return buildErrorResponse(
+                HttpStatus.BAD_REQUEST,
+                message,
+                request
+        );
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public Object handleResponseStatusException(
+            ResponseStatusException ex,
+            HttpServletRequest request
+    ) {
+        HttpStatus status = HttpStatus.valueOf(
+                ex.getStatusCode().value()
+        );
+
+        String message = ex.getReason() != null
+                ? ex.getReason()
+                : status.getReasonPhrase();
+
+        return buildErrorResponse(status, message, request);
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Object handleNotFoundException(
+            NoResourceFoundException ex,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                "The requested page or resource could not be found.",
+                request
+        );
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Object handleMethodNotSupportedException(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "The requested HTTP method is not supported.",
+                request
+        );
+    }
+
     @ExceptionHandler(Exception.class)
     public Object handleGeneralException(
-            Exception ignore,
+            Exception ex,
             HttpServletRequest request
     ) {
         return buildErrorResponse(
@@ -94,7 +140,7 @@ public class GlobalExceptionHandler {
             String message,
             HttpServletRequest request
     ) {
-        if (request.getRequestURI().startsWith("/api/")) {
+        if (request.getServletPath().startsWith("/api/")) {
             ApiErrorResponse error = new ApiErrorResponse(
                     status.value(),
                     message,
@@ -104,7 +150,9 @@ public class GlobalExceptionHandler {
             return ResponseEntity.status(status).body(error);
         }
 
-        ModelAndView modelAndView = new ModelAndView("error/general-error");
+        ModelAndView modelAndView =
+                new ModelAndView("error/general-error");
+
         modelAndView.setStatus(status);
         modelAndView.addObject("status", status.value());
         modelAndView.addObject("message", message);

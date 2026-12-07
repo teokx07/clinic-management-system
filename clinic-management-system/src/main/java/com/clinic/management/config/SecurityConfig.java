@@ -7,7 +7,9 @@ import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.security.CustomUserDetails;
 import com.clinic.management.security.CustomUserDetailsService;
 import com.clinic.management.security.RoleBasedAccessDeniedHandler;
+import com.clinic.management.security.RoleBasedAuthenticationEntryPoint;
 import com.clinic.management.security.RoleLoginFilter;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -18,7 +20,6 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
-import jakarta.servlet.http.HttpSession;
 
 import java.util.Locale;
 
@@ -26,15 +27,18 @@ import java.util.Locale;
 public class SecurityConfig {
 
     private final RoleBasedAccessDeniedHandler accessDeniedHandler;
+    private final RoleBasedAuthenticationEntryPoint authenticationEntryPoint;
     private final UserAccountRepository userAccountRepository;
     private final AccountService accountService;
 
     public SecurityConfig(
             RoleBasedAccessDeniedHandler accessDeniedHandler,
+            RoleBasedAuthenticationEntryPoint authenticationEntryPoint,
             UserAccountRepository userAccountRepository,
-            AccountService accountService) {
-
+            AccountService accountService
+    ) {
         this.accessDeniedHandler = accessDeniedHandler;
+        this.authenticationEntryPoint = authenticationEntryPoint;
         this.userAccountRepository = userAccountRepository;
         this.accountService = accountService;
     }
@@ -42,7 +46,8 @@ public class SecurityConfig {
     @Bean
     public AuthenticationProvider authenticationProvider(
             CustomUserDetailsService userDetailsService,
-            PasswordEncoder passwordEncoder) {
+            PasswordEncoder passwordEncoder
+    ) {
 
         DaoAuthenticationProvider provider =
                 new DaoAuthenticationProvider(userDetailsService);
@@ -55,8 +60,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            AuthenticationProvider authenticationProvider)
-            throws Exception {
+            AuthenticationProvider authenticationProvider
+    ) throws Exception {
 
         http
                 .authenticationProvider(authenticationProvider)
@@ -111,136 +116,137 @@ public class SecurityConfig {
                 )
 
                 .formLogin(form -> form
-                                .loginPage("/login/patient")
-                                .loginProcessingUrl("/login")
-                                .usernameParameter("email")
-                                .passwordParameter("password")
+                        .loginPage("/login/patient")
+                        .loginProcessingUrl("/login")
+                        .usernameParameter("email")
+                        .passwordParameter("password")
 
-                                // Handle successful authentication
-                                .successHandler((request, response, authentication) -> {
+                        // Handle successful authentication
+                        .successHandler((request, response, authentication) -> {
 
-                                    if (authentication.getPrincipal()
-                                            instanceof CustomUserDetails userDetails) {
+                            if (authentication.getPrincipal()
+                                    instanceof CustomUserDetails userDetails) {
 
-                                        accountService.resetLoginFailures(
-                                                userDetails.getId()
+                                accountService.resetLoginFailures(
+                                        userDetails.getId()
+                                );
+                            }
+
+                            boolean isPatient =
+                                    authentication.getAuthorities().stream()
+                                            .anyMatch(authority ->
+                                                    authority.getAuthority()
+                                                            .equals("ROLE_PATIENT"));
+
+                            boolean isDoctor =
+                                    authentication.getAuthorities().stream()
+                                            .anyMatch(authority ->
+                                                    authority.getAuthority()
+                                                            .equals("ROLE_DOCTOR"));
+
+                            boolean isReceptionist =
+                                    authentication.getAuthorities().stream()
+                                            .anyMatch(authority ->
+                                                    authority.getAuthority()
+                                                            .equals("ROLE_RECEPTIONIST"));
+
+                            if (isPatient) {
+                                response.sendRedirect(
+                                        request.getContextPath()
+                                                + "/patient/dashboard");
+                            } else if (isDoctor) {
+                                response.sendRedirect(
+                                        request.getContextPath()
+                                                + "/doctor/dashboard");
+                            } else if (isReceptionist) {
+                                response.sendRedirect(
+                                        request.getContextPath()
+                                                + "/receptionist/dashboard");
+                            } else {
+                                response.sendRedirect(
+                                        request.getContextPath() + "/");
+                            }
+                        })
+
+                        // Handle failed authentication
+                        .failureHandler((request, response, exception) -> {
+
+                            if (exception instanceof BadCredentialsException) {
+
+                                accountService.recordFailedLoginByEmail(
+                                        request.getParameter("email")
+                                );
+                            }
+
+                            String expectedRole =
+                                    request.getParameter("expectedRole");
+
+                            String loginPage = "/login/patient";
+
+                            if (expectedRole != null) {
+
+                                String normalizedRole =
+                                        expectedRole.trim()
+                                                .toUpperCase(Locale.ROOT);
+
+                                if (normalizedRole.equals("DOCTOR")) {
+                                    loginPage = "/login/doctor";
+                                } else if (normalizedRole.equals("RECEPTIONIST")) {
+                                    loginPage = "/login/receptionist";
+                                }
+                            }
+
+                            // Only show resend verification for a patient
+                            // whose password was correct but account is inactive.
+                            if (exception instanceof DisabledException
+                                    && "/login/patient".equals(loginPage)) {
+
+                                String email = request.getParameter("email");
+
+                                if (email != null && !email.isBlank()) {
+
+                                    var account = userAccountRepository.findByEmail(
+                                            email.trim().toLowerCase(Locale.ROOT)
+                                    ).orElse(null);
+
+                                    if (account != null
+                                            && account.getRole() == UserRole.PATIENT
+                                            && !account.isActive()) {
+
+                                        // Store a short-lived, server-side resend authorization.
+                                        HttpSession session = request.getSession(true);
+
+                                        session.setAttribute(
+                                                "RESEND_VERIFICATION_ACCOUNT_ID",
+                                                account.getUserAccountId()
                                         );
-                                    }
 
-                                    boolean isPatient =
-                                            authentication.getAuthorities().stream()
-                                                    .anyMatch(authority ->
-                                                            authority.getAuthority()
-                                                                    .equals("ROLE_PATIENT"));
-
-                                    boolean isDoctor =
-                                            authentication.getAuthorities().stream()
-                                                    .anyMatch(authority ->
-                                                            authority.getAuthority()
-                                                                    .equals("ROLE_DOCTOR"));
-
-                                    boolean isReceptionist =
-                                            authentication.getAuthorities().stream()
-                                                    .anyMatch(authority ->
-                                                            authority.getAuthority()
-                                                                    .equals("ROLE_RECEPTIONIST"));
-
-                                    if (isPatient) {
-                                        response.sendRedirect(
-                                                request.getContextPath()
-                                                        + "/patient/dashboard");
-                                    } else if (isDoctor) {
-                                        response.sendRedirect(
-                                                request.getContextPath()
-                                                        + "/doctor/dashboard");
-                                    } else if (isReceptionist) {
-                                        response.sendRedirect(
-                                                request.getContextPath()
-                                                        + "/receptionist/dashboard");
-                                    } else {
-                                        response.sendRedirect(
-                                                request.getContextPath() + "/");
-                                    }
-                                })
-
-                                // Handle failed authentication
-                                .failureHandler((request, response, exception) -> {
-
-                                    if (exception instanceof BadCredentialsException) {
-
-                                        accountService.recordFailedLoginByEmail(
-                                                request.getParameter("email")
+                                        session.setAttribute(
+                                                "RESEND_VERIFICATION_TIMESTAMP",
+                                                System.currentTimeMillis()
                                         );
+
+                                        response.sendRedirect(
+                                                request.getContextPath()
+                                                        + "/login/patient?unverified"
+                                        );
+                                        return;
                                     }
+                                }
+                            }
 
-                                    String expectedRole =
-                                            request.getParameter("expectedRole");
+                            response.sendRedirect(
+                                    request.getContextPath()
+                                            + loginPage + "?error"
+                            );
+                        })
 
-                                    String loginPage = "/login/patient";
-
-                                    if (expectedRole != null) {
-
-                                        String normalizedRole =
-                                                expectedRole.trim()
-                                                        .toUpperCase(Locale.ROOT);
-
-                                        if (normalizedRole.equals("DOCTOR")) {
-                                            loginPage = "/login/doctor";
-                                        } else if (normalizedRole.equals("RECEPTIONIST")) {
-                                            loginPage = "/login/receptionist";
-                                        }
-                                    }
-
-                                    // Only show resend verification for a patient
-// whose password was correct but account is inactive.
-                                    if (exception instanceof DisabledException
-                                            && "/login/patient".equals(loginPage)) {
-
-                                        String email = request.getParameter("email");
-
-                                        if (email != null && !email.isBlank()) {
-
-                                            var account = userAccountRepository.findByEmail(
-                                                    email.trim().toLowerCase(Locale.ROOT)
-                                            ).orElse(null);
-
-                                            if (account != null
-                                                    && account.getRole() == UserRole.PATIENT
-                                                    && !account.isActive()) {
-
-                                                // Store a short-lived, server-side resend authorization.
-                                                HttpSession session = request.getSession(true);
-
-                                                session.setAttribute(
-                                                        "RESEND_VERIFICATION_ACCOUNT_ID",
-                                                        account.getUserAccountId()
-                                                );
-
-                                                session.setAttribute(
-                                                        "RESEND_VERIFICATION_TIMESTAMP",
-                                                        System.currentTimeMillis()
-                                                );
-
-                                                response.sendRedirect(
-                                                        request.getContextPath()
-                                                                + "/login/patient?unverified"
-                                                );
-                                                return;
-                                            }
-                                        }
-                                    }
-
-                                    response.sendRedirect(
-                                            request.getContextPath()
-                                                    + loginPage + "?error"
-                                    );
-                                })
-
-                                .permitAll()
+                        .permitAll()
                 )
 
                 .exceptionHandling(exception -> exception
                         .accessDeniedHandler(accessDeniedHandler)
+                        .authenticationEntryPoint(authenticationEntryPoint)
                 )
 
                 .logout(logout -> logout
