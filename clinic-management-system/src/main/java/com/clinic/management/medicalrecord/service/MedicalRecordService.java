@@ -19,10 +19,12 @@ import com.clinic.management.medicalrecord.dto.MedicalRecordResponse;
 import com.clinic.management.medicalrecord.dto.UpdateMedicalRecordRequest;
 import com.clinic.management.medicalrecord.entity.MedicalRecord;
 import com.clinic.management.medicalrecord.repository.MedicalRecordRepository;
+import com.clinic.management.notification.event.MedicalRecordFinalizedEvent;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.prescription.entity.Prescription;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,6 +42,7 @@ public class MedicalRecordService {
     private final PatientRepository patientRepository;
     private final PrescriptionRepository prescriptionRepository;
     private final OrderedTestRepository orderedTestRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MedicalRecordService(
             MedicalRecordRepository medicalRecordRepository,
@@ -48,7 +51,8 @@ public class MedicalRecordService {
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
             PrescriptionRepository prescriptionRepository,
-            OrderedTestRepository orderedTestRepository
+            OrderedTestRepository orderedTestRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.appointmentRepository = appointmentRepository;
@@ -57,6 +61,7 @@ public class MedicalRecordService {
         this.patientRepository = patientRepository;
         this.prescriptionRepository = prescriptionRepository;
         this.orderedTestRepository = orderedTestRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional

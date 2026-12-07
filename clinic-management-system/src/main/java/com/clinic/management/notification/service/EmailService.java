@@ -427,6 +427,40 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    public void sendMedicalRecordFinalizedEmail(
+            String recipientEmail,
+            String patientName,
+            String doctorName,
+            String branchName,
+            LocalDateTime finalizedAt,
+            int versionNumber
+    ) {
+        SimpleMailMessage message = new SimpleMailMessage();
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Your Medical Record Has Been Finalized");
+
+        String formattedDate = finalizedAt.format(
+                DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")
+        );
+
+        message.setText(
+                "Dear " + patientName + ",\n\n"
+                        + "Your medical record has been finalized successfully.\n\n"
+                        + "Doctor: " + doctorName + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Finalized At: " + formattedDate + "\n"
+                        + "Record Version: " + versionNumber + "\n\n"
+                        + "You can log in to your patient account to view "
+                        + "your complete medical record.\n\n"
+                        + "Patient Portal: " + baseUrl + "/patient/medical-records\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
     public void sendPrescriptionCreatedEmail(
             String recipientEmail,
             String patientName,
@@ -436,22 +470,24 @@ public class EmailService {
             int versionNumber
     ) {
         SimpleMailMessage message = new SimpleMailMessage();
-
         message.setFrom(senderEmail);
         message.setTo(recipientEmail);
         message.setSubject("Your Prescription Has Been Created");
 
+        String formattedDate = prescriptionDate.format(
+                DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")
+        );
+
         message.setText(
-                "Hello " + patientName + ",\n\n"
-                        + "Your doctor has created a prescription for you.\n\n"
-                        + "Prescription Details:\n"
+                "Dear " + patientName + ",\n\n"
+                        + "A new prescription has been created for you.\n\n"
                         + "Doctor: " + doctorName + "\n"
                         + "Branch: " + branchName + "\n"
-                        + "Prescription Date: " + prescriptionDate.format(
-                        DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")
-                ) + "\n"
+                        + "Prescription Date: " + formattedDate + "\n"
                         + "Prescription Version: " + versionNumber + "\n\n"
-                        + "You can log in to your patient account to view your prescription details.\n\n"
+                        + "You can log in to your patient account to view "
+                        + "your prescription details.\n\n"
+                        + "Patient Portal: " + baseUrl + "/patient/prescriptions\n\n"
                         + "Regards,\n"
                         + "Clinic Management System"
         );
