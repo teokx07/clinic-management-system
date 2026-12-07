@@ -15,6 +15,7 @@ import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.medication.entity.Medication;
 import com.clinic.management.medication.repository.MedicationRepository;
+import com.clinic.management.notification.event.PrescriptionCreatedEvent;
 import com.clinic.management.prescription.dto.*;
 import com.clinic.management.prescription.entity.Prescription;
 import com.clinic.management.prescription.entity.PrescriptionItem;
@@ -22,6 +23,7 @@ import com.clinic.management.prescription.repository.PrescriptionItemRepository;
 import com.clinic.management.prescription.repository.DispensingRecordRepository;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
 import jakarta.transaction.Transactional;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -43,6 +45,7 @@ public class PrescriptionService {
     private final PatientRepository patientRepository;
     private final DispensingService dispensingService;
     private final DispensingRecordRepository dispensingRecordRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PrescriptionService(
             PrescriptionRepository prescriptionRepository,
@@ -53,7 +56,8 @@ public class PrescriptionService {
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
             DispensingService dispensingService,
-            DispensingRecordRepository dispensingRecordRepository
+            DispensingRecordRepository dispensingRecordRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.prescriptionRepository = prescriptionRepository;
         this.prescriptionItemRepository = prescriptionItemRepository;
@@ -64,6 +68,7 @@ public class PrescriptionService {
         this.patientRepository = patientRepository;
         this.dispensingService = dispensingService;
         this.dispensingRecordRepository = dispensingRecordRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     public List<PrescriptionResponse> getMyPrescriptions(UserAccount actor) {
@@ -150,7 +155,28 @@ public class PrescriptionService {
         savePrescriptionItems(prescription, request.getItems());
         dispensingService.dispensePrescription(prescription);
 
+        publishPrescriptionCreatedEvent(prescription);
+
         return toResponse(prescription);
+    }
+
+    private void publishPrescriptionCreatedEvent(Prescription prescription) {
+        Patient patient = prescription.getAppointment().getPatient();
+
+        if (!patient.isEmailNotificationsEnabled()) {
+            return;
+        }
+
+        eventPublisher.publishEvent(
+                new PrescriptionCreatedEvent(
+                        patient.getEmail(),
+                        patient.getFullName(),
+                        prescription.getDoctor().getFullName(),
+                        prescription.getAppointment().getBranch().getBranchName(),
+                        prescription.getCreatedAt(),
+                        prescription.getVersionNumber()
+                )
+        );
     }
 
     public PrescriptionResponse amendPrescription(
@@ -211,6 +237,8 @@ public class PrescriptionService {
 
         savePrescriptionItems(newPrescription, request.getItems());
         dispensingService.dispensePrescription(newPrescription);
+
+        publishPrescriptionCreatedEvent(newPrescription);
 
         return toResponse(newPrescription);
     }

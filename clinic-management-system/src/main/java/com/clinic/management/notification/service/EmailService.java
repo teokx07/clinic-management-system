@@ -427,6 +427,38 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    public void sendPrescriptionCreatedEmail(
+            String recipientEmail,
+            String patientName,
+            String doctorName,
+            String branchName,
+            LocalDateTime prescriptionDate,
+            int versionNumber
+    ) {
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Your Prescription Has Been Created");
+
+        message.setText(
+                "Hello " + patientName + ",\n\n"
+                        + "Your doctor has created a prescription for you.\n\n"
+                        + "Prescription Details:\n"
+                        + "Doctor: " + doctorName + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Prescription Date: " + prescriptionDate.format(
+                        DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")
+                ) + "\n"
+                        + "Prescription Version: " + versionNumber + "\n\n"
+                        + "You can log in to your patient account to view your prescription details.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
     public void sendPaymentSuccessfulEmail(
             String recipientEmail,
             String patientName,
