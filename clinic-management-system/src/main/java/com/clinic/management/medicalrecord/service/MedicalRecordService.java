@@ -208,6 +208,8 @@ public class MedicalRecordService {
                 actor
         );
 
+        publishMedicalRecordFinalizedEvent(medicalRecord);
+
         return toResponse(medicalRecord);
     }
 
@@ -272,7 +274,34 @@ public class MedicalRecordService {
         amendedRecord.setChangeReason(changeReason);
         amendedRecord.setFinalizedAt(LocalDateTime.now());
 
-        return toResponse(medicalRecordRepository.save(amendedRecord));
+        MedicalRecord savedRecord =
+                medicalRecordRepository.save(amendedRecord);
+
+        publishMedicalRecordFinalizedEvent(savedRecord);
+
+        return toResponse(savedRecord);
+    }
+
+    private void publishMedicalRecordFinalizedEvent(
+            MedicalRecord medicalRecord
+    ) {
+        Patient patient = medicalRecord.getPatient();
+
+        if (!patient.isEmailNotificationsEnabled()) {
+            return;
+        }
+
+        eventPublisher.publishEvent(
+                new MedicalRecordFinalizedEvent(
+                        patient.getEmail(),
+                        patient.getFullName(),
+                        medicalRecord.getDoctor().getFullName(),
+                        medicalRecord.getAppointment()
+                                .getBranch().getBranchName(),
+                        medicalRecord.getFinalizedAt(),
+                        medicalRecord.getVersionNumber()
+                )
+        );
     }
 
     @Transactional
