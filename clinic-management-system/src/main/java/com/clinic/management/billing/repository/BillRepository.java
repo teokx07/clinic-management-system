@@ -29,12 +29,12 @@ public interface BillRepository extends JpaRepository<Bill, Long> {
 
     boolean existsByAppointmentAppointmentId(Long appointmentId);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT bill
-            FROM Bill bill
-            WHERE bill.billId = :billId
-            """)
+    @Query(value = """
+            SELECT *
+            FROM bills
+            WHERE bill_id = :billId
+            FOR UPDATE
+            """, nativeQuery = true)
     Optional<Bill> findByBillIdForUpdate(
             @Param("billId") Long billId
     );

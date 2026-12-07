@@ -2,9 +2,7 @@
 package com.clinic.management.prescription.repository;
 
 import com.clinic.management.prescription.entity.PrescriptionItem;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -26,12 +24,12 @@ public interface PrescriptionItemRepository
             Long prescriptionId
     );
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT item
-            FROM PrescriptionItem item
-            WHERE item.prescriptionItemId = :prescriptionItemId
-            """)
+    @Query(value = """
+            SELECT *
+            FROM prescription_items
+            WHERE prescription_item_id = :prescriptionItemId
+            FOR UPDATE
+            """, nativeQuery = true)
     Optional<PrescriptionItem> findByIdForUpdate(
             @Param("prescriptionItemId") Long prescriptionItemId
     );

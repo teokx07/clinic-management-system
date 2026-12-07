@@ -5,9 +5,7 @@ import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.doctor.entity.Doctor;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -71,12 +69,12 @@ public interface AppointmentRepository
             Long doctorId
     );
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT appointment
-            FROM Appointment appointment
-            WHERE appointment.appointmentId = :appointmentId
-            """)
+    @Query(value = """
+            SELECT *
+            FROM appointments
+            WHERE appointment_id = :appointmentId
+            FOR UPDATE
+            """, nativeQuery = true)
     Optional<Appointment> findByAppointmentIdForUpdate(
             @Param("appointmentId") Long appointmentId
     );

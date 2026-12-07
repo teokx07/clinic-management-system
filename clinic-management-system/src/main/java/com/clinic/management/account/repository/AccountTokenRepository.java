@@ -5,9 +5,7 @@ import com.clinic.management.account.entity.AccountToken;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.common.enums.AccountTokenType;
 import com.clinic.management.patient.entity.Patient;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -21,12 +19,12 @@ public interface AccountTokenRepository
 
     Optional<AccountToken> findByTokenHash(String tokenHash);
 
-    @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("""
-            SELECT token
-            FROM AccountToken token
-            WHERE token.tokenHash = :tokenHash
-            """)
+    @Query(value = """
+            SELECT *
+            FROM account_tokens
+            WHERE token_hash = :tokenHash
+            FOR UPDATE
+            """, nativeQuery = true)
     Optional<AccountToken> findByTokenHashForUpdate(
             @Param("tokenHash") String tokenHash
     );
