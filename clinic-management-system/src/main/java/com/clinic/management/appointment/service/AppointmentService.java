@@ -116,9 +116,9 @@ public class AppointmentService {
     // =========================================================
     // RECEPTIONIST BOOKING
     // =========================================================
-
+    
     public AppointmentResponse bookAppointmentForReceptionist(
-            Long patientId,
+            String patientEmail,
             AppointmentBookingRequest request,
             UserAccount actor
     ) {
@@ -126,7 +126,14 @@ public class AppointmentService {
 
         Receptionist receptionist = getActiveReceptionist(actor);
 
-        Patient patient = patientRepository.findById(patientId)
+        if (patientEmail == null || patientEmail.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Please select a patient."
+            );
+        }
+
+        Patient patient = patientRepository
+                .findByEmailIgnoreCase(patientEmail.trim())
                 .filter(Patient::isActive)
                 .orElseThrow(() ->
                         new EntityNotFoundException(
@@ -497,8 +504,7 @@ public class AppointmentService {
 
         AppointmentHistoryAction action = switch (newStatus) {
             case NO_SHOW -> AppointmentHistoryAction.NO_SHOW;
-            case AWAITING_TEST_RESULTS ->
-                    AppointmentHistoryAction.AWAITING_TEST_RESULTS;
+            case AWAITING_TEST_RESULTS -> AppointmentHistoryAction.AWAITING_TEST_RESULTS;
             case COMPLETED -> AppointmentHistoryAction.COMPLETED;
             default -> AppointmentHistoryAction.STATUS_CHANGED;
         };
@@ -581,10 +587,27 @@ public class AppointmentService {
             Long branchId,
             Long doctorId,
             LocalDate appointmentDate,
-            com.clinic.management.common.enums.AppointmentVisitType visitType,
+            AppointmentVisitType visitType,
             UserAccount actor
     ) {
-        validateActorAccount(actor, UserRole.PATIENT);
+        validateActiveActor(actor);
+
+        Receptionist receptionist = null;
+
+        if (actor.getRole() == UserRole.RECEPTIONIST) {
+            receptionist = getActiveReceptionist(actor);
+
+            if (branchId == null
+                    || !receptionist.getBranch().getBranchId().equals(branchId)) {
+                throw new IllegalArgumentException(
+                        "Receptionists can only view availability at their assigned Branch."
+                );
+            }
+        } else if (actor.getRole() != UserRole.PATIENT) {
+            throw new IllegalArgumentException(
+                    "This operation is not permitted for your account role."
+            );
+        }
 
         if (branchId == null || doctorId == null
                 || appointmentDate == null || visitType == null) {
@@ -639,21 +662,25 @@ public class AppointmentService {
                 : STANDARD_DURATION_MINUTES;
 
         java.util.TreeSet<LocalTime> candidates = new java.util.TreeSet<>();
+
         for (DoctorSchedule schedule : schedules) {
             boolean effective = (schedule.getEffectiveFrom() == null
                     || !appointmentDate.isBefore(schedule.getEffectiveFrom()))
                     && (schedule.getEffectiveUntil() == null
                     || !appointmentDate.isAfter(schedule.getEffectiveUntil()));
+
             if (!effective) {
                 continue;
             }
 
             LocalTime start = schedule.getStartTime().isAfter(hours.getOpeningTime())
                     ? schedule.getStartTime() : hours.getOpeningTime();
+
             LocalTime end = schedule.getEndTime().isBefore(hours.getClosingTime())
                     ? schedule.getEndTime() : hours.getClosingTime();
 
             int minuteRemainder = start.getMinute() % 15;
+
             if (minuteRemainder != 0) {
                 start = start.plusMinutes(15 - minuteRemainder)
                         .withSecond(0).withNano(0);
@@ -661,36 +688,44 @@ public class AppointmentService {
 
             for (LocalTime slot = start; !slot.isAfter(end); ) {
                 LocalTime slotEnd = slot.plusMinutes(duration);
+
                 if (slotEnd.isBefore(slot)) {
                     break;
                 }
+
                 if (!slotEnd.isAfter(end)) {
                     candidates.add(slot);
                 }
+
                 LocalTime nextSlot = slot.plusMinutes(15);
+
                 if (nextSlot.isBefore(slot)) {
                     break;
                 }
+
                 slot = nextSlot;
             }
         }
 
         LocalDateTime now = LocalDateTime.now();
+
         return candidates.stream()
                 .filter(slot -> !LocalDateTime.of(appointmentDate, slot)
                         .isBefore(now.plusMinutes(MINIMUM_BOOKING_LEAD_MINUTES)))
                 .filter(slot -> {
                     try {
                         LocalTime end = calculateEndTime(slot, visitType);
+
                         validateAvailability(
                                 doctor, appointmentDate, slot, end, null
                         );
+
                         return true;
                     } catch (IllegalArgumentException exception) {
                         return false;
                     }
                 })
-                .map(slot -> slot.toString())
+                .map(LocalTime::toString)
                 .toList();
     }
 

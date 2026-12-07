@@ -2,18 +2,31 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Branch Appointments</title></head>
+    <title>Branch Appointments</title>
+</head>
 <body>
-<main><h1>Branch appointments</h1>
-    <form method="get" th:action="@{/receptionist/appointments}"><label>Date <input name="date"
-                                                                                    th:value="${selectedDate}"
-                                                                                    type="date"></label>
-        <button>View</button>
+<main>
+    <h1>Branch Appointments</h1>
+
+    <a th:href="@{/receptionist/appointments/book}">
+        Book Patient Appointment
+    </a>
+
+    <form method="get" th:action="@{/receptionist/appointments}">
+        <label>
+            Date
+            <input
+                    name="date"
+                    type="date"
+                    th:value="${selectedDate}"
+            >
+        </label>
+        <button type="submit">View</button>
     </form>
+
     <table>
         <thead>
         <tr>
-            <th>ID</th>
             <th>Patient</th>
             <th>Doctor</th>
             <th>Time</th>
@@ -22,18 +35,24 @@
             <th>Status</th>
         </tr>
         </thead>
+
         <tbody>
-        <tr th:each="a : ${appointments}">
-            <td th:text="${a.appointmentId}"></td>
-            <td th:text="${a.patientName}"></td>
-            <td th:text="${a.doctorName}"></td>
-            <td th:text="${a.startTime}"></td>
-            <td th:text="${a.visitType}"></td>
-            <td th:text="${a.appointmentType}"></td>
-            <td th:text="${a.status}"></td>
+        <tr th:each="appointment : ${appointments}">
+            <td th:text="${appointment.patientName}"></td>
+            <td th:text="${appointment.doctorName}"></td>
+            <td th:text="${appointment.startTime}"></td>
+            <td th:text="${appointment.visitType}"></td>
+            <td th:text="${appointment.appointmentType}"></td>
+            <td th:text="${appointment.status}"></td>
+        </tr>
+
+        <tr th:if="${#lists.isEmpty(appointments)}">
+            <td colspan="6">No appointments found for this date.</td>
         </tr>
         </tbody>
     </table>
-    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a>
+</main>
 </body>
 </html>

@@ -10,6 +10,7 @@ import com.clinic.management.notification.service.NotificationService;
 import com.clinic.management.patient.dto.PatientProfileUpdateRequest;
 import com.clinic.management.patient.dto.PatientRequest;
 import com.clinic.management.patient.dto.PatientResponse;
+import com.clinic.management.patient.dto.PatientSearchResponse;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
 import org.springframework.stereotype.Service;
@@ -119,7 +120,7 @@ public class PatientService {
     }
 
     @Transactional(readOnly = true)
-    public List<PatientResponse> searchPatients(String name) {
+    public List<PatientSearchResponse> searchPatients(String name) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException(
                     "A patient name is required for searching."
@@ -127,9 +128,13 @@ public class PatientService {
         }
 
         return patientRepository
-                .findByFullNameContainingIgnoreCase(name.trim())
+                .findAllByFullNameContainingIgnoreCaseAndActiveTrue(name.trim())
                 .stream()
-                .map(this::toResponse)
+                .map(patient -> new PatientSearchResponse(
+                        patient.getFullName(),
+                        patient.getEmail(),
+                        patient.getPhone()
+                ))
                 .toList();
     }
 

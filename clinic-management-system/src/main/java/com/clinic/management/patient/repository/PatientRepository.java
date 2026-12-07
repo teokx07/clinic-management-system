@@ -25,6 +25,10 @@ public interface PatientRepository extends JpaRepository<Patient, Long> {
 
     List<Patient> findByFullNameContainingIgnoreCase(String fullName);
 
+    List<Patient> findAllByFullNameContainingIgnoreCaseAndActiveTrue(
+            String fullName
+    );
+
     List<Patient> findAllByActiveTrue();
 
     boolean existsByPhone(String phone);

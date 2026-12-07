@@ -1,3 +1,4 @@
+
 package com.clinic.management.appointment.controller;
 
 import com.clinic.management.appointment.dto.AppointmentBookingRequest;
@@ -6,10 +7,15 @@ import com.clinic.management.appointment.dto.AppointmentRescheduleRequest;
 import com.clinic.management.appointment.dto.AppointmentResponse;
 import com.clinic.management.appointment.service.AppointmentService;
 import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.AppointmentVisitType;
 import com.clinic.management.security.CustomUserDetails;
 import jakarta.validation.Valid;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api")
@@ -54,8 +60,8 @@ public class AppointmentApiController {
     }
 
     @GetMapping("/receptionist/appointments")
-    public java.util.List<AppointmentResponse> getBranchAppointments(
-            @RequestParam java.time.LocalDate date,
+    public List<AppointmentResponse> getBranchAppointments(
+            @RequestParam LocalDate date,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         return appointmentService.getBranchAppointments(
@@ -63,14 +69,35 @@ public class AppointmentApiController {
         );
     }
 
-    @PostMapping("/receptionist/patients/{patientId}/appointments")
+    @GetMapping("/receptionist/appointments/available-times")
+    public List<String> getReceptionistAvailableAppointmentTimes(
+            @RequestParam Long branchId,
+            @RequestParam Long doctorId,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate appointmentDate,
+            @RequestParam AppointmentVisitType visitType,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return appointmentService.getAvailableAppointmentTimes(
+                branchId,
+                doctorId,
+                appointmentDate,
+                visitType,
+                userDetails.getUserAccount()
+        );
+    }
+
+    @PostMapping("/receptionist/appointments")
     public AppointmentResponse bookForPatient(
-            @PathVariable Long patientId,
+            @RequestParam String patientEmail,
             @Valid @RequestBody AppointmentBookingRequest request,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         return appointmentService.bookAppointmentForReceptionist(
-                patientId, request, userDetails.getUserAccount()
+                patientEmail,
+                request,
+                userDetails.getUserAccount()
         );
     }
 
@@ -103,8 +130,10 @@ public class AppointmentApiController {
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
         return appointmentService.updateAppointmentStatus(
-                appointmentId, AppointmentStatus.NO_SHOW,
-                reason, userDetails.getUserAccount()
+                appointmentId,
+                AppointmentStatus.NO_SHOW,
+                reason,
+                userDetails.getUserAccount()
         );
     }
 }
