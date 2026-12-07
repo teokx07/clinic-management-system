@@ -2,6 +2,7 @@
 package com.clinic.management.notification.listener;
 
 import com.clinic.management.notification.event.AppointmentRescheduledEvent;
+import com.clinic.management.notification.service.EmailRetryService;
 import com.clinic.management.notification.service.EmailService;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
@@ -11,11 +12,14 @@ import org.springframework.transaction.event.TransactionalEventListener;
 public class AppointmentRescheduledEventListener {
 
     private final EmailService emailService;
+    private final EmailRetryService emailRetryService;
 
     public AppointmentRescheduledEventListener(
-            EmailService emailService
+            EmailService emailService,
+            EmailRetryService emailRetryService
     ) {
         this.emailService = emailService;
+        this.emailRetryService = emailRetryService;
     }
 
     @TransactionalEventListener(
@@ -24,18 +28,20 @@ public class AppointmentRescheduledEventListener {
     public void handleAppointmentRescheduled(
             AppointmentRescheduledEvent event
     ) {
-        emailService.sendAppointmentRescheduledEmail(
-                event.recipientEmail(),
-                event.patientName(),
-                event.doctorName(),
-                event.branchName(),
-                event.oldAppointmentDate(),
-                event.oldStartTime(),
-                event.oldEndTime(),
-                event.newAppointmentDate(),
-                event.newStartTime(),
-                event.newEndTime(),
-                event.visitType()
+        emailRetryService.execute(() ->
+                emailService.sendAppointmentRescheduledEmail(
+                        event.recipientEmail(),
+                        event.patientName(),
+                        event.doctorName(),
+                        event.branchName(),
+                        event.oldAppointmentDate(),
+                        event.oldStartTime(),
+                        event.oldEndTime(),
+                        event.newAppointmentDate(),
+                        event.newStartTime(),
+                        event.newEndTime(),
+                        event.visitType()
+                )
         );
     }
 }

@@ -33,6 +33,7 @@ public class AppointmentReminderService {
     @Scheduled(fixedDelay = 60000)
     @Transactional
     public void sendDueAppointmentReminders() {
+
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime cutoff = now.plusHours(REMINDER_HOURS_BEFORE);
 
@@ -46,7 +47,6 @@ public class AppointmentReminderService {
                 );
 
         for (Appointment appointment : appointments) {
-            appointment.setReminderSentAt(now);
 
             LocalTime endTime = appointment.getStartTime().plusMinutes(
                     appointment.getVisitType()
@@ -55,6 +55,7 @@ public class AppointmentReminderService {
 
             eventPublisher.publishEvent(
                     new AppointmentReminderEvent(
+                            appointment.getAppointmentId(),
                             appointment.getPatient().getEmail(),
                             appointment.getPatient().getFullName(),
                             appointment.getDoctor().getFullName(),

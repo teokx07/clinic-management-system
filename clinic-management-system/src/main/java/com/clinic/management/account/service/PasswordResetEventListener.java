@@ -1,6 +1,7 @@
 
 package com.clinic.management.account.service;
 
+import com.clinic.management.notification.service.EmailRetryService;
 import com.clinic.management.notification.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,11 +16,14 @@ public class PasswordResetEventListener {
             LoggerFactory.getLogger(PasswordResetEventListener.class);
 
     private final EmailService emailService;
+    private final EmailRetryService emailRetryService;
 
     public PasswordResetEventListener(
-            EmailService emailService
+            EmailService emailService,
+            EmailRetryService emailRetryService
     ) {
         this.emailService = emailService;
+        this.emailRetryService = emailRetryService;
     }
 
     @TransactionalEventListener(
@@ -28,14 +32,15 @@ public class PasswordResetEventListener {
     public void handlePasswordReset(PasswordResetEvent event) {
 
         try {
-            emailService.sendPasswordResetEmail(
-                    event.email(),
-                    event.rawToken(),
-                    event.expiresAt()
+            emailRetryService.execute(() ->
+                    emailService.sendPasswordResetEmail(
+                            event.email(),
+                            event.rawToken(),
+                            event.expiresAt()
+                    )
             );
 
         } catch (Exception exception) {
-
             logger.error(
                     "Failed to send password reset email for account ID {}.",
                     event.userAccountId(),

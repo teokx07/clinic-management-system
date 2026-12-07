@@ -1,6 +1,7 @@
 
 package com.clinic.management.account.service;
 
+import com.clinic.management.notification.service.EmailRetryService;
 import com.clinic.management.notification.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,11 +16,14 @@ public class PatientRegistrationEventListener {
             LoggerFactory.getLogger(PatientRegistrationEventListener.class);
 
     private final EmailService emailService;
+    private final EmailRetryService emailRetryService;
 
     public PatientRegistrationEventListener(
-            EmailService emailService
+            EmailService emailService,
+            EmailRetryService emailRetryService
     ) {
         this.emailService = emailService;
+        this.emailRetryService = emailRetryService;
     }
 
     @TransactionalEventListener(
@@ -29,10 +33,12 @@ public class PatientRegistrationEventListener {
             PatientRegistrationEvent event
     ) {
         try {
-            emailService.sendPatientVerificationEmail(
-                    event.email(),
-                    event.rawToken(),
-                    event.expiresAt()
+            emailRetryService.execute(() ->
+                    emailService.sendPatientVerificationEmail(
+                            event.email(),
+                            event.rawToken(),
+                            event.expiresAt()
+                    )
             );
 
         } catch (Exception exception) {
