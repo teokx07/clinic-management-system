@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
@@ -37,6 +36,12 @@
     <button type="submit">Login</button>
 
 </form>
+
+<p>
+    <a th:href="@{/forgot-password(role='DOCTOR')}">
+        Forgot Password?
+    </a>
+</p>
 
 <p>
     <a th:href="@{/login/patient}">Patient Login</a>

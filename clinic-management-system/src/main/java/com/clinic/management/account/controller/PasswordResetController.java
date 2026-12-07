@@ -3,6 +3,7 @@ package com.clinic.management.account.controller;
 
 import com.clinic.management.account.service.PasswordResetRequestService;
 import com.clinic.management.account.service.PasswordResetService;
+import com.clinic.management.common.enums.UserRole;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,20 +25,40 @@ public class PasswordResetController {
     }
 
     @GetMapping("/forgot-password")
-    public String forgotPasswordPage() {
+    public String forgotPasswordPage(
+            @RequestParam(defaultValue = "PATIENT") String role,
+            Model model
+    ) {
+
+        UserRole selectedRole = getValidRole(role);
+
+        model.addAttribute("role", selectedRole.name());
+
         return "auth/forgot-password";
     }
 
     @PostMapping("/forgot-password")
     public String requestPasswordReset(
             @RequestParam(required = false) String email,
+            @RequestParam(defaultValue = "PATIENT") String role,
             Model model
     ) {
-        passwordResetRequestService.requestPasswordReset(email);
+
+        UserRole selectedRole = getValidRole(role);
+
+        passwordResetRequestService.requestPasswordReset(
+                email,
+                selectedRole
+        );
+
+        model.addAttribute(
+                "role",
+                selectedRole.name()
+        );
 
         model.addAttribute(
                 "message",
-                "If an active account exists for that email address, a password reset link will be sent."
+                "If an active account exists for that email address and role, a password reset link will be sent."
         );
 
         return "auth/forgot-password-result";
@@ -88,7 +109,9 @@ public class PasswordResetController {
             return "auth/reset-password";
         }
 
-        if (confirmPassword == null || !newPassword.equals(confirmPassword)) {
+        if (confirmPassword == null
+                || !newPassword.equals(confirmPassword)) {
+
             model.addAttribute(
                     "message",
                     "Passwords do not match."
@@ -111,6 +134,7 @@ public class PasswordResetController {
             return "auth/password-reset-result";
 
         } catch (IllegalArgumentException | IllegalStateException exception) {
+
             model.addAttribute(
                     "message",
                     "The password reset link is invalid or expired, or the new password does not meet the requirements."
@@ -118,5 +142,29 @@ public class PasswordResetController {
 
             return "auth/reset-password";
         }
+    }
+
+    private UserRole getValidRole(String role) {
+
+        if (role == null || role.isBlank()) {
+            return UserRole.PATIENT;
+        }
+
+        try {
+            UserRole selectedRole = UserRole.valueOf(
+                    role.trim().toUpperCase()
+            );
+
+            if (selectedRole == UserRole.PATIENT
+                    || selectedRole == UserRole.DOCTOR
+                    || selectedRole == UserRole.RECEPTIONIST) {
+                return selectedRole;
+            }
+
+        } catch (IllegalArgumentException ignored) {
+            // Invalid role falls back to the patient login flow.
+        }
+
+        return UserRole.PATIENT;
     }
 }

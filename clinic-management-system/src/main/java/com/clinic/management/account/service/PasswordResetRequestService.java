@@ -1,10 +1,10 @@
-
 package com.clinic.management.account.service;
 
 import com.clinic.management.account.dto.GeneratedAccountToken;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.account.repository.UserAccountRepository;
 import com.clinic.management.common.enums.AccountTokenType;
+import com.clinic.management.common.enums.UserRole;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,17 +29,22 @@ public class PasswordResetRequestService {
     }
 
     @Transactional
-    public void requestPasswordReset(String email) {
+    public void requestPasswordReset(String email, UserRole role) {
 
-        if (email == null || email.isBlank()) {
+        if (email == null || email.isBlank() || role == null) {
             return;
         }
 
-        String normalizedEmail =
-                email.trim().toLowerCase(Locale.ROOT);
+        if (role != UserRole.PATIENT
+                && role != UserRole.DOCTOR
+                && role != UserRole.RECEPTIONIST) {
+            return;
+        }
+
+        String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
 
         UserAccount existingAccount = userAccountRepository
-                .findByEmail(normalizedEmail)
+                .findByEmailAndRole(normalizedEmail, role)
                 .orElse(null);
 
         if (existingAccount == null) {
@@ -47,14 +52,13 @@ public class PasswordResetRequestService {
         }
 
         UserAccount account = userAccountRepository
-                .findByIdForUpdate(
-                        existingAccount.getUserAccountId()
-                )
+                .findByIdForUpdate(existingAccount.getUserAccountId())
                 .orElse(null);
 
         // Recheck account state after acquiring the database lock.
         if (account == null
                 || !account.isActive()
+                || account.getRole() != role
                 || account.getEmail() == null
                 || !account.getEmail().equalsIgnoreCase(normalizedEmail)) {
             return;
