@@ -105,10 +105,7 @@ public class PaymentService {
             );
         }
 
-        BigDecimal paymentAmount = resolvePaymentAmount(
-                request.getAmount(),
-                bill.getOutstandingBalance()
-        );
+        BigDecimal paymentAmount = bill.getOutstandingBalance();
 
         Payment payment = new Payment(
                 bill,
@@ -202,10 +199,7 @@ public class PaymentService {
             );
         }
 
-        BigDecimal paymentAmount = resolvePaymentAmount(
-                request.getAmount(),
-                bill.getOutstandingBalance()
-        );
+        BigDecimal paymentAmount = bill.getOutstandingBalance();
 
         Payment payment = new Payment(
                 bill,
@@ -335,34 +329,6 @@ public class PaymentService {
         validateBranchAccess(payment.getBill(), receptionist);
 
         return toPaymentResponse(payment);
-    }
-
-    private BigDecimal resolvePaymentAmount(
-            BigDecimal requestedAmount,
-            BigDecimal outstandingBalance
-    ) {
-        BigDecimal amount = requestedAmount == null
-                ? outstandingBalance
-                : requestedAmount;
-
-        try {
-            amount = amount.setScale(2, RoundingMode.UNNECESSARY);
-        } catch (ArithmeticException exception) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Payment amount can have no more than two decimal places."
-            );
-        }
-
-        if (amount.compareTo(BigDecimal.ZERO) <= 0
-                || amount.compareTo(outstandingBalance) > 0) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Payment amount must be greater than zero and cannot exceed the outstanding balance."
-            );
-        }
-
-        return amount;
     }
 
     private Receptionist getActiveReceptionist(UserAccount actor) {

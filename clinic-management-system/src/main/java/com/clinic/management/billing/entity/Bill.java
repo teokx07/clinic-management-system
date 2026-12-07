@@ -143,11 +143,11 @@ public class Bill {
                 || amount.compareTo(BigDecimal.ZERO) <= 0
                 || amount.compareTo(outstandingBalance) != 0) {
             throw new IllegalArgumentException(
-                    "Payment must cover the full outstanding balance."
+                    "Payment amount must equal the full outstanding balance."
             );
         }
 
-        paidAmount = paidAmount.add(amount);
+        paidAmount = totalAmount;
         outstandingBalance = BigDecimal.ZERO;
         paymentStatus = BillStatus.PAID;
         paidAt = paymentTime;
