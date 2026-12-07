@@ -11,6 +11,8 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -67,6 +69,38 @@ public interface AppointmentRepository
     boolean existsByPatientPatientIdAndDoctorDoctorId(
             Long patientId,
             Long doctorId
+    );
+
+    @Query("""
+            SELECT a
+            FROM Appointment a
+            JOIN FETCH a.patient p
+            JOIN FETCH a.doctor d
+            JOIN FETCH a.branch b
+            WHERE a.status = :status
+            AND a.reminderSentAt IS NULL
+            AND p.emailNotificationsEnabled = true
+            AND (
+                a.appointmentDate < :cutoffDate
+                OR (
+                    a.appointmentDate = :cutoffDate
+                    AND a.startTime <= :cutoffTime
+                )
+            )
+            AND (
+                a.appointmentDate > :currentDate
+                OR (
+                    a.appointmentDate = :currentDate
+                    AND a.startTime > :currentTime
+                )
+            )
+            """)
+    List<Appointment> findAppointmentsDueForReminder(
+            @Param("status") AppointmentStatus status,
+            @Param("cutoffDate") LocalDate cutoffDate,
+            @Param("cutoffTime") LocalTime cutoffTime,
+            @Param("currentDate") LocalDate currentDate,
+            @Param("currentTime") LocalTime currentTime
     );
 
     @Query(value = """

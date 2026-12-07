@@ -8,6 +8,9 @@ import org.springframework.stereotype.Service;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.time.format.DateTimeFormatter;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.LocalDateTime;
 
 @Service
@@ -166,6 +169,183 @@ public class EmailService {
         mailSender.send(message);
     }
 
+    public void sendAppointmentBookedEmail(
+            String recipientEmail,
+            String patientName,
+            String doctorName,
+            String branchName,
+            LocalDate appointmentDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String visitType
+    ) {
+        if (recipientEmail == null || recipientEmail.isBlank()
+                || patientName == null
+                || doctorName == null
+                || branchName == null
+                || appointmentDate == null
+                || startTime == null
+                || endTime == null
+                || visitType == null) {
+            throw new IllegalArgumentException(
+                    "Appointment email details are required."
+            );
+        }
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern("dd MMMM yyyy");
+
+        DateTimeFormatter timeFormatter =
+                DateTimeFormatter.ofPattern("hh:mm a");
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Your Clinic Appointment Is Confirmed");
+
+        message.setText(
+                "Hello " + patientName + ",\n\n"
+                        + "Your clinic appointment has been successfully booked and confirmed.\n\n"
+                        + "Appointment Details:\n"
+                        + "Doctor: " + doctorName + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Date: " + appointmentDate.format(dateFormatter) + "\n"
+                        + "Time: " + startTime.format(timeFormatter)
+                        + " - " + endTime.format(timeFormatter) + "\n"
+                        + "Visit Type: " + visitType + "\n\n"
+                        + "Please arrive on time for your appointment.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    public void sendAppointmentCancelledEmail(
+            String recipientEmail,
+            String patientName,
+            String doctorName,
+            String branchName,
+            LocalDate appointmentDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String visitType,
+            String cancellationReason
+    ) {
+        if (recipientEmail == null || recipientEmail.isBlank()
+                || patientName == null
+                || doctorName == null
+                || branchName == null
+                || appointmentDate == null
+                || startTime == null
+                || endTime == null
+                || visitType == null) {
+            throw new IllegalArgumentException(
+                    "Appointment cancellation email details are required."
+            );
+        }
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern("dd MMMM yyyy");
+
+        DateTimeFormatter timeFormatter =
+                DateTimeFormatter.ofPattern("hh:mm a");
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Your Clinic Appointment Has Been Cancelled");
+
+        message.setText(
+                "Hello " + patientName + ",\n\n"
+                        + "Your clinic appointment has been cancelled.\n\n"
+                        + "Appointment Details:\n"
+                        + "Doctor: " + doctorName + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Date: " + appointmentDate.format(dateFormatter) + "\n"
+                        + "Time: " + startTime.format(timeFormatter)
+                        + " - " + endTime.format(timeFormatter) + "\n"
+                        + "Visit Type: " + visitType + "\n"
+                        + "Cancellation Reason: "
+                        + (cancellationReason == null
+                        || cancellationReason.isBlank()
+                        ? "Not specified"
+                        : cancellationReason) + "\n\n"
+                        + "If you still require an appointment, "
+                        + "please make a new booking.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    public void sendAppointmentRescheduledEmail(
+            String recipientEmail,
+            String patientName,
+            String doctorName,
+            String branchName,
+            LocalDate oldAppointmentDate,
+            LocalTime oldStartTime,
+            LocalTime oldEndTime,
+            LocalDate newAppointmentDate,
+            LocalTime newStartTime,
+            LocalTime newEndTime,
+            String visitType
+    ) {
+        if (recipientEmail == null || recipientEmail.isBlank()
+                || patientName == null
+                || doctorName == null
+                || branchName == null
+                || oldAppointmentDate == null
+                || oldStartTime == null
+                || oldEndTime == null
+                || newAppointmentDate == null
+                || newStartTime == null
+                || newEndTime == null
+                || visitType == null) {
+            throw new IllegalArgumentException(
+                    "Appointment rescheduling email details are required."
+            );
+        }
+
+        DateTimeFormatter dateFormatter =
+                DateTimeFormatter.ofPattern("dd MMMM yyyy");
+
+        DateTimeFormatter timeFormatter =
+                DateTimeFormatter.ofPattern("hh:mm a");
+
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Your Clinic Appointment Has Been Rescheduled");
+
+        message.setText(
+                "Hello " + patientName + ",\n\n"
+                        + "Your clinic appointment has been successfully rescheduled.\n\n"
+                        + "Appointment Details:\n"
+                        + "Doctor: " + doctorName + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Visit Type: " + visitType + "\n\n"
+                        + "Previous Schedule:\n"
+                        + "Date: " + oldAppointmentDate.format(dateFormatter) + "\n"
+                        + "Time: " + oldStartTime.format(timeFormatter)
+                        + " - " + oldEndTime.format(timeFormatter) + "\n\n"
+                        + "New Schedule:\n"
+                        + "Date: " + newAppointmentDate.format(dateFormatter) + "\n"
+                        + "Time: " + newStartTime.format(timeFormatter)
+                        + " - " + newEndTime.format(timeFormatter) + "\n\n"
+                        + "Please take note of your updated appointment schedule.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
     private String buildUrl(String path, String rawToken) {
 
         String normalizedBaseUrl = baseUrl.trim();
@@ -209,5 +389,40 @@ public class EmailService {
                     "Recipient email, token and expiry are required."
             );
         }
+    }
+
+    public void sendAppointmentReminderEmail(
+            String recipientEmail,
+            String patientName,
+            String doctorName,
+            String branchName,
+            LocalDate appointmentDate,
+            LocalTime startTime,
+            LocalTime endTime,
+            String visitType
+    ) {
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Upcoming Appointment Reminder");
+
+        message.setText(
+                "Hello " + patientName + ",\n\n"
+                        + "This is a reminder of your upcoming clinic appointment.\n\n"
+                        + "Appointment Details:\n"
+                        + "Doctor: " + doctorName + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Date: " + appointmentDate.format(
+                        DateTimeFormatter.ofPattern("dd MMM yyyy")
+                ) + "\n"
+                        + "Time: " + startTime + " - " + endTime + "\n"
+                        + "Visit Type: " + visitType + "\n\n"
+                        + "Please arrive on time for your appointment.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
     }
 }

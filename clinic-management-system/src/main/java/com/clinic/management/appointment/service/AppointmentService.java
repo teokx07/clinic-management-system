@@ -27,11 +27,15 @@ import com.clinic.management.doctor.entity.Doctor;
 import com.clinic.management.doctor.entity.DoctorSchedule;
 import com.clinic.management.doctor.repository.DoctorRepository;
 import com.clinic.management.doctor.repository.DoctorScheduleRepository;
+import com.clinic.management.notification.event.AppointmentBookedEvent;
+import com.clinic.management.notification.event.AppointmentCancelledEvent;
+import com.clinic.management.notification.event.AppointmentRescheduledEvent;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -48,7 +52,7 @@ public class AppointmentService {
     private static final int STANDARD_DURATION_MINUTES = 15;
     private static final int LONG_DURATION_MINUTES = 30;
     private static final int MINIMUM_BOOKING_LEAD_MINUTES = 10;
-    private static final int CANCELLATION_CUTOFF_HOURS = 24;
+    private static final int APPOINTMENT_MODIFICATION_CUTOFF_HOURS = 24;
 
     private static final List<AppointmentStatus> OCCUPYING_STATUSES =
             List.of(
@@ -56,6 +60,7 @@ public class AppointmentService {
                     AppointmentStatus.AWAITING_TEST_RESULTS
             );
 
+    private final ApplicationEventPublisher eventPublisher;
     private final AppointmentRepository appointmentRepository;
     private final AppointmentHistoryRepository appointmentHistoryRepository;
     private final PatientRepository patientRepository;
@@ -73,7 +78,8 @@ public class AppointmentService {
             DoctorScheduleRepository doctorScheduleRepository,
             ReceptionistRepository receptionistRepository,
             BranchOperatingHoursRepository branchOperatingHoursRepository,
-            OrderedTestRepository orderedTestRepository
+            OrderedTestRepository orderedTestRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.appointmentRepository = appointmentRepository;
         this.appointmentHistoryRepository = appointmentHistoryRepository;
@@ -83,6 +89,7 @@ public class AppointmentService {
         this.receptionistRepository = receptionistRepository;
         this.branchOperatingHoursRepository = branchOperatingHoursRepository;
         this.orderedTestRepository = orderedTestRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     // =========================================================
@@ -116,7 +123,7 @@ public class AppointmentService {
     // =========================================================
     // RECEPTIONIST BOOKING
     // =========================================================
-    
+
     public AppointmentResponse bookAppointmentForReceptionist(
             String patientEmail,
             AppointmentBookingRequest request,
@@ -262,6 +269,19 @@ public class AppointmentService {
                 actor
         );
 
+        eventPublisher.publishEvent(
+                new AppointmentBookedEvent(
+                        patient.getEmail(),
+                        patient.getFullName(),
+                        doctor.getFullName(),
+                        branch.getBranchName(),
+                        savedAppointment.getAppointmentDate(),
+                        savedAppointment.getStartTime(),
+                        endTime,
+                        savedAppointment.getVisitType().name()
+                )
+        );
+
         return toAppointmentResponse(savedAppointment);
     }
 
@@ -297,7 +317,7 @@ public class AppointmentService {
                 .atTime(appointment.getStartTime());
 
         if (Duration.between(now, originalStart)
-                .compareTo(Duration.ofHours(CANCELLATION_CUTOFF_HOURS)) < 0) {
+                .compareTo(Duration.ofHours(APPOINTMENT_MODIFICATION_CUTOFF_HOURS)) < 0) {
             throw new IllegalArgumentException(
                     "Appointments must be rescheduled at least "
                             + "24 hours before their scheduled start."
@@ -351,6 +371,12 @@ public class AppointmentService {
         AppointmentVisitType oldVisitType = appointment.getVisitType();
         LocalDate oldDate = appointment.getAppointmentDate();
         LocalTime oldStartTime = appointment.getStartTime();
+
+        LocalTime oldEndTime = calculateEndTime(
+                oldStartTime,
+                oldVisitType
+        );
+
         AppointmentStatus oldStatus = appointment.getStatus();
 
         appointment.setAppointmentDate(request.appointmentDate());
@@ -381,6 +407,22 @@ public class AppointmentService {
                 savedAppointment.getStatus(),
                 request.reason(),
                 actor
+        );
+
+        eventPublisher.publishEvent(
+                new AppointmentRescheduledEvent(
+                        appointment.getPatient().getEmail(),
+                        appointment.getPatient().getFullName(),
+                        appointment.getDoctor().getFullName(),
+                        appointment.getBranch().getBranchName(),
+                        oldDate,
+                        oldStartTime,
+                        oldEndTime,
+                        savedAppointment.getAppointmentDate(),
+                        savedAppointment.getStartTime(),
+                        newEndTime,
+                        savedAppointment.getVisitType().name()
+                )
         );
 
         return toAppointmentResponse(savedAppointment);
@@ -426,7 +468,7 @@ public class AppointmentService {
                 .atTime(appointment.getStartTime());
 
         if (Duration.between(now, appointmentStart)
-                .compareTo(Duration.ofHours(CANCELLATION_CUTOFF_HOURS)) < 0) {
+                .compareTo(Duration.ofHours(APPOINTMENT_MODIFICATION_CUTOFF_HOURS)) < 0) {
             throw new IllegalArgumentException(
                     "Appointments must be cancelled at least "
                             + "24 hours before their scheduled start."
@@ -456,6 +498,20 @@ public class AppointmentService {
                 AppointmentStatus.CANCELLED,
                 request.reason(),
                 actor
+        );
+
+        eventPublisher.publishEvent(
+                new AppointmentCancelledEvent(
+                        appointment.getPatient().getEmail(),
+                        appointment.getPatient().getFullName(),
+                        appointment.getDoctor().getFullName(),
+                        appointment.getBranch().getBranchName(),
+                        oldDate,
+                        oldStartTime,
+                        calculateEndTime(oldStartTime, oldVisitType),
+                        oldVisitType.name(),
+                        request.reason()
+                )
         );
 
         return toAppointmentResponse(savedAppointment);
