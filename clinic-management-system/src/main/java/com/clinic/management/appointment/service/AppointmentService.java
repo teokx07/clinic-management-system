@@ -296,7 +296,7 @@ public class AppointmentService {
     ) {
         validateActiveActor(actor);
 
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findByAppointmentIdForUpdate(appointmentId)
                 .orElseThrow(() ->
                         new EntityNotFoundException(
                                 "Appointment not found."
@@ -447,7 +447,7 @@ public class AppointmentService {
             );
         }
 
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findByAppointmentIdForUpdate(appointmentId)
                 .orElseThrow(() ->
                         new EntityNotFoundException(
                                 "Appointment not found."
@@ -541,7 +541,7 @@ public class AppointmentService {
             );
         }
 
-        Appointment appointment = appointmentRepository.findById(appointmentId)
+        Appointment appointment = appointmentRepository.findByAppointmentIdForUpdate(appointmentId)
                 .orElseThrow(() ->
                         new EntityNotFoundException(
                                 "Appointment not found."
