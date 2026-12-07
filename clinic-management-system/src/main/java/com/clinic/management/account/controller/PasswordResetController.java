@@ -51,10 +51,7 @@ public class PasswordResetController {
                 selectedRole
         );
 
-        model.addAttribute(
-                "role",
-                selectedRole.name()
-        );
+        model.addAttribute("role", selectedRole.name());
 
         model.addAttribute(
                 "message",
@@ -121,9 +118,14 @@ public class PasswordResetController {
         }
 
         try {
-            passwordResetService.resetPassword(
+            UserRole resetRole = passwordResetService.resetPassword(
                     token,
                     newPassword
+            );
+
+            model.addAttribute(
+                    "role",
+                    resetRole.name()
             );
 
             model.addAttribute(

@@ -5,6 +5,7 @@ import com.clinic.management.account.entity.AccountToken;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.account.repository.UserAccountRepository;
 import com.clinic.management.common.enums.AccountTokenType;
+import com.clinic.management.common.enums.UserRole;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,7 @@ public class PasswordResetService {
     }
 
     @Transactional
-    public void resetPassword(
+    public UserRole resetPassword(
             String rawToken,
             String newPassword
     ) {
@@ -81,6 +82,8 @@ public class PasswordResetService {
                 account,
                 AccountTokenType.PASSWORD_RESET
         );
+
+        return account.getRole();
     }
 
     private void validatePassword(String password) {
