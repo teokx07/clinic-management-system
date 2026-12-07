@@ -18,6 +18,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import jakarta.servlet.http.HttpSession;
 
 import java.util.Locale;
 
@@ -110,126 +111,132 @@ public class SecurityConfig {
                 )
 
                 .formLogin(form -> form
-                        .loginPage("/login/patient")
-                        .loginProcessingUrl("/login")
-                        .usernameParameter("email")
-                        .passwordParameter("password")
+                                .loginPage("/login/patient")
+                                .loginProcessingUrl("/login")
+                                .usernameParameter("email")
+                                .passwordParameter("password")
 
-                        // Handle successful authentication
-                        .successHandler((request, response, authentication) -> {
+                                // Handle successful authentication
+                                .successHandler((request, response, authentication) -> {
 
-                            if (authentication.getPrincipal()
-                                    instanceof CustomUserDetails userDetails) {
+                                    if (authentication.getPrincipal()
+                                            instanceof CustomUserDetails userDetails) {
 
-                                accountService.resetLoginFailures(
-                                        userDetails.getId()
-                                );
-                            }
+                                        accountService.resetLoginFailures(
+                                                userDetails.getId()
+                                        );
+                                    }
 
-                            boolean isPatient =
-                                    authentication.getAuthorities().stream()
-                                            .anyMatch(authority ->
-                                                    authority.getAuthority()
-                                                            .equals("ROLE_PATIENT"));
+                                    boolean isPatient =
+                                            authentication.getAuthorities().stream()
+                                                    .anyMatch(authority ->
+                                                            authority.getAuthority()
+                                                                    .equals("ROLE_PATIENT"));
 
-                            boolean isDoctor =
-                                    authentication.getAuthorities().stream()
-                                            .anyMatch(authority ->
-                                                    authority.getAuthority()
-                                                            .equals("ROLE_DOCTOR"));
+                                    boolean isDoctor =
+                                            authentication.getAuthorities().stream()
+                                                    .anyMatch(authority ->
+                                                            authority.getAuthority()
+                                                                    .equals("ROLE_DOCTOR"));
 
-                            boolean isReceptionist =
-                                    authentication.getAuthorities().stream()
-                                            .anyMatch(authority ->
-                                                    authority.getAuthority()
-                                                            .equals("ROLE_RECEPTIONIST"));
+                                    boolean isReceptionist =
+                                            authentication.getAuthorities().stream()
+                                                    .anyMatch(authority ->
+                                                            authority.getAuthority()
+                                                                    .equals("ROLE_RECEPTIONIST"));
 
-                            if (isPatient) {
-                                response.sendRedirect(
-                                        request.getContextPath()
-                                                + "/patient/dashboard");
-                            } else if (isDoctor) {
-                                response.sendRedirect(
-                                        request.getContextPath()
-                                                + "/doctor/dashboard");
-                            } else if (isReceptionist) {
-                                response.sendRedirect(
-                                        request.getContextPath()
-                                                + "/receptionist/dashboard");
-                            } else {
-                                response.sendRedirect(
-                                        request.getContextPath() + "/");
-                            }
-                        })
+                                    if (isPatient) {
+                                        response.sendRedirect(
+                                                request.getContextPath()
+                                                        + "/patient/dashboard");
+                                    } else if (isDoctor) {
+                                        response.sendRedirect(
+                                                request.getContextPath()
+                                                        + "/doctor/dashboard");
+                                    } else if (isReceptionist) {
+                                        response.sendRedirect(
+                                                request.getContextPath()
+                                                        + "/receptionist/dashboard");
+                                    } else {
+                                        response.sendRedirect(
+                                                request.getContextPath() + "/");
+                                    }
+                                })
 
-                        // Handle failed authentication
-                        .failureHandler((request, response, exception) -> {
+                                // Handle failed authentication
+                                .failureHandler((request, response, exception) -> {
 
-                            if (exception instanceof BadCredentialsException) {
+                                    if (exception instanceof BadCredentialsException) {
 
-                                accountService.recordFailedLoginByEmail(
-                                        request.getParameter("email")
-                                );
-                            }
+                                        accountService.recordFailedLoginByEmail(
+                                                request.getParameter("email")
+                                        );
+                                    }
 
-                            String expectedRole =
-                                    request.getParameter("expectedRole");
+                                    String expectedRole =
+                                            request.getParameter("expectedRole");
 
-                            String loginPage = "/login/patient";
+                                    String loginPage = "/login/patient";
 
-                            if (expectedRole != null) {
+                                    if (expectedRole != null) {
 
-                                String normalizedRole =
-                                        expectedRole.trim()
-                                                .toUpperCase(Locale.ROOT);
+                                        String normalizedRole =
+                                                expectedRole.trim()
+                                                        .toUpperCase(Locale.ROOT);
 
-                                if (normalizedRole.equals("DOCTOR")) {
-                                    loginPage = "/login/doctor";
-                                } else if (normalizedRole.equals("RECEPTIONIST")) {
-                                    loginPage = "/login/receptionist";
-                                }
-                            }
+                                        if (normalizedRole.equals("DOCTOR")) {
+                                            loginPage = "/login/doctor";
+                                        } else if (normalizedRole.equals("RECEPTIONIST")) {
+                                            loginPage = "/login/receptionist";
+                                        }
+                                    }
 
-                            // Only show resend verification for a patient
-                            // whose password was correct but account is inactive.
-                            if (exception instanceof DisabledException
-                                    && "/login/patient".equals(loginPage)) {
+                                    // Only show resend verification for a patient
+// whose password was correct but account is inactive.
+                                    if (exception instanceof DisabledException
+                                            && "/login/patient".equals(loginPage)) {
 
-                                String email = request.getParameter("email");
+                                        String email = request.getParameter("email");
 
-                                if (email != null && !email.isBlank()) {
+                                        if (email != null && !email.isBlank()) {
 
-                                    userAccountRepository.findByEmail(
-                                            email.trim().toLowerCase(Locale.ROOT)
-                                    ).ifPresent(account -> {
+                                            var account = userAccountRepository.findByEmail(
+                                                    email.trim().toLowerCase(Locale.ROOT)
+                                            ).orElse(null);
 
-                                        if (account.getRole() == UserRole.PATIENT
-                                                && !account.isActive()) {
+                                            if (account != null
+                                                    && account.getRole() == UserRole.PATIENT
+                                                    && !account.isActive()) {
 
-                                            try {
+                                                // Store a short-lived, server-side resend authorization.
+                                                HttpSession session = request.getSession(true);
+
+                                                session.setAttribute(
+                                                        "RESEND_VERIFICATION_ACCOUNT_ID",
+                                                        account.getUserAccountId()
+                                                );
+
+                                                session.setAttribute(
+                                                        "RESEND_VERIFICATION_TIMESTAMP",
+                                                        System.currentTimeMillis()
+                                                );
+
                                                 response.sendRedirect(
                                                         request.getContextPath()
                                                                 + "/login/patient?unverified"
                                                 );
-                                            } catch (java.io.IOException e) {
-                                                throw new RuntimeException(e);
+                                                return;
                                             }
                                         }
-                                    });
-
-                                    if (response.isCommitted()) {
-                                        return;
                                     }
-                                }
-                            }
 
-                            response.sendRedirect(
-                                    request.getContextPath()
-                                            + loginPage + "?error"
-                            );
-                        })
+                                    response.sendRedirect(
+                                            request.getContextPath()
+                                                    + loginPage + "?error"
+                                    );
+                                })
 
-                        .permitAll()
+                                .permitAll()
                 )
 
                 .exceptionHandling(exception -> exception

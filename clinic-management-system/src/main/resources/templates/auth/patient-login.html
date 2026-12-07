@@ -19,12 +19,17 @@
     Invalid email or password.
 </p>
 
-<p th:if="${param.unverified}" style="color: red;">
-    Your account has not been verified yet.
-    <a th:href="@{/resend-verification}">
-        Resend Verification Email
-    </a>
-</p>
+<div th:if="${param.unverified}">
+    <p style="color: red;">
+        Your account has not been verified yet.
+    </p>
+
+    <form th:action="@{/resend-verification/authorized}" method="post">
+        <button type="submit">
+            Resend Verification Email
+        </button>
+    </form>
+</div>
 
 <form th:action="@{/login}" method="post">
 
