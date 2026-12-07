@@ -3,6 +3,7 @@ package com.clinic.management.config;
 
 import com.clinic.management.account.repository.UserAccountRepository;
 import com.clinic.management.account.service.AccountService;
+import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.security.CustomUserDetails;
 import com.clinic.management.security.CustomUserDetailsService;
 import com.clinic.management.security.RoleBasedAccessDeniedHandler;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -185,6 +187,39 @@ public class SecurityConfig {
                                     loginPage = "/login/doctor";
                                 } else if (normalizedRole.equals("RECEPTIONIST")) {
                                     loginPage = "/login/receptionist";
+                                }
+                            }
+
+                            // Only show resend verification for a patient
+                            // whose password was correct but account is inactive.
+                            if (exception instanceof DisabledException
+                                    && "/login/patient".equals(loginPage)) {
+
+                                String email = request.getParameter("email");
+
+                                if (email != null && !email.isBlank()) {
+
+                                    userAccountRepository.findByEmail(
+                                            email.trim().toLowerCase(Locale.ROOT)
+                                    ).ifPresent(account -> {
+
+                                        if (account.getRole() == UserRole.PATIENT
+                                                && !account.isActive()) {
+
+                                            try {
+                                                response.sendRedirect(
+                                                        request.getContextPath()
+                                                                + "/login/patient?unverified"
+                                                );
+                                            } catch (java.io.IOException e) {
+                                                throw new RuntimeException(e);
+                                            }
+                                        }
+                                    });
+
+                                    if (response.isCommitted()) {
+                                        return;
+                                    }
                                 }
                             }
 
