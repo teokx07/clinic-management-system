@@ -8,6 +8,7 @@ import com.clinic.management.notification.service.EmailService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -34,7 +35,7 @@ public class AppointmentReminderEventListener {
     @TransactionalEventListener(
             phase = TransactionPhase.AFTER_COMMIT
     )
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void handleAppointmentReminder(
             AppointmentReminderEvent event
     ) {
@@ -49,7 +50,6 @@ public class AppointmentReminderEventListener {
                             )
                     );
 
-            // Avoid sending a reminder that was already delivered.
             if (appointment.getReminderSentAt() != null) {
                 return;
             }
@@ -65,7 +65,6 @@ public class AppointmentReminderEventListener {
                     event.visitType()
             );
 
-            // Mark as sent only after SMTP accepts the message.
             appointment.setReminderSentAt(LocalDateTime.now());
 
             appointmentRepository.save(appointment);
