@@ -4,10 +4,10 @@ import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.billing.entity.Bill;
 import com.clinic.management.billing.repository.BillRepository;
 import com.clinic.management.branch.entity.Branch;
-import com.clinic.management.common.enums.BillStatus;
 import com.clinic.management.common.enums.PaymentMethod;
 import com.clinic.management.common.enums.PaymentStatus;
 import com.clinic.management.common.enums.UserRole;
+import com.clinic.management.notification.event.PaymentSuccessfulEvent;
 import com.clinic.management.payment.dto.CreatePaymentRequest;
 import com.clinic.management.payment.dto.PaymentResponse;
 import com.clinic.management.payment.entity.Payment;
@@ -16,6 +16,7 @@ import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,17 +35,20 @@ public class PaymentService {
     private final BillRepository billRepository;
     private final ReceptionistRepository receptionistRepository;
     private final PatientRepository patientRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             BillRepository billRepository,
             ReceptionistRepository receptionistRepository,
-            PatientRepository patientRepository
+            PatientRepository patientRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.paymentRepository = paymentRepository;
         this.billRepository = billRepository;
         this.receptionistRepository = receptionistRepository;
         this.patientRepository = patientRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -126,6 +130,8 @@ public class PaymentService {
         billRepository.saveAndFlush(bill);
 
         payment = paymentRepository.saveAndFlush(payment);
+
+        publishPaymentSuccessfulEvent(payment);
 
         return toPaymentResponse(payment);
     }
@@ -227,6 +233,10 @@ public class PaymentService {
         }
 
         payment = paymentRepository.saveAndFlush(payment);
+
+        if (payment.getPaymentStatus() == PaymentStatus.SUCCESS) {
+            publishPaymentSuccessfulEvent(payment);
+        }
 
         return toPaymentResponse(payment);
     }
@@ -436,5 +446,24 @@ public class PaymentService {
         response.setCreatedAt(payment.getCreatedAt());
 
         return response;
+    }
+
+    private void publishPaymentSuccessfulEvent(Payment payment) {
+        Bill bill = payment.getBill();
+        Patient patient = bill.getPatient();
+
+        eventPublisher.publishEvent(
+                new PaymentSuccessfulEvent(
+                        patient.getEmail(),
+                        patient.getFullName(),
+                        bill.getBillNumber(),
+                        bill.getBranch().getBranchName(),
+                        payment.getPaymentMethod().name(),
+                        payment.getAmount(),
+                        payment.getPaymentReference(),
+                        payment.getReceiptNumber(),
+                        payment.getPaidAt()
+                )
+        );
     }
 }

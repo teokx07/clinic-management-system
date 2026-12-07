@@ -139,28 +139,24 @@ public class Bill {
     }
 
     public void applyPayment(BigDecimal amount, LocalDateTime paymentTime) {
-        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0
-                || amount.compareTo(outstandingBalance) > 0) {
+        if (amount == null
+                || amount.compareTo(BigDecimal.ZERO) <= 0
+                || amount.compareTo(outstandingBalance) != 0) {
             throw new IllegalArgumentException(
-                    "Payment amount must be greater than zero and cannot exceed the outstanding balance."
+                    "Payment must cover the full outstanding balance."
             );
         }
+
         paidAmount = paidAmount.add(amount);
-        outstandingBalance = totalAmount.subtract(paidAmount);
-        updatePaymentStatus();
-        if (paymentStatus == BillStatus.PAID) {
-            paidAt = paymentTime;
-        }
+        outstandingBalance = BigDecimal.ZERO;
+        paymentStatus = BillStatus.PAID;
+        paidAt = paymentTime;
     }
 
     private void updatePaymentStatus() {
-        if (outstandingBalance.compareTo(BigDecimal.ZERO) == 0) {
-            paymentStatus = BillStatus.PAID;
-        } else if (paidAmount.compareTo(BigDecimal.ZERO) > 0) {
-            paymentStatus = BillStatus.PARTIALLY_PAID;
-        } else {
-            paymentStatus = BillStatus.UNPAID;
-        }
+        paymentStatus = outstandingBalance.compareTo(BigDecimal.ZERO) == 0
+                ? BillStatus.PAID
+                : BillStatus.UNPAID;
     }
 
     public BillStatus getPaymentStatus() {

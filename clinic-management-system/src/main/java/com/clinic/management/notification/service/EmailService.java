@@ -6,12 +6,13 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
 
+import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.time.LocalDate;
-import java.time.LocalTime;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 @Service
 public class EmailService {
@@ -419,6 +420,44 @@ public class EmailService {
                         + "Time: " + startTime + " - " + endTime + "\n"
                         + "Visit Type: " + visitType + "\n\n"
                         + "Please arrive on time for your appointment.\n\n"
+                        + "Regards,\n"
+                        + "Clinic Management System"
+        );
+
+        mailSender.send(message);
+    }
+
+    public void sendPaymentSuccessfulEmail(
+            String recipientEmail,
+            String patientName,
+            String billNumber,
+            String branchName,
+            String paymentMethod,
+            BigDecimal amount,
+            String paymentReference,
+            String receiptNumber,
+            LocalDateTime paidAt
+    ) {
+        SimpleMailMessage message = new SimpleMailMessage();
+
+        message.setFrom(senderEmail);
+        message.setTo(recipientEmail);
+        message.setSubject("Payment Successful - Clinic Management System");
+
+        message.setText(
+                "Hello " + patientName + ",\n\n"
+                        + "Your payment has been successfully processed.\n\n"
+                        + "Payment Details:\n"
+                        + "Bill Number: " + billNumber + "\n"
+                        + "Branch: " + branchName + "\n"
+                        + "Payment Method: " + paymentMethod + "\n"
+                        + "Amount Paid: RM " + amount.toPlainString() + "\n"
+                        + "Payment Reference: " + paymentReference + "\n"
+                        + "Receipt Number: " + receiptNumber + "\n"
+                        + "Payment Date: " + paidAt.format(
+                        DateTimeFormatter.ofPattern("dd MMM yyyy HH:mm")
+                ) + "\n\n"
+                        + "Thank you for your payment.\n\n"
                         + "Regards,\n"
                         + "Clinic Management System"
         );
