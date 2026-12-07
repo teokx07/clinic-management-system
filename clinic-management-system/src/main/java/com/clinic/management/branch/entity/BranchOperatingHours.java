@@ -68,7 +68,7 @@ public class BranchOperatingHours {
     )
     private LocalDateTime updatedAt;
 
-    protected BranchOperatingHours() {
+    public BranchOperatingHours() {
     }
 
     public Long getOperatingHoursId() {

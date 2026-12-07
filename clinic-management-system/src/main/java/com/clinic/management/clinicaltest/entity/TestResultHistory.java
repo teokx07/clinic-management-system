@@ -60,7 +60,7 @@ public class TestResultHistory {
             insertable = false, updatable = false)
     private LocalDateTime changedAt;
 
-    protected TestResultHistory() {
+    public TestResultHistory() {
     }
 
     public Long getTestResultHistoryId() {

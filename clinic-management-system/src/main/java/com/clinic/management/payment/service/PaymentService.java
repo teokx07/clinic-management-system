@@ -1,4 +1,3 @@
-
 package com.clinic.management.payment.service;
 
 import com.clinic.management.account.entity.UserAccount;
@@ -15,33 +14,37 @@ import com.clinic.management.payment.entity.Payment;
 import com.clinic.management.payment.repository.PaymentRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
+import com.clinic.management.patient.entity.Patient;
+import com.clinic.management.patient.repository.PatientRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class PaymentService {
 
-    private static final int ONLINE_PAYMENT_SUCCESS_RATE = 90;
-
     private final PaymentRepository paymentRepository;
     private final BillRepository billRepository;
     private final ReceptionistRepository receptionistRepository;
+    private final PatientRepository patientRepository;
 
     public PaymentService(
             PaymentRepository paymentRepository,
             BillRepository billRepository,
-            ReceptionistRepository receptionistRepository
+            ReceptionistRepository receptionistRepository,
+            PatientRepository patientRepository
     ) {
         this.paymentRepository = paymentRepository;
         this.billRepository = billRepository;
         this.receptionistRepository = receptionistRepository;
+        this.patientRepository = patientRepository;
     }
 
     @Transactional
@@ -59,6 +62,13 @@ public class PaymentService {
         }
 
         Receptionist receptionist = getActiveReceptionist(actor);
+
+        if (request.getPaymentMethod() != PaymentMethod.CASH) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Receptionists can only process cash payments."
+            );
+        }
 
         Branch branch = receptionist.getBranch();
 
@@ -84,54 +94,197 @@ public class PaymentService {
             );
         }
 
-        if (bill.getPaymentStatus() == BillStatus.PAID) {
+        if (bill.getOutstandingBalance().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "This bill has already been paid."
             );
         }
 
-        if (paymentRepository.existsByBillBillIdAndPaymentStatus(
-                bill.getBillId(),
-                PaymentStatus.SUCCESS
-        )) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "A successful payment already exists for this bill."
-            );
-        }
+        BigDecimal paymentAmount = resolvePaymentAmount(
+                request.getAmount(),
+                bill.getOutstandingBalance()
+        );
 
         Payment payment = new Payment(
                 bill,
                 bill.getBranch(),
                 request.getPaymentMethod(),
-                bill.getTotalAmount(),
+                paymentAmount,
                 receptionist
         );
 
         payment.setPaymentReference(generatePaymentReference());
+        payment.setPaymentStatus(PaymentStatus.SUCCESS);
 
-        PaymentStatus result = determinePaymentResult(
-                request.getPaymentMethod()
+        LocalDateTime paidAt = LocalDateTime.now();
+
+        payment.setPaidAt(paidAt);
+        payment.setReceiptNumber(generateReceiptNumber());
+
+        bill.applyPayment(paymentAmount, paidAt);
+        billRepository.saveAndFlush(bill);
+
+        payment = paymentRepository.saveAndFlush(payment);
+
+        return toPaymentResponse(payment);
+    }
+
+    @Transactional(readOnly = true)
+    public Bill getBillForPatient(Long billId, UserAccount actor) {
+        Patient patient = getActivePatient(actor);
+
+        Bill bill = billRepository.findById(billId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Bill not found."
+                ));
+
+        if (!bill.getPatient().getPatientId().equals(patient.getPatientId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You cannot access another patient's bill."
+            );
+        }
+
+        return bill;
+    }
+
+    @Transactional
+    public PaymentResponse submitPatientPayment(
+            Long billId,
+            CreatePaymentRequest request,
+            PaymentStatus simulatedResult,
+            UserAccount actor
+    ) {
+        Patient patient = getActivePatient(actor);
+
+        if (request == null
+                || request.getPaymentMethod() == null
+                || request.getPaymentMethod() == PaymentMethod.CASH) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Select BANK, E_WALLET or CARD for an online payment."
+            );
+        }
+
+        if (simulatedResult != PaymentStatus.SUCCESS
+                && simulatedResult != PaymentStatus.FAILED) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Select a valid simulated payment result."
+            );
+        }
+
+        Bill bill = billRepository.findByBillIdForUpdate(billId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Bill not found."
+                ));
+
+        if (!bill.getPatient().getPatientId().equals(patient.getPatientId())) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "You cannot pay another patient's bill."
+            );
+        }
+
+        if (bill.getOutstandingBalance().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This bill has already been paid."
+            );
+        }
+
+        BigDecimal paymentAmount = resolvePaymentAmount(
+                request.getAmount(),
+                bill.getOutstandingBalance()
         );
 
-        payment.setPaymentStatus(result);
+        Payment payment = new Payment(
+                bill,
+                bill.getBranch(),
+                request.getPaymentMethod(),
+                paymentAmount,
+                null
+        );
 
-        if (result == PaymentStatus.SUCCESS) {
+        payment.setPaymentReference(generatePaymentReference());
+        payment.setPaymentStatus(PaymentStatus.PENDING);
+
+        payment = paymentRepository.saveAndFlush(payment);
+
+        payment.setPaymentStatus(simulatedResult);
+
+        if (simulatedResult == PaymentStatus.SUCCESS) {
             LocalDateTime paidAt = LocalDateTime.now();
 
             payment.setPaidAt(paidAt);
             payment.setReceiptNumber(generateReceiptNumber());
 
-            bill.setPaymentStatus(BillStatus.PAID);
-            bill.setPaidAt(paidAt);
-
+            bill.applyPayment(paymentAmount, paidAt);
             billRepository.saveAndFlush(bill);
         }
 
         payment = paymentRepository.saveAndFlush(payment);
 
         return toPaymentResponse(payment);
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse getSuccessfulPaymentForPatient(
+            Long paymentId,
+            UserAccount actor
+    ) {
+        Patient patient = getActivePatient(actor);
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Payment not found."
+                ));
+
+        if (!payment.getBill().getPatient().getPatientId().equals(patient.getPatientId())
+                || payment.getPaymentStatus() != PaymentStatus.SUCCESS) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "Successful payment not found."
+            );
+        }
+
+        return toPaymentResponse(payment);
+    }
+
+    private Patient getActivePatient(UserAccount actor) {
+        if (actor == null
+                || !actor.isActive()
+                || actor.getRole() != UserRole.PATIENT) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "An active Patient account is required."
+            );
+        }
+
+        return patientRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Patient::isActive)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Active Patient profile not found."
+                ));
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentResponse> getMyPayments(UserAccount actor) {
+        Patient patient = getActivePatient(actor);
+
+        return paymentRepository
+                .findAllByBillPatientPatientIdOrderByCreatedAtDesc(
+                        patient.getPatientId()
+                )
+                .stream()
+                .map(this::toPaymentResponse)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -174,19 +327,32 @@ public class PaymentService {
         return toPaymentResponse(payment);
     }
 
-    private PaymentStatus determinePaymentResult(
-            PaymentMethod paymentMethod
+    private BigDecimal resolvePaymentAmount(
+            BigDecimal requestedAmount,
+            BigDecimal outstandingBalance
     ) {
-        if (paymentMethod == PaymentMethod.CASH) {
-            return PaymentStatus.SUCCESS;
+        BigDecimal amount = requestedAmount == null
+                ? outstandingBalance
+                : requestedAmount;
+
+        try {
+            amount = amount.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException exception) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Payment amount can have no more than two decimal places."
+            );
         }
 
-        boolean successful = ThreadLocalRandom.current()
-                .nextInt(100) < ONLINE_PAYMENT_SUCCESS_RATE;
+        if (amount.compareTo(BigDecimal.ZERO) <= 0
+                || amount.compareTo(outstandingBalance) > 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Payment amount must be greater than zero and cannot exceed the outstanding balance."
+            );
+        }
 
-        return successful
-                ? PaymentStatus.SUCCESS
-                : PaymentStatus.FAILED;
+        return amount;
     }
 
     private Receptionist getActiveReceptionist(UserAccount actor) {
@@ -261,7 +427,9 @@ public class PaymentService {
         response.setReceiptNumber(payment.getReceiptNumber());
 
         response.setProcessedByReceptionistName(
-                payment.getProcessedByReceptionist().getFullName()
+                payment.getProcessedByReceptionist() == null
+                        ? null
+                        : payment.getProcessedByReceptionist().getFullName()
         );
 
         response.setPaidAt(payment.getPaidAt());

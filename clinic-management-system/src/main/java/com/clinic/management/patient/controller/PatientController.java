@@ -7,6 +7,8 @@ import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.medicalrecord.dto.MedicalRecordResponse;
 import com.clinic.management.medicalrecord.service.MedicalRecordService;
 import com.clinic.management.notification.service.NotificationService;
+import com.clinic.management.billing.service.BillService;
+import com.clinic.management.prescription.service.PrescriptionService;
 import com.clinic.management.patient.dto.PatientProfileUpdateRequest;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.service.PatientService;
@@ -32,17 +34,23 @@ public class PatientController {
     private final AppointmentService appointmentService;
     private final MedicalRecordService medicalRecordService;
     private final NotificationService notificationService;
+    private final BillService billService;
+    private final PrescriptionService prescriptionService;
 
     public PatientController(
             PatientService patientService,
             AppointmentService appointmentService,
             MedicalRecordService medicalRecordService,
-            NotificationService notificationService
+            NotificationService notificationService,
+            BillService billService,
+            PrescriptionService prescriptionService
     ) {
         this.patientService = patientService;
         this.appointmentService = appointmentService;
         this.medicalRecordService = medicalRecordService;
         this.notificationService = notificationService;
+        this.billService = billService;
+        this.prescriptionService = prescriptionService;
     }
 
     @GetMapping("/patient/dashboard")
@@ -114,8 +122,16 @@ public class PatientController {
                 "latestMedicalRecord",
                 latestMedicalRecord
         );
-        model.addAttribute("latestPrescription", null);
-        model.addAttribute("bills", List.of());
+        List<com.clinic.management.prescription.dto.PrescriptionResponse> prescriptions =
+                prescriptionService.getMyPrescriptions(userDetails.getUserAccount());
+        model.addAttribute(
+                "latestPrescription",
+                prescriptions.isEmpty() ? null : prescriptions.get(0)
+        );
+        model.addAttribute(
+                "bills",
+                billService.getMyBills(userDetails.getUserAccount())
+        );
         model.addAttribute(
                 "unreadNotificationCount",
                 unreadNotificationCount

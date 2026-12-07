@@ -66,7 +66,7 @@ public class AppointmentHistory {
             insertable = false, updatable = false)
     private LocalDateTime changedAt;
 
-    protected AppointmentHistory() {
+    public AppointmentHistory() {
     }
 
     public Long getAppointmentHistoryId() {

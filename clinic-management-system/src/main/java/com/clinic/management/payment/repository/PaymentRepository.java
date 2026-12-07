@@ -26,6 +26,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
             PaymentStatus paymentStatus
     );
 
+    List<Payment> findAllByBillPatientPatientIdOrderByCreatedAtDesc(
+            Long patientId
+    );
+
     List<Payment> findAllByPaymentStatusOrderByCreatedAtAsc(
             PaymentStatus paymentStatus
     );

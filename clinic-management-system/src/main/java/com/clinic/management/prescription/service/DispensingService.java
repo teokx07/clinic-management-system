@@ -1,4 +1,3 @@
-
 package com.clinic.management.prescription.service;
 
 import com.clinic.management.account.entity.UserAccount;
@@ -6,7 +5,6 @@ import com.clinic.management.branch.entity.Branch;
 import com.clinic.management.common.enums.DispensingStatus;
 import com.clinic.management.common.enums.PrescriptionStatus;
 import com.clinic.management.common.enums.UserRole;
-import com.clinic.management.medication.dto.DispenseMedicationRequest;
 import com.clinic.management.medication.entity.MedicationInventory;
 import com.clinic.management.medication.repository.MedicationInventoryRepository;
 import com.clinic.management.prescription.dto.DispensingRecordResponse;
@@ -45,139 +43,103 @@ public class DispensingService {
         this.receptionistRepository = receptionistRepository;
     }
 
-    public List<DispensingRecordResponse> dispenseMedication(
-            DispenseMedicationRequest request,
-            UserAccount actor
-    ) {
-        if (request == null
-                || request.getPrescriptionItemId() == null
-                || request.getQuantityDispensed() <= 0) {
+    public List<DispensingRecordResponse> dispensePrescription(Prescription prescription) {
+        if (prescription == null || prescription.getPrescriptionId() == null
+                || !prescription.isCurrent()
+                || prescription.getPrescriptionStatus() != PrescriptionStatus.ACTIVE) {
             throw new IllegalArgumentException(
-                    "A valid prescription item and dispensing quantity are required"
+                    "Only a saved current active prescription can be dispensed."
             );
         }
 
-        Receptionist receptionist = getActiveReceptionist(actor);
-        Branch branch = receptionist.getBranch();
-
+        Branch branch = prescription.getAppointment() == null
+                ? null : prescription.getAppointment().getBranch();
         if (branch == null || !branch.isActive()) {
             throw new IllegalStateException(
-                    "Receptionist branch is unavailable"
+                    "The prescription branch is unavailable."
             );
         }
 
-        PrescriptionItem prescriptionItem =
-                prescriptionItemRepository.findByIdForUpdate(
-                        request.getPrescriptionItemId()
-                ).orElseThrow(() -> new IllegalArgumentException(
-                        "Prescription item not found"
-                ));
+        List<PrescriptionItem> items = prescriptionItemRepository
+                .findAllByPrescriptionPrescriptionId(prescription.getPrescriptionId());
+        List<DispensingRecord> createdRecords = new ArrayList<>();
 
-        Prescription prescription = prescriptionItem.getPrescription();
+        for (PrescriptionItem itemSummary : items) {
+            PrescriptionItem item = prescriptionItemRepository
+                    .findByIdForUpdate(itemSummary.getPrescriptionItemId())
+                    .orElseThrow(() -> new IllegalStateException(
+                            "Prescription item could not be locked."
+                    ));
 
-        if (!prescription.isCurrent()
-                || prescription.getPrescriptionStatus()
-                != PrescriptionStatus.ACTIVE) {
-            throw new IllegalStateException(
-                    "Only current active prescriptions can be dispensed"
-            );
-        }
-
-        if (prescription.getAppointment() == null
-                || prescription.getAppointment().getBranch() == null
-                || !prescription.getAppointment().getBranch()
-                .getBranchId().equals(branch.getBranchId())) {
-            throw new IllegalStateException(
-                    "Prescription does not belong to your branch"
-            );
-        }
-
-        if (prescriptionItem.getMedication() == null
-                || !prescriptionItem.getMedication().isActive()) {
-            throw new IllegalStateException(
-                    "Prescribed medication is inactive"
-            );
-        }
-
-        long alreadyDispensed =
-                dispensingRecordRepository.getTotalQuantityDispensed(
-                        prescriptionItem.getPrescriptionItemId()
+            if (!item.getPrescription().getPrescriptionId()
+                    .equals(prescription.getPrescriptionId())) {
+                throw new IllegalStateException(
+                        "Prescription item does not belong to this prescription."
                 );
-
-        int prescribedQuantity = prescriptionItem.getPrescribedQuantity();
-        int requestedQuantity = request.getQuantityDispensed();
-
-        if (alreadyDispensed + requestedQuantity > prescribedQuantity) {
-            throw new IllegalArgumentException(
-                    "Dispensing quantity exceeds the remaining prescribed quantity"
-            );
-        }
-
-        List<MedicationInventory> eligibleBatches =
-                medicationInventoryRepository.findEligibleBatchesForUpdate(
-                        branch.getBranchId(),
-                        prescriptionItem.getMedication().getMedicationId(),
-                        LocalDate.now()
-                );
-
-        long totalAvailable = eligibleBatches.stream()
-                .mapToLong(MedicationInventory::getQuantityAvailable)
-                .sum();
-
-        if (totalAvailable < requestedQuantity) {
-            throw new IllegalStateException(
-                    "Insufficient unexpired medication stock"
-            );
-        }
-
-        int remainingQuantity = requestedQuantity;
-        List<DispensingRecord> records = new ArrayList<>();
-
-        for (MedicationInventory inventory : eligibleBatches) {
-
-            if (remainingQuantity <= 0) {
-                break;
             }
 
-            int quantityFromBatch = Math.min(
-                    inventory.getQuantityAvailable(),
-                    remainingQuantity
-            );
+            long alreadyDispensed = dispensingRecordRepository
+                    .getTotalQuantityDispensed(item.getPrescriptionItemId());
+            int remainingPrescribed = item.getPrescribedQuantity()
+                    - Math.toIntExact(alreadyDispensed);
 
-            inventory.setQuantityAvailable(
-                    inventory.getQuantityAvailable() - quantityFromBatch
-            );
+            if (remainingPrescribed <= 0) {
+                item.setDispensingStatus(DispensingStatus.FULLY_DISPENSED);
+                continue;
+            }
 
-            DispensingRecord record = new DispensingRecord(
-                    prescriptionItem,
-                    inventory,
-                    branch,
-                    receptionist,
-                    quantityFromBatch
-            );
+            if (item.getMedication() == null || !item.getMedication().isActive()) {
+                item.setDispensingStatus(alreadyDispensed == 0
+                        ? DispensingStatus.NOT_DISPENSED
+                        : DispensingStatus.PARTIALLY_DISPENSED);
+                continue;
+            }
 
-            records.add(record);
-            remainingQuantity -= quantityFromBatch;
+            List<MedicationInventory> batches = medicationInventoryRepository
+                    .findEligibleBatchesForUpdate(
+                            branch.getBranchId(),
+                            item.getMedication().getMedicationId(),
+                            LocalDate.now()
+                    );
+
+            int remainingToDispense = remainingPrescribed;
+            for (MedicationInventory batch : batches) {
+                if (remainingToDispense <= 0) {
+                    break;
+                }
+
+                int quantity = Math.min(
+                        batch.getQuantityAvailable(),
+                        remainingToDispense
+                );
+                if (quantity <= 0) {
+                    continue;
+                }
+
+                batch.setQuantityAvailable(batch.getQuantityAvailable() - quantity);
+                createdRecords.add(new DispensingRecord(
+                        item, batch, branch, null, quantity
+                ));
+                remainingToDispense -= quantity;
+            }
+
+            int updatedTotal = Math.toIntExact(alreadyDispensed)
+                    + remainingPrescribed - remainingToDispense;
+            if (updatedTotal >= item.getPrescribedQuantity()) {
+                item.setDispensingStatus(DispensingStatus.FULLY_DISPENSED);
+            } else if (updatedTotal > 0) {
+                item.setDispensingStatus(DispensingStatus.PARTIALLY_DISPENSED);
+            } else {
+                item.setDispensingStatus(DispensingStatus.NOT_DISPENSED);
+            }
         }
 
-        List<DispensingRecord> savedRecords =
-                dispensingRecordRepository.saveAllAndFlush(records);
-
-        long updatedTotal = alreadyDispensed + requestedQuantity;
-
-        if (updatedTotal == prescribedQuantity) {
-            prescriptionItem.setDispensingStatus(
-                    DispensingStatus.FULLY_DISPENSED
-            );
-        } else {
-            prescriptionItem.setDispensingStatus(
-                    DispensingStatus.PARTIALLY_DISPENSED
-            );
+        if (createdRecords.isEmpty()) {
+            return List.of();
         }
 
-        prescriptionItemRepository.save(prescriptionItem);
-
-        return savedRecords.stream()
+        return dispensingRecordRepository.saveAllAndFlush(createdRecords)
+                .stream()
                 .map(this::toResponse)
                 .toList();
     }
@@ -188,154 +150,68 @@ public class DispensingService {
             UserAccount actor
     ) {
         if (prescriptionItemId == null) {
-            throw new IllegalArgumentException(
-                    "Prescription item ID is required"
-            );
+            throw new IllegalArgumentException("Prescription item ID is required.");
         }
-
         Receptionist receptionist = getActiveReceptionist(actor);
-        Branch branch = receptionist.getBranch();
-
-        if (branch == null || !branch.isActive()) {
-            throw new IllegalStateException(
-                    "Receptionist branch is unavailable"
-            );
+        PrescriptionItem item = prescriptionItemRepository.findById(prescriptionItemId)
+                .orElseThrow(() -> new IllegalArgumentException("Prescription item not found."));
+        if (!item.getPrescription().getAppointment().getBranch().getBranchId()
+                .equals(receptionist.getBranch().getBranchId())) {
+            throw new IllegalStateException("Prescription item does not belong to your branch.");
         }
-
-        PrescriptionItem item = prescriptionItemRepository
-                .findById(prescriptionItemId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Prescription item not found"
-                ));
-
-        if (item.getPrescription().getAppointment() == null
-                || item.getPrescription().getAppointment().getBranch() == null
-                || !item.getPrescription().getAppointment().getBranch()
-                .getBranchId().equals(branch.getBranchId())) {
-            throw new IllegalStateException(
-                    "Prescription item does not belong to your branch"
-            );
-        }
-
         return dispensingRecordRepository
                 .findAllByPrescriptionItemPrescriptionItemIdOrderByDispensedAtAsc(
                         prescriptionItemId
                 )
-                .stream()
-                .map(this::toResponse)
-                .toList();
+                .stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<DispensingRecordResponse> getBranchDispensingHistory(
-            UserAccount actor
-    ) {
+    public List<DispensingRecordResponse> getBranchDispensingHistory(UserAccount actor) {
         Receptionist receptionist = getActiveReceptionist(actor);
-        Branch branch = receptionist.getBranch();
-
-        if (branch == null || !branch.isActive()) {
-            throw new IllegalStateException(
-                    "Receptionist branch is unavailable"
-            );
-        }
-
         return dispensingRecordRepository
                 .findAllByBranchBranchIdOrderByDispensedAtDesc(
-                        branch.getBranchId()
+                        receptionist.getBranch().getBranchId()
                 )
-                .stream()
-                .map(this::toResponse)
-                .toList();
+                .stream().map(this::toResponse).toList();
     }
 
     private Receptionist getActiveReceptionist(UserAccount actor) {
-        if (actor == null || !actor.isActive()
-                || actor.getRole() != UserRole.RECEPTIONIST) {
-            throw new IllegalStateException(
-                    "An active receptionist account is required"
-            );
+        if (actor == null || !actor.isActive() || actor.getRole() != UserRole.RECEPTIONIST) {
+            throw new IllegalStateException("An active receptionist account is required.");
         }
-
         Receptionist receptionist = receptionistRepository
                 .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Receptionist::isActive)
                 .orElseThrow(() -> new IllegalStateException(
-                        "Receptionist profile not found"
+                        "Active Receptionist profile not found."
                 ));
-
-        if (!receptionist.isActive()) {
-            throw new IllegalStateException(
-                    "Receptionist account is inactive"
-            );
+        if (receptionist.getBranch() == null || !receptionist.getBranch().isActive()) {
+            throw new IllegalStateException("Receptionist branch is unavailable.");
         }
-
         return receptionist;
     }
 
-    private DispensingRecordResponse toResponse(
-            DispensingRecord record
-    ) {
-        DispensingRecordResponse response =
-                new DispensingRecordResponse();
-
+    private DispensingRecordResponse toResponse(DispensingRecord record) {
+        DispensingRecordResponse response = new DispensingRecordResponse();
         PrescriptionItem item = record.getPrescriptionItem();
         MedicationInventory inventory = record.getInventory();
-
-        response.setDispensingRecordId(
-                record.getDispensingRecordId()
-        );
-
-        response.setPrescriptionItemId(
-                item.getPrescriptionItemId()
-        );
-
-        response.setPrescriptionId(
-                item.getPrescription().getPrescriptionId()
-        );
-
-        response.setMedicationId(
-                item.getMedication().getMedicationId()
-        );
-
-        response.setMedicationName(
-                item.getMedication().getMedicationName()
-        );
-
-        response.setMedicationUnit(
-                item.getMedication().getUnit()
-        );
-
-        response.setInventoryId(
-                inventory.getInventoryId()
-        );
-
-        response.setBatchNumber(
-                inventory.getBatchNumber()
-        );
-
-        response.setBranchId(
-                record.getBranch().getBranchId()
-        );
-
-        response.setBranchName(
-                record.getBranch().getBranchName()
-        );
-
-        response.setReceptionistId(
-                record.getReceptionist().getReceptionistId()
-        );
-
-        response.setReceptionistName(
-                record.getReceptionist().getFullName()
-        );
-
-        response.setQuantityDispensed(
-                record.getQuantityDispensed()
-        );
-
-        response.setDispensedAt(
-                record.getDispensedAt()
-        );
-
+        response.setDispensingRecordId(record.getDispensingRecordId());
+        response.setPrescriptionItemId(item.getPrescriptionItemId());
+        response.setPrescriptionId(item.getPrescription().getPrescriptionId());
+        response.setMedicationId(item.getMedication().getMedicationId());
+        response.setMedicationName(item.getMedication().getMedicationName());
+        response.setMedicationUnit(item.getMedication().getUnit());
+        response.setInventoryId(inventory.getInventoryId());
+        response.setBatchNumber(inventory.getBatchNumber());
+        response.setBranchId(record.getBranch().getBranchId());
+        response.setBranchName(record.getBranch().getBranchName());
+        if (record.getReceptionist() != null) {
+            response.setReceptionistId(record.getReceptionist().getReceptionistId());
+            response.setReceptionistName(record.getReceptionist().getFullName());
+        }
+        response.setQuantityDispensed(record.getQuantityDispensed());
+        response.setDispensedAt(record.getDispensedAt());
         return response;
     }
 }

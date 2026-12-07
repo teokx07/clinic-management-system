@@ -38,6 +38,12 @@ public class Bill {
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     private BigDecimal totalAmount;
 
+    @Column(name = "paid_amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal paidAmount = BigDecimal.ZERO;
+
+    @Column(name = "outstanding_balance", nullable = false, precision = 10, scale = 2)
+    private BigDecimal outstandingBalance = BigDecimal.ZERO;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "payment_status", nullable = false, length = 20)
     private BillStatus paymentStatus = BillStatus.UNPAID;
@@ -53,7 +59,7 @@ public class Bill {
     @Column(name = "paid_at")
     private LocalDateTime paidAt;
 
-    protected Bill() {
+    public Bill() {
     }
 
     public Bill(
@@ -69,6 +75,8 @@ public class Bill {
         this.branch = branch;
         this.billNumber = billNumber;
         this.totalAmount = totalAmount;
+        this.paidAmount = BigDecimal.ZERO;
+        this.outstandingBalance = totalAmount;
         this.createdByReceptionist = createdByReceptionist;
         this.paymentStatus = BillStatus.UNPAID;
     }
@@ -114,7 +122,45 @@ public class Bill {
     }
 
     public void setTotalAmount(BigDecimal totalAmount) {
+        if (totalAmount == null || totalAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("Bill total cannot be negative.");
+        }
         this.totalAmount = totalAmount;
+        this.outstandingBalance = totalAmount.subtract(paidAmount);
+        updatePaymentStatus();
+    }
+
+    public BigDecimal getPaidAmount() {
+        return paidAmount;
+    }
+
+    public BigDecimal getOutstandingBalance() {
+        return outstandingBalance;
+    }
+
+    public void applyPayment(BigDecimal amount, LocalDateTime paymentTime) {
+        if (amount == null || amount.compareTo(BigDecimal.ZERO) <= 0
+                || amount.compareTo(outstandingBalance) > 0) {
+            throw new IllegalArgumentException(
+                    "Payment amount must be greater than zero and cannot exceed the outstanding balance."
+            );
+        }
+        paidAmount = paidAmount.add(amount);
+        outstandingBalance = totalAmount.subtract(paidAmount);
+        updatePaymentStatus();
+        if (paymentStatus == BillStatus.PAID) {
+            paidAt = paymentTime;
+        }
+    }
+
+    private void updatePaymentStatus() {
+        if (outstandingBalance.compareTo(BigDecimal.ZERO) == 0) {
+            paymentStatus = BillStatus.PAID;
+        } else if (paidAmount.compareTo(BigDecimal.ZERO) > 0) {
+            paymentStatus = BillStatus.PARTIALLY_PAID;
+        } else {
+            paymentStatus = BillStatus.UNPAID;
+        }
     }
 
     public BillStatus getPaymentStatus() {

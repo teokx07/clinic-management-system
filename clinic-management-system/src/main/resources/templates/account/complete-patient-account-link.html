@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Complete Patient Account Link</title></head>
+<body>
+<main><h1>Complete patient account linking</h1>
+    <p th:if="${errorMessage}" th:text="${errorMessage}"></p>
+    <p th:if="${successMessage}" th:text="${successMessage}"></p>
+    <form th:if="${token != null}" th:action="@{/link-patient-account/complete}" method="post"><input type="hidden"
+                                                                                                      name="token"
+                                                                                                      th:value="${token}"><label>Password
+        <input type="password" name="password" required minlength="8"></label><label>Confirm password <input
+            type="password" name="confirmPassword" required minlength="8"></label>
+        <button type="submit">Link account</button>
+    </form>
+    <a th:href="@{/login/patient}">Patient login</a></main>
+</body>
+</html>

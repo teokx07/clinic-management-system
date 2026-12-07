@@ -356,6 +356,41 @@ CREATE TABLE medication_inventory (
 ) ENGINE=InnoDB;
 
 
+-- 10A. STOCK_MOVEMENTS
+
+CREATE TABLE stock_movements (
+    stock_movement_id BIGINT NOT NULL AUTO_INCREMENT,
+    inventory_id BIGINT NOT NULL,
+    branch_id BIGINT NOT NULL,
+    receptionist_id BIGINT NOT NULL,
+    movement_type VARCHAR(30) NOT NULL,
+    quantity_before INT NOT NULL,
+    quantity_change INT NOT NULL,
+    quantity_after INT NOT NULL,
+    reason VARCHAR(255) NOT NULL,
+    created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+
+    CONSTRAINT pk_stock_movements PRIMARY KEY (stock_movement_id),
+    CONSTRAINT fk_stock_movements_inventory_branch
+        FOREIGN KEY (inventory_id, branch_id)
+        REFERENCES medication_inventory (inventory_id, branch_id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT fk_stock_movements_receptionist_branch
+        FOREIGN KEY (receptionist_id, branch_id)
+        REFERENCES receptionists (receptionist_id, branch_id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT chk_stock_movements_quantities CHECK (
+        quantity_before >= 0 AND quantity_after >= 0
+        AND quantity_before + quantity_change = quantity_after
+    ),
+    CONSTRAINT chk_stock_movements_type CHECK (
+        movement_type IN ('STOCK_ADDED', 'STOCK_ADJUSTED', 'STOCK_REDUCED', 'EXPIRED_WRITTEN_OFF')
+    ),
+    INDEX idx_stock_movements_branch (branch_id, created_at),
+    INDEX idx_stock_movements_inventory (inventory_id, created_at)
+) ENGINE=InnoDB;
+
+
 -- 11. APPOINTMENTS
 -- STANDARD = 15 minutes; LONG = 30 minutes.
 -- Start times must align to 15-minute scheduling blocks.
@@ -561,6 +596,7 @@ CREATE TABLE medical_records (
 
 CREATE TABLE ordered_tests (
     ordered_test_id BIGINT NOT NULL AUTO_INCREMENT,
+    medical_record_id BIGINT NOT NULL,
     appointment_id BIGINT NOT NULL,
     branch_id BIGINT NOT NULL,
     clinical_test_type_id BIGINT NOT NULL,
@@ -579,6 +615,11 @@ CREATE TABLE ordered_tests (
     CONSTRAINT pk_ordered_tests PRIMARY KEY (ordered_test_id),
     CONSTRAINT uq_ordered_tests_id_branch
         UNIQUE (ordered_test_id, branch_id),
+
+    CONSTRAINT fk_ordered_tests_medical_record_appointment
+        FOREIGN KEY (medical_record_id, appointment_id)
+        REFERENCES medical_records (medical_record_id, appointment_id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
 
     CONSTRAINT fk_ordered_tests_appointment_branch
         FOREIGN KEY (appointment_id, branch_id)
@@ -608,7 +649,8 @@ CREATE TABLE ordered_tests (
     CONSTRAINT chk_ordered_tests_status
         CHECK (test_status IN ('PENDING', 'RECORDED', 'REVIEWED')),
 
-    INDEX idx_ordered_tests_appointment (appointment_id, test_status)
+    INDEX idx_ordered_tests_appointment (appointment_id, test_status),
+    INDEX idx_ordered_tests_medical_record (medical_record_id, test_status)
 ) ENGINE=InnoDB;
 
 
@@ -758,7 +800,7 @@ CREATE TABLE dispensing_records (
     prescription_item_id BIGINT NOT NULL,
     inventory_id BIGINT NOT NULL,
     branch_id BIGINT NOT NULL,
-    receptionist_id BIGINT NOT NULL,
+    receptionist_id BIGINT NULL,
     quantity_dispensed INT NOT NULL,
     dispensed_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
 
@@ -772,11 +814,6 @@ CREATE TABLE dispensing_records (
     CONSTRAINT fk_dispensing_records_inventory_branch
         FOREIGN KEY (inventory_id, branch_id)
         REFERENCES medication_inventory (inventory_id, branch_id)
-        ON UPDATE RESTRICT ON DELETE RESTRICT,
-
-    CONSTRAINT fk_dispensing_records_receptionist_branch
-        FOREIGN KEY (receptionist_id, branch_id)
-        REFERENCES receptionists (receptionist_id, branch_id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
 
     CONSTRAINT chk_dispensing_records_quantity
@@ -796,6 +833,8 @@ CREATE TABLE bills (
     branch_id BIGINT NOT NULL,
     bill_number VARCHAR(50) NOT NULL,
     total_amount DECIMAL(10, 2) NOT NULL,
+    paid_amount DECIMAL(10, 2) NOT NULL DEFAULT 0.00,
+    outstanding_balance DECIMAL(10, 2) NOT NULL,
     payment_status VARCHAR(20) NOT NULL DEFAULT 'UNPAID',
     created_by_receptionist_id BIGINT NOT NULL,
     created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
@@ -817,9 +856,13 @@ CREATE TABLE bills (
         ON UPDATE RESTRICT ON DELETE RESTRICT,
 
     CONSTRAINT chk_bills_total CHECK (total_amount >= 0),
+    CONSTRAINT chk_bills_payment_balance CHECK (
+        paid_amount >= 0 AND outstanding_balance >= 0
+        AND paid_amount + outstanding_balance = total_amount
+    ),
 
     CONSTRAINT chk_bills_payment_status
-        CHECK (payment_status IN ('UNPAID', 'PAID')),
+        CHECK (payment_status IN ('UNPAID', 'PARTIALLY_PAID', 'PAID')),
 
     INDEX idx_bills_patient (patient_id, created_at),
     INDEX idx_bills_branch (branch_id, created_at)
@@ -911,7 +954,6 @@ CREATE TABLE payments (
 
     CONSTRAINT pk_payments PRIMARY KEY (payment_id),
     CONSTRAINT uq_payments_receipt_number UNIQUE (receipt_number),
-    CONSTRAINT uq_payments_one_success_per_bill UNIQUE (successful_bill_id),
 
     CONSTRAINT fk_payments_bill_branch
         FOREIGN KEY (bill_id, branch_id)

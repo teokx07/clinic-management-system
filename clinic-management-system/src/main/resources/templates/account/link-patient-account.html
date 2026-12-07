@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Link Patient Profile</title></head>
+<body>
+<main><h1>Link existing patient profile</h1>
+    <p th:if="${successMessage}" th:text="${successMessage}"></p>
+    <form th:action="@{/link-patient-account}" th:object="${patientAccountLinkingRequest}" method="post"><label>Email
+        <input type="email" th:field="*{email}" required></label>
+        <button type="submit">Send verification link</button>
+    </form>
+    <a th:href="@{/login/patient}">Back to login</a></main>
+</body>
+</html>

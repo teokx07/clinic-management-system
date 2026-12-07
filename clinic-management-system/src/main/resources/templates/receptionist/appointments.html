@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Branch Appointments</title></head>
+<body>
+<main><h1>Branch appointments</h1>
+    <form method="get" th:action="@{/receptionist/appointments}"><label>Date <input name="date"
+                                                                                    th:value="${selectedDate}"
+                                                                                    type="date"></label>
+        <button>View</button>
+    </form>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Patient</th>
+            <th>Doctor</th>
+            <th>Time</th>
+            <th>Visit</th>
+            <th>Type</th>
+            <th>Status</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="a : ${appointments}">
+            <td th:text="${a.appointmentId}"></td>
+            <td th:text="${a.patientName}"></td>
+            <td th:text="${a.doctorName}"></td>
+            <td th:text="${a.startTime}"></td>
+            <td th:text="${a.visitType}"></td>
+            <td th:text="${a.appointmentType}"></td>
+            <td th:text="${a.status}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+</body>
+</html>

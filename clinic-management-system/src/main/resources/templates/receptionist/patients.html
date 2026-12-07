@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Patients</title></head>
+<body>
+<main><h1>Patient records</h1>
+    <p id="message"></p>
+    <h2>Register walk-in patient</h2>
+    <form id="walkInForm"><label>Full name <input name="fullName" required></label><label>Email <input name="email"
+                                                                                                       type="email"
+                                                                                                       required></label><label>Phone
+        <input name="phone" required></label><label>Date of birth <input name="dateOfBirth" type="date"
+                                                                         required></label><label>Gender <select
+            name="gender" required>
+        <option value="MALE">Male</option>
+        <option value="FEMALE">Female</option>
+        <option value="OTHER">Other</option>
+        <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+    </select></label><label>Address <input name="address" required></label><label><input
+            name="emailNotificationsEnabled" type="checkbox"> Email notifications enabled</label>
+        <button>Register</button>
+    </form>
+    <h2>Active patients</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="patient : ${patients}">
+            <td th:text="${patient.patientId}"></td>
+            <td th:text="${patient.fullName}"></td>
+            <td th:text="${patient.email}"></td>
+            <td th:text="${patient.phone}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+<script>
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        return token && header ? {[header]: token} : {};
+    }
+
+    document.getElementById('walkInForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const f = new FormData(e.target);
+        const d = Object.fromEntries(f.entries());
+        d.emailNotificationsEnabled = f.get('emailNotificationsEnabled') === 'on';
+        const r = await fetch('/api/receptionist/patients/walk-in', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify(d)
+        });
+        document.getElementById('message').textContent = r.ok ? 'Patient registered.' : 'Unable to register patient: ' + await r.text();
+        if (r.ok) e.target.reset();
+    });</script>
+</body>
+</html>

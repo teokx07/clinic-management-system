@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dispensing History</title></head>
+<body>
+<main><h1>Automatic dispensing history</h1>
+    <p>Dispensing is performed automatically after a prescription is saved. This page is read-only.</p>
+    <table>
+        <thead>
+        <tr>
+            <th>Date</th>
+            <th>Prescription</th>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Quantity dispensed</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${dispensingRecords}">
+            <td th:text="${r.dispensedAt}"></td>
+            <td th:text="${r.prescriptionId}"></td>
+            <td th:text="${r.medicationName}"></td>
+            <td th:text="${r.batchNumber}"></td>
+            <td th:text="${r.quantityDispensed}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+</body>
+</html>

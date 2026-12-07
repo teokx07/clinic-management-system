@@ -75,7 +75,7 @@ public class Payment {
             insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected Payment() {
+    public Payment() {
     }
 
     public Long getPaymentId() {

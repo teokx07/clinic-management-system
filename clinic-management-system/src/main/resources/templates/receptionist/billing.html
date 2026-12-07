@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Branch Billing</title></head>
+<body>
+<main><h1>Branch bills</h1>
+    <p id="message"></p>
+    <form id="billForm"><label>Completed appointment ID <input type="number" name="appointmentId" min="1"
+                                                               required></label>
+        <button>Generate bill</button>
+    </form>
+    <table>
+        <thead>
+        <tr>
+            <th>Bill</th>
+            <th>Patient</th>
+            <th>Appointment</th>
+            <th>Total</th>
+            <th>Paid</th>
+            <th>Outstanding</th>
+            <th>Status</th>
+            <th>Action</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="bill : ${bills}">
+            <td th:text="${bill.billNumber}"></td>
+            <td th:text="${bill.patientName}"></td>
+            <td th:text="${bill.appointmentId}"></td>
+            <td th:text="${bill.totalAmount}"></td>
+            <td th:text="${bill.paidAmount}"></td>
+            <td th:text="${bill.outstandingBalance}"></td>
+            <td th:text="${bill.paymentStatus}"></td>
+            <td>
+                <form th:if="${bill.paymentStatus.name() != 'PAID'}" class="cashPaymentForm"
+                      th:attr="data-id=${bill.billId}"><input name="amount" type="number" min="0.01" step="0.01"
+                                                              th:attr="max=${bill.outstandingBalance}"
+                                                              placeholder="Full balance if blank">
+                    <button>Record cash payment</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+<script>
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        return token && header ? {[header]: token} : {};
+    }
+
+    document.querySelectorAll('.cashPaymentForm').forEach(form => form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const amountValue = new FormData(form).get('amount');
+        const payload = {billId: Number(form.dataset.id), paymentMethod: 'CASH'};
+        if (amountValue) payload.amount = Number(amountValue);
+        const r = await fetch('/api/receptionist/payments/cash', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify(payload)
+        });
+        document.getElementById('message').textContent = r.ok ? 'Cash payment recorded.' : 'Unable to record payment: ' + await r.text();
+        if (r.ok) location.reload();
+    }));
+    document.getElementById('billForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const appointmentId = Number(new FormData(e.target).get('appointmentId'));
+        const r = await fetch('/api/receptionist/bills', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify({appointmentId})
+        });
+        document.getElementById('message').textContent = r.ok ? 'Bill generated.' : 'Unable to generate bill: ' + await r.text();
+        if (r.ok) location.reload();
+    });</script>
+</body>
+</html>

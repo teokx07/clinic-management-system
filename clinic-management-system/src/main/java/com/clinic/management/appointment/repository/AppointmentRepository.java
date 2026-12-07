@@ -20,6 +20,11 @@ import java.util.Optional;
 public interface AppointmentRepository
         extends JpaRepository<Appointment, Long> {
 
+    List<Appointment> findAllByBranchBranchIdAndAppointmentDateOrderByStartTimeAsc(
+            Long branchId,
+            LocalDate appointmentDate
+    );
+
     List<Appointment> findAllByPatientOrderByAppointmentDateDescStartTimeDesc(
             Patient patient
     );

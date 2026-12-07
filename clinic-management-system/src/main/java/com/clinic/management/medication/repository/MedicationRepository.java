@@ -19,5 +19,16 @@ public interface MedicationRepository extends JpaRepository<Medication, Long> {
 
     boolean existsByMedicationNameIgnoreCase(String medicationName);
 
+    boolean existsByMedicationNameIgnoreCaseAndUnitIgnoreCase(
+            String medicationName,
+            String unit
+    );
+
+    boolean existsByMedicationNameIgnoreCaseAndUnitIgnoreCaseAndMedicationIdNot(
+            String medicationName,
+            String unit,
+            Long medicationId
+    );
+
     Optional<Medication> findByMedicationIdAndActiveTrue(Long medicationId);
 }

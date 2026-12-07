@@ -63,6 +63,13 @@ public class ClinicalTestController {
         );
     }
 
+    @GetMapping("/receptionist/branch")
+    public List<OrderedClinicalTestResponse> getBranchTests(
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return orderedTestService.getBranchTests(userDetails.getUserAccount());
+    }
+
     @PostMapping("/{orderedTestId}/result")
     public OrderedClinicalTestResponse recordTestResult(
             @PathVariable Long orderedTestId,

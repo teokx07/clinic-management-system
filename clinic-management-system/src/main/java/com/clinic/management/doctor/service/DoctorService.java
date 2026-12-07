@@ -226,6 +226,45 @@ public class DoctorService {
         return toResponse(savedDoctor);
     }
 
+    public DoctorResponse updateOwnProfile(
+            Long userAccountId,
+            String fullName,
+            String phone
+    ) {
+        if (userAccountId == null || fullName == null || fullName.isBlank()
+                || phone == null || phone.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Full name and phone number are required."
+            );
+        }
+
+        Doctor doctor = doctorRepository
+                .findByUserAccountUserAccountId(userAccountId)
+                .filter(Doctor::isActive)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Active Doctor profile not found."
+                ));
+
+        String oldName = doctor.getFullName();
+        String oldPhone = doctor.getPhone();
+        doctor.setFullName(fullName.trim());
+        doctor.setPhone(phone.trim());
+        Doctor saved = doctorRepository.save(doctor);
+
+        if (doctor.getUserAccount().isActive()
+                && (!Objects.equals(oldName, saved.getFullName())
+                || !Objects.equals(oldPhone, saved.getPhone()))) {
+            notificationService.createNotification(
+                    doctor.getUserAccount(), null, "DOCTOR",
+                    doctor.getDoctorId(), "Doctor profile updated",
+                    "Your profile information has been updated.",
+                    "PROFILE_UPDATED", null, null
+            );
+        }
+
+        return toResponse(saved);
+    }
+
     public DoctorResponse deactivateDoctor(Long doctorId) {
         Doctor doctor = findDoctor(doctorId);
 

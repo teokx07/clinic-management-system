@@ -2,6 +2,10 @@
 package com.clinic.management.patient.service;
 
 import com.clinic.management.common.enums.Gender;
+import com.clinic.management.common.enums.UserRole;
+import com.clinic.management.account.entity.UserAccount;
+import com.clinic.management.receptionist.repository.ReceptionistRepository;
+import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.notification.service.NotificationService;
 import com.clinic.management.patient.dto.PatientProfileUpdateRequest;
 import com.clinic.management.patient.dto.PatientRequest;
@@ -25,13 +29,16 @@ public class PatientService {
 
     private final PatientRepository patientRepository;
     private final NotificationService notificationService;
+    private final ReceptionistRepository receptionistRepository;
 
     public PatientService(
             PatientRepository patientRepository,
-            NotificationService notificationService
+            NotificationService notificationService,
+            ReceptionistRepository receptionistRepository
     ) {
         this.patientRepository = patientRepository;
         this.notificationService = notificationService;
+        this.receptionistRepository = receptionistRepository;
     }
 
     public PatientResponse registerPatient(PatientRequest request) {
@@ -61,6 +68,29 @@ public class PatientService {
         patient.setEmailVerifiedAt(null);
 
         return toResponse(patientRepository.save(patient));
+    }
+
+    public PatientResponse registerWalkInPatient(
+            PatientRequest request,
+            UserAccount actor
+    ) {
+        requireActiveReceptionist(actor);
+        return registerPatient(request);
+    }
+
+    private Receptionist requireActiveReceptionist(UserAccount actor) {
+        if (actor == null || !actor.isActive()
+                || actor.getRole() != UserRole.RECEPTIONIST) {
+            throw new IllegalArgumentException(
+                    "An active Receptionist account is required."
+            );
+        }
+        return receptionistRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Receptionist::isActive)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Active Receptionist profile not found."
+                ));
     }
 
     @Transactional(readOnly = true)

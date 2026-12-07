@@ -47,7 +47,7 @@ public class DoctorSchedule {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected DoctorSchedule() {
+    public DoctorSchedule() {
     }
 
     public Long getDoctorScheduleId() {

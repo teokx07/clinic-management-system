@@ -54,7 +54,7 @@ public class Prescription {
     @Column(name = "cancelled_at")
     private LocalDateTime cancelledAt;
 
-    protected Prescription() {
+    public Prescription() {
     }
 
     public Prescription(

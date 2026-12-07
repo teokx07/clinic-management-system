@@ -92,16 +92,16 @@ public class SecurityConfig {
                                 "/error"
                         ).permitAll()
 
-                        // Patient pages
-                        .requestMatchers("/patient/**")
+                        // Patient pages and APIs
+                        .requestMatchers("/patient/**", "/api/patient/**")
                         .hasRole("PATIENT")
 
-                        // Doctor pages
-                        .requestMatchers("/doctor/**")
+                        // Doctor pages and APIs
+                        .requestMatchers("/doctor/**", "/api/doctor/**")
                         .hasRole("DOCTOR")
 
-                        // Receptionist pages
-                        .requestMatchers("/receptionist/**")
+                        // Receptionist pages and APIs
+                        .requestMatchers("/receptionist/**", "/api/receptionist/**")
                         .hasRole("RECEPTIONIST")
 
                         // Other pages require authentication

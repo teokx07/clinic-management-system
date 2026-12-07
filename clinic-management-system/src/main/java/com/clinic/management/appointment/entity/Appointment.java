@@ -70,7 +70,7 @@ public class Appointment {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected Appointment() {
+    public Appointment() {
     }
 
     public Long getAppointmentId() {

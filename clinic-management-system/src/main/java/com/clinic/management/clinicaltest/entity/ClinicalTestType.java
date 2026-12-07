@@ -39,7 +39,7 @@ public class ClinicalTestType {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected ClinicalTestType() {
+    public ClinicalTestType() {
     }
 
     public Long getClinicalTestTypeId() {

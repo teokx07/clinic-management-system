@@ -26,6 +26,9 @@ public class CreateMedicationInventoryRequest {
     @Min(value = 0, message = "Low stock threshold cannot be negative")
     private int lowStockThreshold;
 
+    @Size(max = 255, message = "Reason must not exceed 255 characters")
+    private String reason;
+
     public Long getMedicationId() {
         return medicationId;
     }
@@ -56,6 +59,14 @@ public class CreateMedicationInventoryRequest {
 
     public void setQuantityAvailable(int quantityAvailable) {
         this.quantityAvailable = quantityAvailable;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public void setReason(String reason) {
+        this.reason = reason;
     }
 
     public int getLowStockThreshold() {

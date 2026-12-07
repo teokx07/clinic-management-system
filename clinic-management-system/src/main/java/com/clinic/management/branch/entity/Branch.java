@@ -83,7 +83,7 @@ public class Branch {
     )
     private LocalDateTime updatedAt;
 
-    protected Branch() {
+    public Branch() {
     }
 
     @PrePersist

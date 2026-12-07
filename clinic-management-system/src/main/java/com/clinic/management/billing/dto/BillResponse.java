@@ -19,6 +19,8 @@ public class BillResponse {
     private String branchName;
     private String billNumber;
     private BigDecimal totalAmount;
+    private BigDecimal paidAmount;
+    private BigDecimal outstandingBalance;
     private BillStatus paymentStatus;
     private String createdByReceptionistName;
     private LocalDateTime createdAt;
@@ -103,6 +105,22 @@ public class BillResponse {
 
     public void setTotalAmount(BigDecimal totalAmount) {
         this.totalAmount = totalAmount;
+    }
+
+    public BigDecimal getPaidAmount() {
+        return paidAmount;
+    }
+
+    public void setPaidAmount(BigDecimal paidAmount) {
+        this.paidAmount = paidAmount;
+    }
+
+    public BigDecimal getOutstandingBalance() {
+        return outstandingBalance;
+    }
+
+    public void setOutstandingBalance(BigDecimal outstandingBalance) {
+        this.outstandingBalance = outstandingBalance;
     }
 
     public BillStatus getPaymentStatus() {

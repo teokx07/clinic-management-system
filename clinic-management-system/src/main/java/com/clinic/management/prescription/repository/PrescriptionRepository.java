@@ -25,6 +25,10 @@ public interface PrescriptionRepository
     );
 
 
+    List<Prescription> findAllByAppointmentPatientPatientIdAndIsCurrentTrueOrderByCreatedAtDesc(
+            Long patientId
+    );
+
     List<Prescription> findAllByAppointmentAppointmentIdOrderByVersionNumberDesc(
             Long appointmentId
     );

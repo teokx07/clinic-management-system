@@ -4,6 +4,7 @@ package com.clinic.management.medicalrecord.service;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.appointment.service.AppointmentService;
 import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.ClinicalTestStatus;
@@ -34,6 +35,7 @@ public class MedicalRecordService {
 
     private final MedicalRecordRepository medicalRecordRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final PrescriptionRepository prescriptionRepository;
@@ -42,6 +44,7 @@ public class MedicalRecordService {
     public MedicalRecordService(
             MedicalRecordRepository medicalRecordRepository,
             AppointmentRepository appointmentRepository,
+            AppointmentService appointmentService,
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
             PrescriptionRepository prescriptionRepository,
@@ -49,6 +52,7 @@ public class MedicalRecordService {
     ) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.appointmentRepository = appointmentRepository;
+        this.appointmentService = appointmentService;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.prescriptionRepository = prescriptionRepository;
@@ -171,15 +175,15 @@ public class MedicalRecordService {
             );
         }
 
-        boolean hasPendingTests = orderedTestRepository
-                .existsByMedicalRecordMedicalRecordIdAndTestStatus(
+        boolean hasUnreviewedTests = orderedTestRepository
+                .existsByMedicalRecordMedicalRecordIdAndTestStatusNot(
                         medicalRecordId,
-                        ClinicalTestStatus.PENDING
+                        ClinicalTestStatus.REVIEWED
                 );
 
-        if (hasPendingTests) {
+        if (hasUnreviewedTests) {
             throw new IllegalStateException(
-                    "All requested clinical tests must be recorded before finalizing this medical record."
+                    "All requested clinical test results must be reviewed before finalizing this medical record."
             );
         }
 
@@ -191,8 +195,15 @@ public class MedicalRecordService {
 
         medicalRecord.setRecordStatus(MedicalRecordStatus.FINALIZED);
         medicalRecord.setFinalizedAt(LocalDateTime.now());
+        medicalRecordRepository.save(medicalRecord);
+        appointmentService.updateAppointmentStatus(
+                medicalRecord.getAppointment().getAppointmentId(),
+                AppointmentStatus.COMPLETED,
+                "Medical record finalized by the Doctor.",
+                actor
+        );
 
-        return toResponse(medicalRecordRepository.save(medicalRecord));
+        return toResponse(medicalRecord);
     }
 
     @Transactional

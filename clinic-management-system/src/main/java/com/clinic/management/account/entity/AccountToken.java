@@ -54,7 +54,7 @@ public class AccountToken {
     )
     private LocalDateTime createdAt;
 
-    protected AccountToken() {
+    public AccountToken() {
     }
 
     public Long getAccountTokenId() {

@@ -37,7 +37,7 @@ public class Medication {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected Medication() {
+    public Medication() {
     }
 
     public Long getMedicationId() {

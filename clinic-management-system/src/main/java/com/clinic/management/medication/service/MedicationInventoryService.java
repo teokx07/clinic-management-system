@@ -4,11 +4,15 @@ package com.clinic.management.medication.service;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.branch.entity.Branch;
 import com.clinic.management.common.enums.UserRole;
+import com.clinic.management.common.enums.StockMovementType;
 import com.clinic.management.medication.dto.CreateMedicationInventoryRequest;
 import com.clinic.management.medication.dto.MedicationInventoryResponse;
 import com.clinic.management.medication.dto.UpdateMedicationInventoryRequest;
 import com.clinic.management.medication.entity.Medication;
 import com.clinic.management.medication.entity.MedicationInventory;
+import com.clinic.management.medication.entity.StockMovement;
+import com.clinic.management.medication.repository.StockMovementRepository;
+import com.clinic.management.medication.dto.StockMovementResponse;
 import com.clinic.management.medication.repository.MedicationInventoryRepository;
 import com.clinic.management.medication.repository.MedicationRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
@@ -26,15 +30,18 @@ public class MedicationInventoryService {
     private final MedicationInventoryRepository medicationInventoryRepository;
     private final MedicationRepository medicationRepository;
     private final ReceptionistRepository receptionistRepository;
+    private final StockMovementRepository stockMovementRepository;
 
     public MedicationInventoryService(
             MedicationInventoryRepository medicationInventoryRepository,
             MedicationRepository medicationRepository,
-            ReceptionistRepository receptionistRepository
+            ReceptionistRepository receptionistRepository,
+            StockMovementRepository stockMovementRepository
     ) {
         this.medicationInventoryRepository = medicationInventoryRepository;
         this.medicationRepository = medicationRepository;
         this.receptionistRepository = receptionistRepository;
+        this.stockMovementRepository = stockMovementRepository;
     }
 
     public MedicationInventoryResponse createInventory(
@@ -82,7 +89,20 @@ public class MedicationInventoryService {
         );
 
         MedicationInventory savedInventory =
-                medicationInventoryRepository.save(inventory);
+                medicationInventoryRepository.saveAndFlush(inventory);
+
+        if (savedInventory.getQuantityAvailable() > 0) {
+            stockMovementRepository.save(new StockMovement(
+                    savedInventory,
+                    branch,
+                    receptionist,
+                    StockMovementType.STOCK_ADDED,
+                    0,
+                    savedInventory.getQuantityAvailable(),
+                    savedInventory.getQuantityAvailable(),
+                    normalizeReason(request.getReason(), "Initial stock received")
+            ));
+        }
 
         return toResponse(savedInventory);
     }
@@ -121,12 +141,36 @@ public class MedicationInventoryService {
                         "Inventory batch not found in your branch"
                 ));
 
-        inventory.setQuantityAvailable(request.getQuantityAvailable());
+        int oldQuantity = inventory.getQuantityAvailable();
+        int newQuantity = request.getQuantityAvailable();
+        if (inventory.getExpiryDate().isBefore(LocalDate.now())
+                && newQuantity != oldQuantity) {
+            throw new IllegalArgumentException(
+                    "Expired stock must be written off instead of adjusted."
+            );
+        }
+        int quantityChange = newQuantity - oldQuantity;
+        inventory.setQuantityAvailable(newQuantity);
         inventory.setLowStockThreshold(request.getLowStockThreshold());
 
-        return toResponse(
-                medicationInventoryRepository.save(inventory)
-        );
+        MedicationInventory savedInventory =
+                medicationInventoryRepository.saveAndFlush(inventory);
+
+        if (quantityChange != 0) {
+            StockMovementType movementType = StockMovementType.STOCK_ADJUSTED;
+            stockMovementRepository.save(new StockMovement(
+                    savedInventory,
+                    branch,
+                    receptionist,
+                    movementType,
+                    oldQuantity,
+                    quantityChange,
+                    newQuantity,
+                    normalizeReason(request.getReason(), "Inventory quantity adjusted")
+            ));
+        }
+
+        return toResponse(savedInventory);
     }
 
     @Transactional(readOnly = true)
@@ -185,6 +229,109 @@ public class MedicationInventoryService {
                 .toList();
     }
 
+    public MedicationInventoryResponse writeOffExpiredInventory(
+            Long inventoryId,
+            String reason,
+            UserAccount actor
+    ) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+        Branch branch = receptionist.getBranch();
+        if (reason == null || reason.isBlank() || reason.trim().length() > 255) {
+            throw new IllegalArgumentException(
+                    "A write-off reason of up to 255 characters is required."
+            );
+        }
+        MedicationInventory inventory = medicationInventoryRepository
+                .findByIdAndBranchForUpdate(inventoryId, branch.getBranchId())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Inventory batch not found in your branch."
+                ));
+        if (!inventory.getExpiryDate().isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException(
+                    "Only expired inventory can be written off."
+            );
+        }
+        int oldQuantity = inventory.getQuantityAvailable();
+        if (oldQuantity <= 0) {
+            throw new IllegalArgumentException(
+                    "This expired batch has no remaining stock."
+            );
+        }
+        inventory.setQuantityAvailable(0);
+        MedicationInventory saved = medicationInventoryRepository.saveAndFlush(inventory);
+        stockMovementRepository.save(new StockMovement(
+                saved, branch, receptionist,
+                StockMovementType.EXPIRED_WRITTEN_OFF,
+                oldQuantity, -oldQuantity, 0, reason.trim()
+        ));
+        return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StockMovementResponse> getBranchStockMovementHistory(UserAccount actor) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+        return stockMovementRepository
+                .findAllByBranchBranchIdOrderByCreatedAtDesc(
+                        receptionist.getBranch().getBranchId()
+                )
+                .stream().map(this::toStockMovementResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<StockMovementResponse> getInventoryStockMovementHistory(
+            Long inventoryId,
+            UserAccount actor
+    ) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+        medicationInventoryRepository.findByInventoryIdAndBranchBranchId(
+                inventoryId, receptionist.getBranch().getBranchId()
+        ).orElseThrow(() -> new IllegalArgumentException(
+                "Inventory batch not found in your branch."
+        ));
+        return stockMovementRepository
+                .findAllByInventoryInventoryIdOrderByCreatedAtDesc(inventoryId)
+                .stream().map(this::toStockMovementResponse).toList();
+    }
+
+    private StockMovementResponse toStockMovementResponse(StockMovement movement) {
+        return new StockMovementResponse(
+                movement.getStockMovementId(),
+                movement.getInventory().getInventoryId(),
+                movement.getInventory().getMedication().getMedicationName(),
+                movement.getInventory().getBatchNumber(),
+                movement.getMovementType(),
+                movement.getQuantityBefore(),
+                movement.getQuantityChange(),
+                movement.getQuantityAfter(),
+                movement.getReason(),
+                movement.getReceptionist().getFullName(),
+                movement.getCreatedAt()
+        );
+    }
+
+    private String normalizeReason(String reason, String fallback) {
+        return reason == null || reason.isBlank() ? fallback : reason.trim();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MedicationInventoryResponse> getExpiredInventory(UserAccount actor) {
+        return getBranchInventory(actor).stream()
+                .filter(item -> item.getExpiryDate().isBefore(LocalDate.now()))
+                .filter(item -> item.getQuantityAvailable() > 0)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MedicationInventoryResponse> getExpiringInventory(UserAccount actor) {
+        LocalDate today = LocalDate.now();
+        LocalDate cutoff = today.plusDays(30);
+        return getBranchInventory(actor).stream()
+                .filter(item -> !item.getExpiryDate().isBefore(today)
+                        && !item.getExpiryDate().isAfter(cutoff))
+                .filter(item -> item.getQuantityAvailable() > 0)
+                .toList();
+    }
+
     private Receptionist getActiveReceptionist(UserAccount actor) {
         if (actor == null || !actor.isActive()
                 || actor.getRole() != UserRole.RECEPTIONIST) {
@@ -202,6 +349,11 @@ public class MedicationInventoryService {
         if (!receptionist.isActive()) {
             throw new IllegalStateException(
                     "Receptionist account is inactive"
+            );
+        }
+        if (receptionist.getBranch() == null || !receptionist.getBranch().isActive()) {
+            throw new IllegalStateException(
+                    "Receptionist branch is unavailable."
             );
         }
 

@@ -191,7 +191,7 @@ public class DoctorScheduleService {
         for (DoctorSchedule existing : existingSchedules) {
 
             if (excludedScheduleId != null
-                    && existing.getScheduleId().equals(excludedScheduleId)) {
+                    && existing.getDoctorScheduleId().equals(excludedScheduleId)) {
                 continue;
             }
 
@@ -259,7 +259,7 @@ public class DoctorScheduleService {
 
     private DoctorScheduleResponse toResponse(DoctorSchedule schedule) {
         return new DoctorScheduleResponse(
-                schedule.getScheduleId(),
+                schedule.getDoctorScheduleId(),
                 schedule.getDoctor().getDoctorId(),
                 schedule.getDoctor().getFullName(),
                 schedule.getDayOfWeek(),

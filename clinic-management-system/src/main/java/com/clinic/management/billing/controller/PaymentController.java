@@ -1,9 +1,8 @@
-
 package com.clinic.management.billing.controller;
 
+import com.clinic.management.common.enums.PaymentStatus;
 import com.clinic.management.payment.dto.CreatePaymentRequest;
-import com.clinic.management.billing.entity.Bill;
-import com.clinic.management.payment.entity.Payment;
+import com.clinic.management.payment.dto.PaymentResponse;
 import com.clinic.management.payment.service.PaymentService;
 import com.clinic.management.security.CustomUserDetails;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -13,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -29,20 +29,18 @@ public class PaymentController {
             @PathVariable Long billId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model,
-            RedirectAttributes redirectAttributes) {
-
+            RedirectAttributes redirectAttributes
+    ) {
         try {
-            Bill bill = paymentService.getBillForPayment(
-                    userDetails.getId(),
-                    billId
-            );
+            model.addAttribute("bill", paymentService.getBillForPatient(
+                    billId,
+                    userDetails.getUserAccount()
+            ));
 
-            model.addAttribute("bill", bill);
             model.addAttribute("paymentRequest", new CreatePaymentRequest());
 
             return "patient/payment";
-
-        } catch (IllegalArgumentException exception) {
+        } catch (RuntimeException exception) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
                     exception.getMessage()
@@ -56,34 +54,45 @@ public class PaymentController {
     public String submitPayment(
             @PathVariable Long billId,
             @ModelAttribute CreatePaymentRequest request,
+            @RequestParam PaymentStatus simulatedResult,
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            RedirectAttributes redirectAttributes) {
-
+            RedirectAttributes redirectAttributes
+    ) {
         try {
-            Payment payment = paymentService.submitPayment(
-                    userDetails.getId(),
+            PaymentResponse payment = paymentService.submitPatientPayment(
                     billId,
-                    request
+                    request,
+                    simulatedResult,
+                    userDetails.getUserAccount()
             );
 
-            if (payment.getStatus() == PaymentStatus.SUCCESS) {
+            if (payment.getPaymentStatus() == PaymentStatus.SUCCESS) {
                 redirectAttributes.addFlashAttribute(
                         "successMessage",
-                        "Payment successful! Your bill has been paid."
+                        "Simulated payment successful. Your bill has been updated."
                 );
-            } else if (payment.getStatus() == PaymentStatus.FAILED) {
+
+                redirectAttributes.addAttribute(
+                        "paymentId",
+                        payment.getPaymentId()
+                );
+
+                return "redirect:/patient/payments/{paymentId}/receipt";
+            }
+
+            if (payment.getPaymentStatus() == PaymentStatus.FAILED) {
                 redirectAttributes.addFlashAttribute(
                         "errorMessage",
-                        "Payment failed: " + payment.getNotes()
+                        "Simulated payment failed. Your bill balance has not changed."
                 );
             } else {
                 redirectAttributes.addFlashAttribute(
-                        "errorMessage",
-                        "Your payment is still being processed. Please check again later."
+                        "infoMessage",
+                        "Payment is pending."
                 );
             }
 
-        } catch (IllegalArgumentException exception) {
+        } catch (RuntimeException exception) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
                     exception.getMessage()
@@ -98,19 +107,19 @@ public class PaymentController {
             @PathVariable Long paymentId,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             Model model,
-            RedirectAttributes redirectAttributes) {
-
+            RedirectAttributes redirectAttributes
+    ) {
         try {
-            Payment payment = paymentService.getSuccessfulPayment(
-                    userDetails.getId(),
-                    paymentId
+            model.addAttribute(
+                    "payment",
+                    paymentService.getSuccessfulPaymentForPatient(
+                            paymentId,
+                            userDetails.getUserAccount()
+                    )
             );
 
-            model.addAttribute("payment", payment);
-
             return "patient/receipt";
-
-        } catch (IllegalArgumentException exception) {
+        } catch (RuntimeException exception) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
                     exception.getMessage()

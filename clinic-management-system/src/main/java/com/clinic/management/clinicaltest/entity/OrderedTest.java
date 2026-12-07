@@ -72,7 +72,7 @@ public class OrderedTest {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected OrderedTest() {
+    public OrderedTest() {
     }
 
     public Long getOrderedTestId() {

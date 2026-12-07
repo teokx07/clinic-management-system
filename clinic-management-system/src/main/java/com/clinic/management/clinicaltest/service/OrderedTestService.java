@@ -4,6 +4,7 @@ package com.clinic.management.clinicaltest.service;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.appointment.service.AppointmentService;
 import com.clinic.management.branch.entity.Branch;
 import com.clinic.management.clinicaltest.dto.CorrectClinicalTestResultRequest;
 import com.clinic.management.clinicaltest.dto.OrderClinicalTestsRequest;
@@ -44,6 +45,7 @@ public class OrderedTestService {
     private final TestResultHistoryRepository testResultHistoryRepository;
     private final ClinicalTestTypeRepository clinicalTestTypeRepository;
     private final AppointmentRepository appointmentRepository;
+    private final AppointmentService appointmentService;
     private final MedicalRecordRepository medicalRecordRepository;
     private final DoctorRepository doctorRepository;
     private final ReceptionistRepository receptionistRepository;
@@ -54,6 +56,7 @@ public class OrderedTestService {
             TestResultHistoryRepository testResultHistoryRepository,
             ClinicalTestTypeRepository clinicalTestTypeRepository,
             AppointmentRepository appointmentRepository,
+            AppointmentService appointmentService,
             MedicalRecordRepository medicalRecordRepository,
             DoctorRepository doctorRepository,
             ReceptionistRepository receptionistRepository,
@@ -63,6 +66,7 @@ public class OrderedTestService {
         this.testResultHistoryRepository = testResultHistoryRepository;
         this.clinicalTestTypeRepository = clinicalTestTypeRepository;
         this.appointmentRepository = appointmentRepository;
+        this.appointmentService = appointmentService;
         this.medicalRecordRepository = medicalRecordRepository;
         this.doctorRepository = doctorRepository;
         this.receptionistRepository = receptionistRepository;
@@ -197,13 +201,32 @@ public class OrderedTestService {
         );
 
         medicalRecordRepository.save(medicalRecord);
+        if (appointment.getStatus() == AppointmentStatus.CONFIRMED) {
+            appointmentService.updateAppointmentStatus(
+                    appointment.getAppointmentId(),
+                    AppointmentStatus.AWAITING_TEST_RESULTS,
+                    "Clinical tests requested by the Doctor.",
+                    actor
+            );
+        }
 
         return savedTests.stream()
                 .map(this::toOrderedTestResponse)
                 .toList();
     }
-
+    
     @Transactional(readOnly = true)
+    public List<OrderedClinicalTestResponse> getBranchTests(UserAccount actor) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+        return orderedTestRepository
+                .findAllByBranchBranchIdOrderByCreatedAtAsc(
+                        receptionist.getBranch().getBranchId()
+                )
+                .stream()
+                .map(this::toOrderedTestResponse)
+                .toList();
+    }
+
     public List<OrderedClinicalTestResponse> getAppointmentTests(
             Long appointmentId,
             UserAccount actor

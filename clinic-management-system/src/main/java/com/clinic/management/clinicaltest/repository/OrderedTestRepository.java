@@ -45,6 +45,8 @@ public interface OrderedTestRepository
             Long branchId
     );
 
+    List<OrderedTest> findAllByBranchBranchIdOrderByCreatedAtAsc(Long branchId);
+
     List<OrderedTest> findAllByTestStatusOrderByCreatedAtAsc(
             ClinicalTestStatus testStatus
     );

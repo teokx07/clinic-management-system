@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Resend Verification</title></head>
+<body>
+<main><h1>Resend verification email</h1>
+    <form th:action="@{/resend-verification}" method="post"><label>Email <input type="email" name="email"
+                                                                                required></label>
+        <button type="submit">Resend email</button>
+    </form>
+    <a th:href="@{/login/patient}">Back to login</a></main>
+</body>
+</html>

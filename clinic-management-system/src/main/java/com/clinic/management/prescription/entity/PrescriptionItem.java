@@ -47,7 +47,7 @@ public class PrescriptionItem {
             insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected PrescriptionItem() {
+    public PrescriptionItem() {
     }
 
     public PrescriptionItem(

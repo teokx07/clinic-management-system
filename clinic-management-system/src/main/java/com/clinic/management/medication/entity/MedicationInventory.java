@@ -59,7 +59,7 @@ public class MedicationInventory {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected MedicationInventory() {
+    public MedicationInventory() {
     }
 
     public Long getInventoryId() {

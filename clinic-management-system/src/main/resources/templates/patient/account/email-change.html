@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Change Email</title></head>
+<body>
+<main><h1>Change email address</h1>
+    <p th:if="${successMessage}" th:text="${successMessage}"></p>
+    <p th:if="${message}" th:text="${message}"></p>
+    <form th:action="@{/patient/account/email-change}" th:object="${emailChangeRequest}" method="post"><label>New email
+        <input type="email" th:field="*{newEmail}" required></label>
+        <button type="submit">Send verification link</button>
+    </form>
+    <a th:href="@{/patient/profile}">Back to profile</a></main>
+</body>
+</html>

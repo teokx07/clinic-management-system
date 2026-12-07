@@ -19,6 +19,7 @@ import com.clinic.management.common.enums.BillItemType;
 import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.medication.entity.Medication;
 import com.clinic.management.patient.entity.Patient;
+import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.prescription.entity.DispensingRecord;
 import com.clinic.management.prescription.repository.DispensingRecordRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
@@ -42,6 +43,7 @@ public class BillService {
     private final ReceptionistRepository receptionistRepository;
     private final OrderedTestRepository orderedTestRepository;
     private final DispensingRecordRepository dispensingRecordRepository;
+    private final PatientRepository patientRepository;
 
     public BillService(
             BillRepository billRepository,
@@ -49,7 +51,8 @@ public class BillService {
             AppointmentRepository appointmentRepository,
             ReceptionistRepository receptionistRepository,
             OrderedTestRepository orderedTestRepository,
-            DispensingRecordRepository dispensingRecordRepository
+            DispensingRecordRepository dispensingRecordRepository,
+            PatientRepository patientRepository
     ) {
         this.billRepository = billRepository;
         this.billItemRepository = billItemRepository;
@@ -57,6 +60,36 @@ public class BillService {
         this.receptionistRepository = receptionistRepository;
         this.orderedTestRepository = orderedTestRepository;
         this.dispensingRecordRepository = dispensingRecordRepository;
+        this.patientRepository = patientRepository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<BillResponse> getMyBills(UserAccount actor) {
+        if (actor == null || !actor.isActive() || actor.getRole() != UserRole.PATIENT) {
+            throw new ResponseStatusException(
+                    HttpStatus.FORBIDDEN,
+                    "An active Patient account is required."
+            );
+        }
+
+        Patient patient = patientRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Patient::isActive)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.FORBIDDEN,
+                        "Active Patient profile not found."
+                ));
+
+        return billRepository
+                .findAllByPatientPatientIdOrderByCreatedAtDesc(patient.getPatientId())
+                .stream()
+                .map(bill -> toBillResponse(
+                        bill,
+                        billItemRepository.findAllByBillBillIdOrderByCreatedAtAsc(
+                                bill.getBillId()
+                        )
+                ))
+                .toList();
     }
 
     @Transactional
@@ -166,6 +199,23 @@ public class BillService {
                 );
 
         return toBillResponse(bill, savedItems);
+    }
+
+    @Transactional(readOnly = true)
+    public List<BillResponse> getBranchBills(UserAccount actor) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+        return billRepository
+                .findAllByBranchBranchIdOrderByCreatedAtDesc(
+                        receptionist.getBranch().getBranchId()
+                )
+                .stream()
+                .map(bill -> toBillResponse(
+                        bill,
+                        billItemRepository.findAllByBillBillIdOrderByCreatedAtAsc(
+                                bill.getBillId()
+                        )
+                ))
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -445,6 +495,8 @@ public class BillService {
 
         response.setBillNumber(bill.getBillNumber());
         response.setTotalAmount(bill.getTotalAmount());
+        response.setPaidAmount(bill.getPaidAmount());
+        response.setOutstandingBalance(bill.getOutstandingBalance());
         response.setPaymentStatus(bill.getPaymentStatus());
 
         response.setCreatedByReceptionistName(

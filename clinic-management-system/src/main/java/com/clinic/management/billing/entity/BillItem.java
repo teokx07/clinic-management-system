@@ -50,7 +50,7 @@ public class BillItem {
             insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected BillItem() {
+    public BillItem() {
     }
 
     public BillItem(

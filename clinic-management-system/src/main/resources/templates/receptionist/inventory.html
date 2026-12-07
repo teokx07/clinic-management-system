@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Medicine Inventory</title></head>
+<body>
+<main><h1>Medicine inventory</h1>
+    <p id="message"></p>
+    <h2>Add inventory batch</h2>
+    <form id="batchForm"><label>Medication <select name="medicationId" required>
+        <option th:each="m : ${medications}" th:value="${m.medicationId}"
+                th:text="${m.medicationName + ' (' + m.unit + ')'}"></option>
+    </select></label><label>Batch number <input name="batchNumber" required></label><label>Expiry date <input
+            name="expiryDate" type="date" required></label><label>Quantity <input name="quantityAvailable" type="number"
+                                                                                  min="0" required></label><label>Low
+        stock threshold <input name="lowStockThreshold" type="number" min="0" required></label><label>Reason <input
+            name="reason" maxlength="255"></label>
+        <button>Add batch</button>
+    </form>
+    <h2>Medication catalogue</h2>
+    <form id="medicationForm"><label>Name <input name="medicationName" required></label><label>Description <input
+            name="description"></label><label>Unit <input name="unit" required></label><label>Standard price <input
+            name="standardPrice" type="number" min="0" step="0.01" required></label>
+        <button>Add medication</button>
+    </form>
+    <table>
+        <thead>
+        <tr>
+            <th>Medication</th>
+            <th>Unit</th>
+            <th>Price</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${medications}">
+            <td th:text="${m.medicationName}"></td>
+            <td th:text="${m.unit}"></td>
+            <td th:text="${m.standardPrice}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <h2>Inventory</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Expiry</th>
+            <th>Quantity</th>
+            <th>Threshold</th>
+            <th>Low stock</th>
+            <th>Adjust stock</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="i : ${inventory}">
+            <td th:text="${i.medicationName}"></td>
+            <td th:text="${i.batchNumber}"></td>
+            <td th:text="${i.expiryDate}"></td>
+            <td th:text="${i.quantityAvailable}"></td>
+            <td th:text="${i.lowStockThreshold}"></td>
+            <td th:text="${i.lowStock}"></td>
+            <td>
+                <form class="adjustForm" th:attr="data-id=${i.inventoryId}"><input name="quantityAvailable"
+                                                                                   type="number" min="0"
+                                                                                   th:value="${i.quantityAvailable}"
+                                                                                   required><input
+                        name="lowStockThreshold" type="number" min="0" th:value="${i.lowStockThreshold}" required><input
+                        name="reason" placeholder="Adjustment reason">
+                    <button>Update</button>
+                </form>
+                <form th:if="${i.expiryDate.isBefore(T(java.time.LocalDate).now()) and i.quantityAvailable > 0}"
+                      class="writeOffForm" th:attr="data-id=${i.inventoryId}"><input name="reason"
+                                                                                     placeholder="Write-off reason"
+                                                                                     required>
+                    <button>Write off expired stock</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <h2>Low stock</h2>
+    <ul>
+        <li th:each="i : ${lowStock}" th:text="${i.medicationName + ' - ' + i.quantityAvailable}"></li>
+    </ul>
+    <h2>Expired stock</h2>
+    <ul>
+        <li th:each="i : ${expired}" th:text="${i.medicationName + ' - ' + i.batchNumber}"></li>
+    </ul>
+    <h2>Expiring within 30 days</h2>
+    <ul>
+        <li th:each="i : ${expiring}" th:text="${i.medicationName + ' - ' + i.expiryDate}"></li>
+    </ul>
+    <h2>Stock movement history</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Medicine</th>
+            <th>Batch</th>
+            <th>Type</th>
+            <th>Before</th>
+            <th>Change</th>
+            <th>After</th>
+            <th>Reason</th>
+            <th>Receptionist</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="m : ${stockMovements}">
+            <td th:text="${m.medicationName}"></td>
+            <td th:text="${m.batchNumber}"></td>
+            <td th:text="${m.movementType}"></td>
+            <td th:text="${m.quantityBefore}"></td>
+            <td th:text="${m.quantityChange}"></td>
+            <td th:text="${m.quantityAfter}"></td>
+            <td th:text="${m.reason}"></td>
+            <td th:text="${m.receptionistName}"></td>
+        </tr>
+        </tbody>
+    </table>
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+<script>
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        return token && header ? {[header]: token} : {};
+    }
+
+    document.getElementById('medicationForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(e.target).entries());
+        d.standardPrice = Number(d.standardPrice);
+        const r = await fetch('/api/receptionist/medications', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify(d)
+        });
+        document.getElementById('message').textContent = r.ok ? 'Medication added.' : 'Unable to add medication: ' + await r.text();
+        if (r.ok) location.reload();
+    });
+    document.querySelectorAll('.adjustForm').forEach(form => form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(form).entries());
+        d.quantityAvailable = Number(d.quantityAvailable);
+        d.lowStockThreshold = Number(d.lowStockThreshold);
+        const r = await fetch('/api/receptionist/inventory/' + form.dataset.id, {
+            method: 'PUT',
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify(d)
+        });
+        document.getElementById('message').textContent = r.ok ? 'Inventory updated.' : 'Unable to update inventory: ' + await r.text();
+        if (r.ok) location.reload();
+    }));
+    document.querySelectorAll('.writeOffForm').forEach(form => form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const reason = new FormData(form).get('reason');
+        const r = await fetch('/api/receptionist/inventory/' + form.dataset.id + '/write-off-expired?reason=' + encodeURIComponent(reason), {
+            method: 'POST',
+            headers: csrfHeaders()
+        });
+        document.getElementById('message').textContent = r.ok ? 'Expired stock written off.' : 'Unable to write off stock: ' + await r.text();
+        if (r.ok) location.reload();
+    }));
+    document.getElementById('batchForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const d = Object.fromEntries(new FormData(e.target).entries());
+        d.medicationId = Number(d.medicationId);
+        d.quantityAvailable = Number(d.quantityAvailable);
+        d.lowStockThreshold = Number(d.lowStockThreshold);
+        const r = await fetch('/api/receptionist/inventory', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify(d)
+        });
+        document.getElementById('message').textContent = r.ok ? 'Inventory batch added.' : 'Unable to add batch: ' + await r.text();
+        if (r.ok) location.reload();
+    });</script>
+</body>
+</html>

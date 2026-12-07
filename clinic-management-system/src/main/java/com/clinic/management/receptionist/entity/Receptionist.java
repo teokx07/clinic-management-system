@@ -40,7 +40,7 @@ public class Receptionist {
             insertable = false, updatable = false)
     private LocalDateTime updatedAt;
 
-    protected Receptionist() {
+    public Receptionist() {
     }
 
     public Long getReceptionistId() {

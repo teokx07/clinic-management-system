@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Book Appointment</title></head>
+<body>
+<main>
+    <h1>Book an appointment</h1>
+    <p th:if="${#fields.hasGlobalErrors()}" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+    <form th:action="@{/patient/appointments/book}" th:object="${appointmentRequest}" method="post">
+        <label>Branch <select id="branchId" required>
+            <option value="">Select branch</option>
+            <option th:each="branch : ${branches}" th:value="${branch.branchId}"
+                    th:text="${branch.branchName}"></option>
+        </select></label>
+        <label>Doctor <select th:field="*{doctorId}" id="doctorId" required>
+            <option value="">Select doctor</option>
+        </select></label>
+        <label>Date <input th:field="*{appointmentDate}" id="appointmentDate" type="date" required></label>
+        <label>Visit type <select th:field="*{visitType}" id="visitType" required>
+            <option th:each="type : ${visitTypes}" th:value="${type}"
+                    th:text="${type == T(com.clinic.management.common.enums.AppointmentVisitType).STANDARD ? 'Standard (15 minutes)' : 'Long (30 minutes)'}"></option>
+        </select></label>
+        <label>Available start time <select th:field="*{startTime}" id="startTime" required>
+            <option value="">Select date, doctor and visit type first</option>
+        </select></label>
+        <input type="hidden" th:field="*{appointmentType}" value="SCHEDULED">
+        <label>Reason <textarea th:field="*{reason}" maxlength="500"></textarea></label>
+        <button type="submit">Confirm booking</button>
+    </form>
+    <p><a th:href="@{/patient/appointments}">Back</a></p>
+</main>
+<script>
+    const branch = document.getElementById('branchId'), doctor = document.getElementById('doctorId'),
+        date = document.getElementById('appointmentDate'), visit = document.getElementById('visitType'),
+        time = document.getElementById('startTime');
+
+    async function loadDoctors() {
+        doctor.innerHTML = '<option value="">Select doctor</option>';
+        time.innerHTML = '<option value="">Select doctor and date</option>';
+        if (!branch.value) return;
+        const r = await fetch('/patient/appointments/doctors?branchId=' + encodeURIComponent(branch.value));
+        if (!r.ok) return;
+        for (const d of await r.json()) {
+            const o = document.createElement('option');
+            o.value = d.doctorId;
+            o.textContent = d.fullName;
+            doctor.appendChild(o);
+        }
+    }
+
+    async function loadTimes() {
+        time.innerHTML = '<option value="">Select available time</option>';
+        if (!branch.value || !doctor.value || !date.value || !visit.value) return;
+        const q = new URLSearchParams({
+            branchId: branch.value,
+            doctorId: doctor.value,
+            appointmentDate: date.value,
+            visitType: visit.value
+        });
+        const r = await fetch('/patient/appointments/available-times?' + q);
+        if (!r.ok) return;
+        const values = await r.json();
+        for (const v of values) {
+            const o = document.createElement('option');
+            o.value = v;
+            o.textContent = v;
+            time.appendChild(o);
+        }
+        if (values.length === 0) time.innerHTML = '<option value="">No available times</option>';
+    }
+
+    branch.addEventListener('change', loadDoctors);
+    [doctor, date, visit].forEach(e => e.addEventListener('change', loadTimes));
+</script>
+</body>
+</html>

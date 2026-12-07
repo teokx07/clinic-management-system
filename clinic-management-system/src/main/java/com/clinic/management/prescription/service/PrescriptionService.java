@@ -10,12 +10,16 @@ import com.clinic.management.doctor.entity.Doctor;
 import com.clinic.management.doctor.repository.DoctorRepository;
 import com.clinic.management.medicalrecord.entity.MedicalRecord;
 import com.clinic.management.medicalrecord.repository.MedicalRecordRepository;
+import com.clinic.management.patient.entity.Patient;
+import com.clinic.management.patient.repository.PatientRepository;
+import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.medication.entity.Medication;
 import com.clinic.management.medication.repository.MedicationRepository;
 import com.clinic.management.prescription.dto.*;
 import com.clinic.management.prescription.entity.Prescription;
 import com.clinic.management.prescription.entity.PrescriptionItem;
 import com.clinic.management.prescription.repository.PrescriptionItemRepository;
+import com.clinic.management.prescription.repository.DispensingRecordRepository;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
@@ -36,6 +40,9 @@ public class PrescriptionService {
     private final AppointmentRepository appointmentRepository;
     private final MedicalRecordRepository medicalRecordRepository;
     private final DoctorRepository doctorRepository;
+    private final PatientRepository patientRepository;
+    private final DispensingService dispensingService;
+    private final DispensingRecordRepository dispensingRecordRepository;
 
     public PrescriptionService(
             PrescriptionRepository prescriptionRepository,
@@ -43,7 +50,10 @@ public class PrescriptionService {
             MedicationRepository medicationRepository,
             AppointmentRepository appointmentRepository,
             MedicalRecordRepository medicalRecordRepository,
-            DoctorRepository doctorRepository
+            DoctorRepository doctorRepository,
+            PatientRepository patientRepository,
+            DispensingService dispensingService,
+            DispensingRecordRepository dispensingRecordRepository
     ) {
         this.prescriptionRepository = prescriptionRepository;
         this.prescriptionItemRepository = prescriptionItemRepository;
@@ -51,6 +61,30 @@ public class PrescriptionService {
         this.appointmentRepository = appointmentRepository;
         this.medicalRecordRepository = medicalRecordRepository;
         this.doctorRepository = doctorRepository;
+        this.patientRepository = patientRepository;
+        this.dispensingService = dispensingService;
+        this.dispensingRecordRepository = dispensingRecordRepository;
+    }
+
+    public List<PrescriptionResponse> getMyPrescriptions(UserAccount actor) {
+        if (actor == null || !actor.isActive() || actor.getRole() != UserRole.PATIENT) {
+            throw new IllegalArgumentException("An active Patient account is required.");
+        }
+
+        Patient patient = patientRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Patient::isActive)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No active Patient profile is linked to this account."
+                ));
+
+        return prescriptionRepository
+                .findAllByAppointmentPatientPatientIdAndIsCurrentTrueOrderByCreatedAtDesc(
+                        patient.getPatientId()
+                )
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
     public PrescriptionResponse createPrescription(
@@ -114,6 +148,7 @@ public class PrescriptionService {
         prescription = prescriptionRepository.saveAndFlush(prescription);
 
         savePrescriptionItems(prescription, request.getItems());
+        dispensingService.dispensePrescription(prescription);
 
         return toResponse(prescription);
     }
@@ -144,6 +179,17 @@ public class PrescriptionService {
                 doctor
         );
 
+        boolean hasDispensedItems = prescriptionItemRepository
+                .findAllByPrescriptionPrescriptionId(previousPrescription.getPrescriptionId())
+                .stream()
+                .anyMatch(item -> dispensingRecordRepository
+                        .getTotalQuantityDispensed(item.getPrescriptionItemId()) > 0);
+        if (hasDispensedItems) {
+            throw new IllegalStateException(
+                    "A prescription cannot be amended after medicine has been dispensed."
+            );
+        }
+
         validateItems(request.getItems());
 
         int nextVersion = previousPrescription.getVersionNumber() + 1;
@@ -164,6 +210,7 @@ public class PrescriptionService {
         );
 
         savePrescriptionItems(newPrescription, request.getItems());
+        dispensingService.dispensePrescription(newPrescription);
 
         return toResponse(newPrescription);
     }
@@ -321,10 +368,9 @@ public class PrescriptionService {
             );
         }
 
-        if (medicalRecord.getRecordStatus()
-                == MedicalRecordStatus.VOIDED) {
+        if (medicalRecord.getRecordStatus() != MedicalRecordStatus.FINALIZED) {
             throw new IllegalStateException(
-                    "Cannot prescribe using a voided medical record"
+                    "A prescription can only be created for a finalized medical record."
             );
         }
 

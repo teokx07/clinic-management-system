@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <title>Clinical Tests</title></head>
+<body>
+<main><h1>Clinical test requests</h1>
+    <p id="message"></p>
+    <table>
+        <thead>
+        <tr>
+            <th>Test ID</th>
+            <th>Test</th>
+            <th>Appointment</th>
+            <th>Status</th>
+            <th>Result</th>
+            <th>Update result</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="test : ${clinicalTests}">
+            <td th:text="${test.orderedTestId}"></td>
+            <td th:text="${test.testName}"></td>
+            <td th:text="${test.appointmentId}"></td>
+            <td th:text="${test.testStatus}"></td>
+            <td th:text="${test.resultValue}"></td>
+            <td>
+                <form class="resultForm" th:attr="data-id=${test.orderedTestId},data-status=${test.testStatus}"><input
+                        name="resultValue" required placeholder="Result"><input name="resultNotes" placeholder="Notes">
+                    <button>Save result</button>
+                </form>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+    <a th:href="@{/receptionist/dashboard}">Dashboard</a></main>
+<script>
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+        return token && header ? {[header]: token} : {};
+    }
+
+    document.querySelectorAll('.resultForm').forEach(form => form.addEventListener('submit', async e => {
+        e.preventDefault();
+        const id = form.dataset.id;
+        const data = Object.fromEntries(new FormData(form).entries());
+        const method = form.dataset.status === 'PENDING' ? 'POST' : 'PUT';
+        const r = await fetch('/api/clinical-tests/' + id + '/result', {
+            method,
+            headers: {'Content-Type': 'application/json', ...csrfHeaders()},
+            body: JSON.stringify(data)
+        });
+        document.getElementById('message').textContent = r.ok ? 'Clinical test result saved.' : 'Unable to save result: ' + await r.text();
+        if (r.ok) location.reload();
+    }));</script>
+</body>
+</html>

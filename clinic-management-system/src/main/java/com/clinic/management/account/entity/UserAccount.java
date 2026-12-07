@@ -57,7 +57,7 @@ public class UserAccount {
     )
     private LocalDateTime updatedAt;
 
-    protected UserAccount() {
+    public UserAccount() {
     }
 
     public UserAccount(

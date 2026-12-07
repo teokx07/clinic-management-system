@@ -211,6 +211,45 @@ public class ReceptionistService {
         return toResponse(savedReceptionist);
     }
 
+    public ReceptionistResponse updateOwnProfile(
+            Long userAccountId,
+            String fullName,
+            String phone
+    ) {
+        if (userAccountId == null || fullName == null || fullName.isBlank()
+                || phone == null || phone.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Full name and phone number are required."
+            );
+        }
+
+        Receptionist receptionist = receptionistRepository
+                .findByUserAccountUserAccountId(userAccountId)
+                .filter(Receptionist::isActive)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Active Receptionist profile not found."
+                ));
+
+        String oldName = receptionist.getFullName();
+        String oldPhone = receptionist.getPhone();
+        receptionist.setFullName(fullName.trim());
+        receptionist.setPhone(phone.trim());
+        Receptionist saved = receptionistRepository.save(receptionist);
+
+        if (receptionist.getUserAccount().isActive()
+                && (!Objects.equals(oldName, saved.getFullName())
+                || !Objects.equals(oldPhone, saved.getPhone()))) {
+            notificationService.createNotification(
+                    receptionist.getUserAccount(), null, "RECEPTIONIST",
+                    receptionist.getReceptionistId(), "Receptionist profile updated",
+                    "Your profile information has been updated.",
+                    "PROFILE_UPDATED", null, null
+            );
+        }
+
+        return toResponse(saved);
+    }
+
     public ReceptionistResponse deactivateReceptionist(
             Long receptionistId
     ) {

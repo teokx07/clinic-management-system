@@ -33,9 +33,15 @@
 
 <h2>Account</h2>
 
-<p>
-    <a th:href="@{/receptionist/profile}">View My Profile</a>
-</p>
+<nav>
+    <a th:href="@{/receptionist/profile}">My Profile</a> |
+    <a th:href="@{/receptionist/appointments}">Appointments</a> |
+    <a th:href="@{/receptionist/patients}">Patients and walk-ins</a> |
+    <a th:href="@{/receptionist/clinical-tests}">Clinical tests</a> |
+    <a th:href="@{/receptionist/inventory}">Medicine inventory</a> |
+    <a th:href="@{/receptionist/dispensing-history}">Dispensing history</a> |
+    <a th:href="@{/receptionist/billing}">Billing</a>
+</nav>
 
 <form th:action="@{/logout}" method="post">
     <button type="submit">Logout</button>

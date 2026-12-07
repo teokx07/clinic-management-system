@@ -77,7 +77,7 @@ public class Notification {
             insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    protected Notification() {
+    public Notification() {
     }
 
     public Long getNotificationId() {

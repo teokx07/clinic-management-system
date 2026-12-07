@@ -65,7 +65,7 @@ public class MedicalRecord {
     @Column(name = "finalized_at")
     private LocalDateTime finalizedAt;
 
-    protected MedicalRecord() {
+    public MedicalRecord() {
     }
 
     public Long getMedicalRecordId() {

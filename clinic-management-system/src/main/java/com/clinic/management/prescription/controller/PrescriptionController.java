@@ -1,4 +1,3 @@
-
 package com.clinic.management.prescription.controller;
 
 import com.clinic.management.prescription.service.PrescriptionService;
@@ -20,13 +19,12 @@ public class PrescriptionController {
     @GetMapping("/patient/prescriptions")
     public String viewPrescriptions(
             @AuthenticationPrincipal CustomUserDetails userDetails,
-            Model model) {
-
+            Model model
+    ) {
         model.addAttribute(
                 "prescriptions",
-                prescriptionService.getPatientPrescriptions(userDetails.getId())
+                prescriptionService.getMyPrescriptions(userDetails.getUserAccount())
         );
-
         return "patient/prescriptions";
     }
 }
