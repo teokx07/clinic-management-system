@@ -25,7 +25,8 @@ import com.clinic.management.prescription.repository.PrescriptionItemRepository;
 import com.clinic.management.prescription.repository.DispensingRecordRepository;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -37,7 +38,7 @@ import java.util.List;
 import java.util.Set;
 
 @Service
-@Transactional
+@Transactional(isolation = Isolation.READ_COMMITTED)
 public class PrescriptionService {
 
     private final PrescriptionRepository prescriptionRepository;
