@@ -26,7 +26,13 @@
             <option value="">Select date, doctor and visit type first</option>
         </select></label>
         <input type="hidden" th:field="*{appointmentType}" value="SCHEDULED">
-        <label>Reason <textarea th:field="*{reason}" maxlength="500"></textarea></label>
+        <label>
+            Reason for visit
+            <textarea th:field="*{reason}"
+                      maxlength="500"
+                      required
+                      placeholder="Please describe why you need an appointment"></textarea>
+        </label>
         <button type="submit">Confirm booking</button>
     </form>
     <p><a th:href="@{/patient/appointments}">Back</a></p>

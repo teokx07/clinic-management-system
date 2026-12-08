@@ -105,7 +105,10 @@
         <br><br>
 
         <label for="reason">Reason for visit</label>
-        <textarea id="reason" rows="3"
+        <textarea id="reason"
+                  rows="3"
+                  maxlength="500"
+                  required
                   placeholder="Enter reason for visit"></textarea>
 
         <br><br>
@@ -372,7 +375,7 @@
             const reason = document.getElementById("reason").value.trim();
 
             if (!doctorId || !appointmentDate || !startTime
-                || !visitType || !appointmentType) {
+                || !visitType || !appointmentType || !reason) {
                 bookingMessage.textContent =
                     "Please complete all required appointment details.";
                 return;
