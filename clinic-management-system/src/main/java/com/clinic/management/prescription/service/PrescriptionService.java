@@ -43,7 +43,6 @@ public class PrescriptionService {
     private final MedicalRecordRepository medicalRecordRepository;
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
-    private final DispensingService dispensingService;
     private final DispensingRecordRepository dispensingRecordRepository;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -55,7 +54,6 @@ public class PrescriptionService {
             MedicalRecordRepository medicalRecordRepository,
             DoctorRepository doctorRepository,
             PatientRepository patientRepository,
-            DispensingService dispensingService,
             DispensingRecordRepository dispensingRecordRepository,
             ApplicationEventPublisher eventPublisher
     ) {
@@ -66,7 +64,6 @@ public class PrescriptionService {
         this.medicalRecordRepository = medicalRecordRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
-        this.dispensingService = dispensingService;
         this.dispensingRecordRepository = dispensingRecordRepository;
         this.eventPublisher = eventPublisher;
     }
@@ -153,7 +150,6 @@ public class PrescriptionService {
         prescription = prescriptionRepository.saveAndFlush(prescription);
 
         savePrescriptionItems(prescription, request.getItems());
-        dispensingService.dispensePrescription(prescription);
 
         publishPrescriptionCreatedEvent(prescription);
 
@@ -236,7 +232,6 @@ public class PrescriptionService {
         );
 
         savePrescriptionItems(newPrescription, request.getItems());
-        dispensingService.dispensePrescription(newPrescription);
 
         publishPrescriptionCreatedEvent(newPrescription);
 

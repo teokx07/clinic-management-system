@@ -43,7 +43,12 @@ public class DispensingService {
         this.receptionistRepository = receptionistRepository;
     }
 
-    public List<DispensingRecordResponse> dispensePrescription(Prescription prescription) {
+    public List<DispensingRecordResponse> dispensePrescription(
+            Prescription prescription,
+            UserAccount actor
+    ) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+
         if (prescription == null || prescription.getPrescriptionId() == null
                 || !prescription.isCurrent()
                 || prescription.getPrescriptionStatus() != PrescriptionStatus.ACTIVE) {
@@ -57,6 +62,12 @@ public class DispensingService {
         if (branch == null || !branch.isActive()) {
             throw new IllegalStateException(
                     "The prescription branch is unavailable."
+            );
+        }
+
+        if (!branch.getBranchId().equals(receptionist.getBranch().getBranchId())) {
+            throw new IllegalStateException(
+                    "You can only dispense prescriptions belonging to your branch."
             );
         }
 
@@ -118,7 +129,7 @@ public class DispensingService {
 
                 batch.setQuantityAvailable(batch.getQuantityAvailable() - quantity);
                 createdRecords.add(new DispensingRecord(
-                        item, batch, branch, null, quantity
+                        item, batch, branch, receptionist, quantity
                 ));
                 remainingToDispense -= quantity;
             }
