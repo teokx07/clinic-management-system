@@ -5,6 +5,7 @@ import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -36,7 +37,7 @@ public class GlobalExceptionHandler {
                 .getFieldErrors()
                 .stream()
                 .findFirst()
-                .map(error -> error.getDefaultMessage())
+                .map(org.springframework.validation.FieldError::getDefaultMessage)
                 .orElse("Invalid request.");
 
         return buildErrorResponse(
@@ -106,6 +107,45 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(status, message, request);
     }
 
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public Object handleDataIntegrityViolation(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Data integrity conflict while processing request: {} {}",
+                request.getMethod(),
+                request.getRequestURI());
+
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "The request conflicts with existing data.",
+                request
+        );
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public Object handleUnsupportedMediaType(
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "The requested content type is not supported.",
+                request
+        );
+    }
+
+    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
+    public Object handleMissingResource(
+            org.springframework.web.servlet.resource.NoResourceFoundException ex,
+            HttpServletRequest request
+    ) {
+        return buildErrorResponse(
+                HttpStatus.NOT_FOUND,
+                "The requested resource could not be found.",
+                request
+        );
+    }
+
     @ExceptionHandler(NoResourceFoundException.class)
     public Object handleNotFoundException(
             NoResourceFoundException ex,
@@ -135,9 +175,15 @@ public class GlobalExceptionHandler {
             IllegalArgumentException ex,
             HttpServletRequest request
     ) {
+        String message = ex.getMessage();
+
+        if (message == null || message.isBlank()) {
+            message = "Invalid request.";
+        }
+
         return buildErrorResponse(
                 HttpStatus.BAD_REQUEST,
-                ex.getMessage(),
+                message,
                 request
         );
     }
@@ -149,7 +195,7 @@ public class GlobalExceptionHandler {
     ) {
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
-                ex.getMessage(),
+                "The requested operation cannot be completed.",
                 request
         );
     }
@@ -159,9 +205,15 @@ public class GlobalExceptionHandler {
             EntityNotFoundException ex,
             HttpServletRequest request
     ) {
+        String message = ex.getMessage();
+
+        if (message == null || message.isBlank()) {
+            message = "The requested resource could not be found.";
+        }
+
         return buildErrorResponse(
                 HttpStatus.NOT_FOUND,
-                ex.getMessage(),
+                message,
                 request
         );
     }
