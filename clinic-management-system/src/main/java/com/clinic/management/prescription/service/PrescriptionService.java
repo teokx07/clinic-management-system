@@ -23,8 +23,10 @@ import com.clinic.management.prescription.entity.PrescriptionItem;
 import com.clinic.management.prescription.repository.PrescriptionItemRepository;
 import com.clinic.management.prescription.repository.DispensingRecordRepository;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -71,13 +73,13 @@ public class PrescriptionService {
 
     public List<PrescriptionResponse> getMyPrescriptions(UserAccount actor) {
         if (actor == null || !actor.isActive() || actor.getRole() != UserRole.PATIENT) {
-            throw new IllegalArgumentException("An active Patient account is required.");
+            throw new AccessDeniedException("An active Patient account is required.");
         }
 
         Patient patient = patientRepository
                 .findByUserAccountUserAccountId(actor.getUserAccountId())
                 .filter(Patient::isActive)
-                .orElseThrow(() -> new IllegalArgumentException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "No active Patient profile is linked to this account."
                 ));
 
@@ -102,7 +104,7 @@ public class PrescriptionService {
                         doctor
                 )
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Appointment not found or not assigned to this doctor"
                         )
                 );
@@ -110,7 +112,7 @@ public class PrescriptionService {
         MedicalRecord medicalRecord = medicalRecordRepository
                 .findById(request.getMedicalRecordId())
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Medical record not found"
                         )
                 );
@@ -334,7 +336,7 @@ public class PrescriptionService {
         appointmentRepository
                 .findByAppointmentIdAndDoctor(appointmentId, doctor)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Appointment not found or not assigned to this doctor"
                         )
                 );
@@ -364,7 +366,7 @@ public class PrescriptionService {
 
     private Doctor getActiveDoctor(UserAccount actor) {
         if (actor == null || actor.getUserAccountId() == null) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "Authenticated user is required"
             );
         }
@@ -374,13 +376,13 @@ public class PrescriptionService {
                         actor.getUserAccountId()
                 )
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Doctor account not found"
                         )
                 );
 
         if (!doctor.isActive()) {
-            throw new IllegalStateException(
+            throw new AccessDeniedException(
                     "Inactive doctors cannot manage prescriptions"
             );
         }
@@ -395,14 +397,14 @@ public class PrescriptionService {
         Prescription prescription = prescriptionRepository
                 .findById(prescriptionId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Prescription not found"
                         )
                 );
 
         if (!prescription.getDoctor().getDoctorId()
                 .equals(doctor.getDoctorId())) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "You are not authorized to access this prescription"
             );
         }
@@ -429,14 +431,14 @@ public class PrescriptionService {
 
         if (!medicalRecord.getAppointment().getAppointmentId()
                 .equals(appointment.getAppointmentId())) {
-            throw new IllegalArgumentException(
+            throw new EntityNotFoundException(
                     "Medical record does not belong to this appointment"
             );
         }
 
         if (!medicalRecord.getDoctor().getDoctorId()
                 .equals(doctor.getDoctorId())) {
-            throw new IllegalArgumentException(
+            throw new EntityNotFoundException(
                     "Medical record does not belong to this doctor"
             );
         }
@@ -511,7 +513,7 @@ public class PrescriptionService {
             Medication medication = medicationRepository
                     .findById(item.getMedicationId())
                     .orElseThrow(() ->
-                            new IllegalArgumentException(
+                            new EntityNotFoundException(
                                     "Medication not found: "
                                             + item.getMedicationId()
                             )
@@ -537,7 +539,7 @@ public class PrescriptionService {
             Medication medication = medicationRepository
                     .findById(request.getMedicationId())
                     .orElseThrow(() ->
-                            new IllegalArgumentException(
+                            new EntityNotFoundException(
                                     "Medication not found"
                             )
                     );

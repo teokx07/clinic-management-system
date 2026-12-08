@@ -21,7 +21,9 @@ import com.clinic.management.prescription.repository.PrescriptionItemRepository;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
@@ -78,7 +80,7 @@ public class DispensingService {
         }
 
         if (!branch.getBranchId().equals(receptionist.getBranch().getBranchId())) {
-            throw new IllegalStateException(
+            throw new AccessDeniedException(
                     "You can only dispense prescriptions belonging to your branch."
             );
         }
@@ -97,7 +99,7 @@ public class DispensingService {
 
             if (!item.getPrescription().getPrescriptionId()
                     .equals(prescription.getPrescriptionId())) {
-                throw new IllegalStateException(
+                throw new AccessDeniedException(
                         "Prescription item does not belong to this prescription."
                 );
             }
@@ -196,7 +198,7 @@ public class DispensingService {
         }
         Receptionist receptionist = getActiveReceptionist(actor);
         PrescriptionItem item = prescriptionItemRepository.findById(prescriptionItemId)
-                .orElseThrow(() -> new IllegalArgumentException("Prescription item not found."));
+                .orElseThrow(() -> new EntityNotFoundException("Prescription item not found."));
         if (!item.getPrescription().getAppointment().getBranch().getBranchId()
                 .equals(receptionist.getBranch().getBranchId())) {
             throw new IllegalStateException("Prescription item does not belong to your branch.");
@@ -243,12 +245,14 @@ public class DispensingService {
 
     private Receptionist getActiveReceptionist(UserAccount actor) {
         if (actor == null || !actor.isActive() || actor.getRole() != UserRole.RECEPTIONIST) {
-            throw new IllegalStateException("An active receptionist account is required.");
+            throw new AccessDeniedException(
+                    "An active receptionist account is required."
+            );
         }
         Receptionist receptionist = receptionistRepository
                 .findByUserAccountUserAccountId(actor.getUserAccountId())
                 .filter(Receptionist::isActive)
-                .orElseThrow(() -> new IllegalStateException(
+                .orElseThrow(() -> new EntityNotFoundException(
                         "Active Receptionist profile not found."
                 ));
         if (receptionist.getBranch() == null || !receptionist.getBranch().isActive()) {

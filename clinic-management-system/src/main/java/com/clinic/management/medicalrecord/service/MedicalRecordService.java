@@ -25,6 +25,8 @@ import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.prescription.entity.Prescription;
 import com.clinic.management.prescription.repository.PrescriptionRepository;
+import jakarta.persistence.EntityNotFoundException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -85,7 +87,7 @@ public class MedicalRecordService {
                         doctor
                 )
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Appointment not found or not assigned to this Doctor."
                         )
                 );
@@ -446,14 +448,14 @@ public class MedicalRecordService {
                         patientId,
                         doctor.getDoctorId()
                 )) {
-            throw new IllegalArgumentException(
+            throw new EntityNotFoundException(
                     "This Patient has no appointment assigned to this Doctor."
             );
         }
 
         Patient patient = patientRepository.findById(patientId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Patient not found."
                         )
                 );
@@ -477,7 +479,7 @@ public class MedicalRecordService {
         if (actor == null
                 || !actor.isActive()
                 || actor.getRole() != UserRole.PATIENT) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "An active Patient account is required."
             );
         }
@@ -486,7 +488,7 @@ public class MedicalRecordService {
                 .findByUserAccountUserAccountId(actor.getUserAccountId())
                 .filter(Patient::isActive)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "No active Patient profile is linked to this account."
                         )
                 );
@@ -517,7 +519,7 @@ public class MedicalRecordService {
         Appointment appointment = appointmentRepository
                 .findByAppointmentIdAndDoctor(appointmentId, doctor)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Appointment not found or access denied."
                         )
                 );
@@ -544,7 +546,7 @@ public class MedicalRecordService {
         MedicalRecord medicalRecord = medicalRecordRepository
                 .findById(medicalRecordId)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "Medical record not found."
                         )
                 );
@@ -552,7 +554,7 @@ public class MedicalRecordService {
         if (!medicalRecord.isCurrent()
                 || !medicalRecord.getDoctor().getDoctorId()
                 .equals(doctor.getDoctorId())) {
-            throw new IllegalArgumentException(
+            throw new EntityNotFoundException(
                     "Medical record not found or access denied."
             );
         }
@@ -564,7 +566,7 @@ public class MedicalRecordService {
         if (actor == null
                 || !actor.isActive()
                 || actor.getRole() != UserRole.DOCTOR) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "An active Doctor account is required."
             );
         }
@@ -573,7 +575,7 @@ public class MedicalRecordService {
                 .findByUserAccountUserAccountId(actor.getUserAccountId())
                 .filter(Doctor::isActive)
                 .orElseThrow(() ->
-                        new IllegalArgumentException(
+                        new EntityNotFoundException(
                                 "No active Doctor profile is linked to this account."
                         )
                 );

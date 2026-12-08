@@ -36,6 +36,7 @@ import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -842,7 +843,7 @@ public class AppointmentService {
                 );
 
         if (!doctor.getDoctorId().equals(doctorId)) {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "Doctors can only view their own appointments."
             );
         }
@@ -1143,7 +1144,7 @@ public class AppointmentService {
 
                 if (!appointment.getPatient().getPatientId()
                         .equals(patient.getPatientId())) {
-                    throw new IllegalArgumentException(
+                    throw new AccessDeniedException(
                             "You cannot access another Patient's appointment."
                     );
                 }
@@ -1160,7 +1161,7 @@ public class AppointmentService {
 
                 if (!appointment.getDoctor().getDoctorId()
                         .equals(doctor.getDoctorId())) {
-                    throw new IllegalArgumentException(
+                    throw new AccessDeniedException(
                             "Doctors can only access their own appointments."
                     );
                 }
@@ -1171,7 +1172,7 @@ public class AppointmentService {
 
                 if (!appointment.getBranch().getBranchId()
                         .equals(receptionist.getBranch().getBranchId())) {
-                    throw new IllegalArgumentException(
+                    throw new AccessDeniedException(
                             "Receptionists can only access appointments "
                                     + "at their assigned Branch."
                     );
@@ -1195,7 +1196,7 @@ public class AppointmentService {
 
             if (!authenticatedPatient.getPatientId()
                     .equals(patient.getPatientId())) {
-                throw new IllegalArgumentException(
+                throw new AccessDeniedException(
                         "You cannot access another Patient's appointments."
                 );
             }
@@ -1214,12 +1215,12 @@ public class AppointmentService {
                             );
 
             if (!hasAppointmentAtBranch) {
-                throw new IllegalArgumentException(
+                throw new AccessDeniedException(
                         "This Patient has no appointments at your assigned Branch."
                 );
             }
         } else {
-            throw new IllegalArgumentException(
+            throw new AccessDeniedException(
                     "Doctors cannot access Patient appointment lists through this operation."
             );
         }
