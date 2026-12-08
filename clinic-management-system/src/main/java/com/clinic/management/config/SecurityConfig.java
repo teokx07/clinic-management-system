@@ -107,6 +107,10 @@ public class SecurityConfig {
                         .requestMatchers("/receptionist/**", "/api/receptionist/**")
                         .hasRole("RECEPTIONIST")
 
+                        // Clinical test APIs — doctors and receptionists only
+                        .requestMatchers("/api/clinical-tests/**")
+                        .hasAnyRole("DOCTOR", "RECEPTIONIST")
+
                         // Other pages require authentication
                         .anyRequest().authenticated()
                 )
