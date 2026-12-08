@@ -1058,9 +1058,17 @@ public class AppointmentService {
                 || request.appointmentDate() == null
                 || request.startTime() == null
                 || request.visitType() == null
-                || request.appointmentType() == null) {
+                || request.appointmentType() == null
+                || request.reason() == null
+                || request.reason().isBlank()) {
             throw new IllegalArgumentException(
-                    "All required appointment booking fields must be provided."
+                    "All required appointment booking fields must be provided, including the appointment reason."
+            );
+        }
+
+        if (request.reason().trim().length() > 500) {
+            throw new IllegalArgumentException(
+                    "Appointment reason cannot exceed 500 characters."
             );
         }
     }
