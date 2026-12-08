@@ -48,7 +48,7 @@ public class Appointment {
     @Column(name = "appointment_type", nullable = false, length = 20)
     private AppointmentType appointmentType;
 
-    @Column(name = "reason", length = 500)
+    @Column(name = "reason", nullable = false, length = 500)
     private String reason;
 
     @Enumerated(EnumType.STRING)
