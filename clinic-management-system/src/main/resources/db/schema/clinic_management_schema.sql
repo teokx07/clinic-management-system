@@ -416,7 +416,7 @@ CREATE TABLE appointments (
                               start_time TIME NOT NULL,
                               visit_type VARCHAR(20) NOT NULL,
                               appointment_type VARCHAR(20) NOT NULL,
-                              reason VARCHAR(500) NULL,
+                              reason VARCHAR(500) NOT NULL,
                               status VARCHAR(30) NOT NULL DEFAULT 'CONFIRMED',
                               created_by_account_id BIGINT NOT NULL,
                               reminder_sent_at DATETIME(6) NULL,
