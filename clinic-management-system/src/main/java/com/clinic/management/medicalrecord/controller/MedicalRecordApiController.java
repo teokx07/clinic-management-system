@@ -53,6 +53,17 @@ public class MedicalRecordApiController {
         );
     }
 
+    @PostMapping("/{medicalRecordId}/no-medication")
+    public MedicalRecordResponse confirmNoMedication(
+            @PathVariable Long medicalRecordId,
+            @AuthenticationPrincipal CustomUserDetails userDetails
+    ) {
+        return medicalRecordService.confirmNoMedicationRequired(
+                medicalRecordId,
+                userDetails.getUserAccount()
+        );
+    }
+
     @PostMapping("/{medicalRecordId}/amend")
     public MedicalRecordResponse amendRecord(
             @PathVariable Long medicalRecordId,

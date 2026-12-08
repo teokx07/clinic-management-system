@@ -2,6 +2,7 @@ package com.clinic.management.medicalrecord.entity;
 
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.common.enums.MedicalRecordStatus;
+import com.clinic.management.common.enums.MedicationDecision;
 import com.clinic.management.doctor.entity.Doctor;
 import com.clinic.management.patient.entity.Patient;
 import jakarta.persistence.*;
@@ -54,6 +55,10 @@ public class MedicalRecord {
     @Enumerated(EnumType.STRING)
     @Column(name = "record_status", nullable = false, length = 20)
     private MedicalRecordStatus recordStatus = MedicalRecordStatus.DRAFT;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "medication_decision", nullable = false, length = 20)
+    private MedicationDecision medicationDecision = MedicationDecision.PENDING;
 
     @Column(name = "change_reason", length = 500)
     private String changeReason;
@@ -155,6 +160,10 @@ public class MedicalRecord {
     public void setRecordStatus(MedicalRecordStatus recordStatus) {
         this.recordStatus = recordStatus;
     }
+
+    public MedicationDecision getMedicationDecision() { return medicationDecision; }
+
+    public void setMedicationDecision(MedicationDecision medicationDecision) { this.medicationDecision = medicationDecision; }
 
     public String getChangeReason() {
         return changeReason;

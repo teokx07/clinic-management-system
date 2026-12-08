@@ -2,6 +2,7 @@
 package com.clinic.management.medicalrecord.dto;
 
 import com.clinic.management.common.enums.MedicalRecordStatus;
+import com.clinic.management.common.enums.MedicationDecision;
 
 import java.time.LocalDateTime;
 
@@ -19,6 +20,7 @@ public record MedicalRecordResponse(
         String treatmentPlan,
         String doctorNotes,
         MedicalRecordStatus recordStatus,
+        MedicationDecision medicationDecision,
         String changeReason,
         LocalDateTime createdAt,
         LocalDateTime finalizedAt

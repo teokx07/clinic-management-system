@@ -9,6 +9,7 @@ import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.ClinicalTestStatus;
 import com.clinic.management.common.enums.MedicalRecordStatus;
+import com.clinic.management.common.enums.MedicationDecision;
 import com.clinic.management.common.enums.PrescriptionStatus;
 import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.doctor.entity.Doctor;
@@ -211,6 +212,48 @@ public class MedicalRecordService {
         publishMedicalRecordFinalizedEvent(medicalRecord);
 
         return toResponse(medicalRecord);
+    }
+
+    @Transactional
+    public MedicalRecordResponse confirmNoMedicationRequired(
+            Long medicalRecordId,
+            UserAccount actor
+    ) {
+        Doctor doctor = getActiveDoctor(actor);
+
+        MedicalRecord medicalRecord = getCurrentRecord(
+                medicalRecordId,
+                doctor
+        );
+
+        if (medicalRecord.getRecordStatus()
+                != MedicalRecordStatus.FINALIZED) {
+            throw new IllegalStateException(
+                    "Only finalized medical records can confirm a medication decision."
+            );
+        }
+
+        if (prescriptionRepository
+                .findAllByMedicalRecordMedicalRecordIdAndCurrentTrue(
+                        medicalRecordId
+                )
+                .stream()
+                .anyMatch(prescription ->
+                        prescription.getPrescriptionStatus()
+                                == PrescriptionStatus.ACTIVE
+                )) {
+            throw new IllegalStateException(
+                    "An active prescription already exists for this medical record."
+            );
+        }
+
+        medicalRecord.setMedicationDecision(
+                MedicationDecision.NO_MEDICATION
+        );
+
+        return toResponse(
+                medicalRecordRepository.save(medicalRecord)
+        );
     }
 
     @Transactional
@@ -562,6 +605,7 @@ public class MedicalRecordService {
                 medicalRecord.getTreatmentPlan(),
                 medicalRecord.getDoctorNotes(),
                 medicalRecord.getRecordStatus(),
+                medicalRecord.getMedicationDecision(),
                 medicalRecord.getChangeReason(),
                 medicalRecord.getCreatedAt(),
                 medicalRecord.getFinalizedAt()
