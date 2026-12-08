@@ -21,6 +21,7 @@
             <th>Branch</th>
             <th>Visit type</th>
             <th>Status</th>
+            <th>Reason</th>
             <th>Action</th>
         </tr>
         </thead>
@@ -32,6 +33,7 @@
             <td th:text="${appointment.branchName}"></td>
             <td th:text="${appointment.visitType}"></td>
             <td th:text="${appointment.status}"></td>
+            <td th:text="${appointment.reason}"></td>
             <td>
                 <form th:if="${appointment.status.name() == 'CONFIRMED'}"
                       th:action="@{/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}" method="post">
@@ -43,6 +45,9 @@
         </tbody>
     </table>
     <h2>Appointment history</h2>
+    <p th:if="${#lists.isEmpty(pastAppointments)}">
+        No appointment history available.
+    </p>
     <table th:if="${!#lists.isEmpty(pastAppointments)}">
         <thead>
         <tr>
