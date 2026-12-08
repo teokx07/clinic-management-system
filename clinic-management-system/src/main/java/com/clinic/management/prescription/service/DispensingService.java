@@ -139,6 +139,17 @@ public class DispensingService {
                             LocalDate.now()
                     );
 
+            long availableQuantity = batches.stream()
+                    .mapToLong(MedicationInventory::getQuantityAvailable)
+                    .sum();
+
+            if (availableQuantity < remainingPrescribed) {
+                item.setDispensingStatus(alreadyDispensed > 0
+                        ? DispensingStatus.PARTIALLY_DISPENSED
+                        : DispensingStatus.NOT_DISPENSED);
+                continue;
+            }
+
             int remainingToDispense = remainingPrescribed;
             for (MedicationInventory batch : batches) {
                 if (remainingToDispense <= 0) {
