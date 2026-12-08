@@ -103,15 +103,19 @@ public class PrescriptionService {
         Doctor doctor = getActiveDoctor(actor);
 
         Appointment appointment = appointmentRepository
-                .findByAppointmentIdAndDoctor(
-                        request.getAppointmentId(),
-                        doctor
-                )
+                .findByAppointmentIdForUpdate(request.getAppointmentId())
                 .orElseThrow(() ->
                         new EntityNotFoundException(
                                 "Appointment not found or not assigned to this doctor"
                         )
                 );
+
+        if (!appointment.getDoctor().getDoctorId()
+                .equals(doctor.getDoctorId())) {
+            throw new EntityNotFoundException(
+                    "Appointment not found or not assigned to this doctor"
+            );
+        }
 
         MedicalRecord medicalRecord = medicalRecordRepository
                 .findById(request.getMedicalRecordId())
@@ -200,6 +204,21 @@ public class PrescriptionService {
                 doctor
         );
 
+        Appointment appointment = appointmentRepository
+                .findByAppointmentIdForUpdate(
+                        previousPrescription.getAppointment().getAppointmentId()
+                )
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Appointment not found")
+                );
+
+        if (!appointment.getDoctor().getDoctorId()
+                .equals(doctor.getDoctorId())) {
+            throw new EntityNotFoundException(
+                    "Appointment not found or not assigned to this doctor"
+            );
+        }
+
         validateAppointmentNotBilled(
                 previousPrescription.getAppointment().getAppointmentId()
         );
@@ -266,6 +285,21 @@ public class PrescriptionService {
                 prescriptionId,
                 doctor
         );
+
+        Appointment appointment = appointmentRepository
+                .findByAppointmentIdForUpdate(
+                        prescription.getAppointment().getAppointmentId()
+                )
+                .orElseThrow(() ->
+                        new EntityNotFoundException("Appointment not found")
+                );
+
+        if (!appointment.getDoctor().getDoctorId()
+                .equals(doctor.getDoctorId())) {
+            throw new EntityNotFoundException(
+                    "Appointment not found or not assigned to this doctor"
+            );
+        }
 
         validateAppointmentNotBilled(
                 prescription.getAppointment().getAppointmentId()
