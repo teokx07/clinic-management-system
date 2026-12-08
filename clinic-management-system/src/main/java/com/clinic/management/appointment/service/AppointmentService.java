@@ -598,8 +598,16 @@ public class AppointmentService {
 
         if (oldStatus == AppointmentStatus.CONFIRMED
                 && newStatus == AppointmentStatus.NO_SHOW) {
-            return role == UserRole.DOCTOR
-                    || role == UserRole.RECEPTIONIST;
+
+            LocalDateTime appointmentStart = appointment.getAppointmentDate()
+                    .atTime(appointment.getStartTime());
+
+            boolean appointmentHasStarted =
+                    !LocalDateTime.now().isBefore(appointmentStart);
+
+            return appointmentHasStarted
+                    && (role == UserRole.DOCTOR
+                    || role == UserRole.RECEPTIONIST);
         }
 
         if (role != UserRole.DOCTOR) {
