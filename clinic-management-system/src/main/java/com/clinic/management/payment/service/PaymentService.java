@@ -1,3 +1,4 @@
+
 package com.clinic.management.payment.service;
 
 import com.clinic.management.account.entity.UserAccount;
@@ -23,10 +24,10 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 public class PaymentService {
@@ -157,7 +158,6 @@ public class PaymentService {
     public PaymentResponse submitPatientPayment(
             Long billId,
             CreatePaymentRequest request,
-            PaymentStatus simulatedResult,
             UserAccount actor
     ) {
         Patient patient = getActivePatient(actor);
@@ -168,14 +168,6 @@ public class PaymentService {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
                     "Select BANK, E_WALLET or CARD for an online payment."
-            );
-        }
-
-        if (simulatedResult != PaymentStatus.SUCCESS
-                && simulatedResult != PaymentStatus.FAILED) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "Select a valid simulated payment result."
             );
         }
 
@@ -214,6 +206,9 @@ public class PaymentService {
 
         payment = paymentRepository.saveAndFlush(payment);
 
+        // The backend decides the simulated payment outcome.
+        PaymentStatus simulatedResult = determineSimulatedResult();
+
         payment.setPaymentStatus(simulatedResult);
 
         if (simulatedResult == PaymentStatus.SUCCESS) {
@@ -233,6 +228,21 @@ public class PaymentService {
         }
 
         return toPaymentResponse(payment);
+    }
+
+    /**
+     * Generates a simulated payment outcome on the backend.
+     * <p>
+     * 90% chance of success and 10% chance of failure.
+     * The frontend cannot choose or influence this result
+     * through a request parameter.
+     */
+    private PaymentStatus determineSimulatedResult() {
+        int randomValue = ThreadLocalRandom.current().nextInt(100);
+
+        return randomValue < 90
+                ? PaymentStatus.SUCCESS
+                : PaymentStatus.FAILED;
     }
 
     @Transactional(readOnly = true)

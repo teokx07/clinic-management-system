@@ -1,3 +1,4 @@
+
 package com.clinic.management.billing.controller;
 
 import com.clinic.management.common.enums.PaymentStatus;
@@ -12,7 +13,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -32,14 +32,21 @@ public class PaymentController {
             RedirectAttributes redirectAttributes
     ) {
         try {
-            model.addAttribute("bill", paymentService.getBillForPatient(
-                    billId,
-                    userDetails.getUserAccount()
-            ));
+            model.addAttribute(
+                    "bill",
+                    paymentService.getBillForPatient(
+                            billId,
+                            userDetails.getUserAccount()
+                    )
+            );
 
-            model.addAttribute("paymentRequest", new CreatePaymentRequest());
+            model.addAttribute(
+                    "paymentRequest",
+                    new CreatePaymentRequest()
+            );
 
             return "patient/payment";
+
         } catch (RuntimeException exception) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
@@ -54,17 +61,16 @@ public class PaymentController {
     public String submitPayment(
             @PathVariable Long billId,
             @ModelAttribute CreatePaymentRequest request,
-            @RequestParam PaymentStatus simulatedResult,
             @AuthenticationPrincipal CustomUserDetails userDetails,
             RedirectAttributes redirectAttributes
     ) {
         try {
-            PaymentResponse payment = paymentService.submitPatientPayment(
-                    billId,
-                    request,
-                    simulatedResult,
-                    userDetails.getUserAccount()
-            );
+            PaymentResponse payment =
+                    paymentService.submitPatientPayment(
+                            billId,
+                            request,
+                            userDetails.getUserAccount()
+                    );
 
             if (payment.getPaymentStatus() == PaymentStatus.SUCCESS) {
                 redirectAttributes.addFlashAttribute(
@@ -119,6 +125,7 @@ public class PaymentController {
             );
 
             return "patient/receipt";
+
         } catch (RuntimeException exception) {
             redirectAttributes.addFlashAttribute(
                     "errorMessage",
