@@ -58,13 +58,24 @@ public class DispensingService {
     }
 
     public List<DispensingRecordResponse> dispensePrescription(
-            Prescription prescription,
+            Long prescriptionId,
             UserAccount actor
     ) {
         Receptionist receptionist = getActiveReceptionist(actor);
 
-        if (prescription == null || prescription.getPrescriptionId() == null
-                || !prescription.isCurrent()
+        if (prescriptionId == null) {
+            throw new IllegalArgumentException(
+                    "Prescription ID is required."
+            );
+        }
+
+        Prescription prescription = prescriptionRepository
+                .findById(prescriptionId)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Prescription not found."
+                ));
+
+        if (!prescription.isCurrent()
                 || prescription.getPrescriptionStatus() != PrescriptionStatus.ACTIVE) {
             throw new IllegalArgumentException(
                     "Only a saved current active prescription can be dispensed."
@@ -201,7 +212,9 @@ public class DispensingService {
                 .orElseThrow(() -> new EntityNotFoundException("Prescription item not found."));
         if (!item.getPrescription().getAppointment().getBranch().getBranchId()
                 .equals(receptionist.getBranch().getBranchId())) {
-            throw new IllegalStateException("Prescription item does not belong to your branch.");
+            throw new AccessDeniedException(
+                    "Prescription item does not belong to your branch."
+            );
         }
         return dispensingRecordRepository
                 .findAllByPrescriptionItemPrescriptionItemIdOrderByDispensedAtAsc(

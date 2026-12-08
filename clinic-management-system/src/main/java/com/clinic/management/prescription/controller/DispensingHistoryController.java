@@ -2,8 +2,6 @@
 package com.clinic.management.prescription.controller;
 
 import com.clinic.management.prescription.dto.DispensingRecordResponse;
-import com.clinic.management.prescription.entity.Prescription;
-import com.clinic.management.prescription.repository.PrescriptionRepository;
 import com.clinic.management.prescription.service.DispensingService;
 import com.clinic.management.security.CustomUserDetails;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,14 +14,11 @@ import java.util.List;
 public class DispensingHistoryController {
 
     private final DispensingService dispensingService;
-    private final PrescriptionRepository prescriptionRepository;
 
     public DispensingHistoryController(
-            DispensingService dispensingService,
-            PrescriptionRepository prescriptionRepository
+            DispensingService dispensingService
     ) {
         this.dispensingService = dispensingService;
-        this.prescriptionRepository = prescriptionRepository;
     }
 
     @PostMapping("/prescriptions/{prescriptionId}/dispense")
@@ -31,14 +26,8 @@ public class DispensingHistoryController {
             @PathVariable Long prescriptionId,
             @AuthenticationPrincipal CustomUserDetails userDetails
     ) {
-        Prescription prescription = prescriptionRepository
-                .findById(prescriptionId)
-                .orElseThrow(() -> new IllegalArgumentException(
-                        "Prescription not found."
-                ));
-
         return dispensingService.dispensePrescription(
-                prescription,
+                prescriptionId,
                 userDetails.getUserAccount()
         );
     }
