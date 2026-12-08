@@ -4,6 +4,7 @@ package com.clinic.management.prescription.service;
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.billing.repository.BillRepository;
 import com.clinic.management.common.enums.MedicalRecordStatus;
 import com.clinic.management.common.enums.MedicationDecision;
 import com.clinic.management.common.enums.PrescriptionStatus;
@@ -48,10 +49,12 @@ public class PrescriptionService {
     private final PatientRepository patientRepository;
     private final DispensingRecordRepository dispensingRecordRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final BillRepository billRepository;
 
     public PrescriptionService(
             PrescriptionRepository prescriptionRepository,
             PrescriptionItemRepository prescriptionItemRepository,
+            BillRepository billRepository,
             MedicationRepository medicationRepository,
             AppointmentRepository appointmentRepository,
             MedicalRecordRepository medicalRecordRepository,
@@ -69,6 +72,7 @@ public class PrescriptionService {
         this.patientRepository = patientRepository;
         this.dispensingRecordRepository = dispensingRecordRepository;
         this.eventPublisher = eventPublisher;
+        this.billRepository = billRepository;
     }
 
     public List<PrescriptionResponse> getMyPrescriptions(UserAccount actor) {
@@ -118,6 +122,7 @@ public class PrescriptionService {
                 );
 
         validateMedicalRecord(medicalRecord, appointment, doctor);
+        validateAppointmentNotBilled(appointment.getAppointmentId());
 
         if (prescriptionRepository
                 .findByAppointmentAppointmentIdAndCurrentTrue(
@@ -195,6 +200,10 @@ public class PrescriptionService {
                 doctor
         );
 
+        validateAppointmentNotBilled(
+                previousPrescription.getAppointment().getAppointmentId()
+        );
+
         if (!previousPrescription.isCurrent()
                 || previousPrescription.getPrescriptionStatus()
                 != PrescriptionStatus.ACTIVE) {
@@ -258,6 +267,10 @@ public class PrescriptionService {
                 doctor
         );
 
+        validateAppointmentNotBilled(
+                prescription.getAppointment().getAppointmentId()
+        );
+
         if (!prescription.isCurrent()
                 || prescription.getPrescriptionStatus()
                 != PrescriptionStatus.ACTIVE) {
@@ -310,6 +323,14 @@ public class PrescriptionService {
         medicalRecordRepository.save(medicalRecord);
 
         return toResponse(prescription);
+    }
+
+    private void validateAppointmentNotBilled(Long appointmentId) {
+        if (billRepository.existsByAppointmentAppointmentId(appointmentId)) {
+            throw new IllegalStateException(
+                    "This appointment has already been billed. Prescriptions can no longer be changed."
+            );
+        }
     }
 
     @Transactional

@@ -5,6 +5,7 @@ import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
 import com.clinic.management.appointment.service.AppointmentService;
+import com.clinic.management.billing.repository.BillRepository;
 import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.ClinicalTestStatus;
@@ -46,6 +47,7 @@ public class MedicalRecordService {
     private final PrescriptionRepository prescriptionRepository;
     private final OrderedTestRepository orderedTestRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final BillRepository billRepository;
 
     public MedicalRecordService(
             MedicalRecordRepository medicalRecordRepository,
@@ -55,7 +57,8 @@ public class MedicalRecordService {
             PatientRepository patientRepository,
             PrescriptionRepository prescriptionRepository,
             OrderedTestRepository orderedTestRepository,
-            ApplicationEventPublisher eventPublisher
+            ApplicationEventPublisher eventPublisher,
+            BillRepository billRepository
     ) {
         this.medicalRecordRepository = medicalRecordRepository;
         this.appointmentRepository = appointmentRepository;
@@ -65,6 +68,7 @@ public class MedicalRecordService {
         this.prescriptionRepository = prescriptionRepository;
         this.orderedTestRepository = orderedTestRepository;
         this.eventPublisher = eventPublisher;
+        this.billRepository = billRepository;
     }
 
     @Transactional
@@ -228,6 +232,10 @@ public class MedicalRecordService {
                 doctor
         );
 
+        validateAppointmentNotBilled(
+                medicalRecord.getAppointment().getAppointmentId()
+        );
+
         if (medicalRecord.getRecordStatus()
                 != MedicalRecordStatus.FINALIZED) {
             throw new IllegalStateException(
@@ -291,6 +299,10 @@ public class MedicalRecordService {
                 doctor
         );
 
+        validateAppointmentNotBilled(
+                previousRecord.getAppointment().getAppointmentId()
+        );
+
         if (previousRecord.getRecordStatus()
                 != MedicalRecordStatus.FINALIZED) {
             throw new IllegalStateException(
@@ -343,6 +355,14 @@ public class MedicalRecordService {
         return toResponse(savedRecord);
     }
 
+    private void validateAppointmentNotBilled(Long appointmentId) {
+        if (billRepository.existsByAppointmentAppointmentId(appointmentId)) {
+            throw new IllegalStateException(
+                    "This appointment has already been billed. The medical record can no longer be changed."
+            );
+        }
+    }
+
     private void publishMedicalRecordFinalizedEvent(
             MedicalRecord medicalRecord
     ) {
@@ -390,6 +410,10 @@ public class MedicalRecordService {
         MedicalRecord medicalRecord = getCurrentRecord(
                 medicalRecordId,
                 doctor
+        );
+
+        validateAppointmentNotBilled(
+                medicalRecord.getAppointment().getAppointmentId()
         );
 
         List<Prescription> prescriptions =
