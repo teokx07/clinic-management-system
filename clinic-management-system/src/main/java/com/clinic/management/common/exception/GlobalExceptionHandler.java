@@ -134,18 +134,6 @@ public class GlobalExceptionHandler {
         );
     }
 
-    @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
-    public Object handleMissingResource(
-            org.springframework.web.servlet.resource.NoResourceFoundException ex,
-            HttpServletRequest request
-    ) {
-        return buildErrorResponse(
-                HttpStatus.NOT_FOUND,
-                "The requested resource could not be found.",
-                request
-        );
-    }
-
     @ExceptionHandler(NoResourceFoundException.class)
     public Object handleNotFoundException(
             NoResourceFoundException ex,
