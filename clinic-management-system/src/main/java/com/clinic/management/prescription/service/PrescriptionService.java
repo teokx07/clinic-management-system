@@ -5,6 +5,7 @@ import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
 import com.clinic.management.common.enums.MedicalRecordStatus;
+import com.clinic.management.common.enums.MedicationDecision;
 import com.clinic.management.common.enums.PrescriptionStatus;
 import com.clinic.management.doctor.entity.Doctor;
 import com.clinic.management.doctor.repository.DoctorRepository;
@@ -151,6 +152,11 @@ public class PrescriptionService {
 
         savePrescriptionItems(prescription, request.getItems());
 
+        medicalRecord.setMedicationDecision(
+                MedicationDecision.PRESCRIBED
+        );
+        medicalRecordRepository.save(medicalRecord);
+
         publishPrescriptionCreatedEvent(prescription);
 
         return toResponse(prescription);
@@ -270,12 +276,36 @@ public class PrescriptionService {
             );
         }
 
+        boolean hasDispensedItems = prescriptionItemRepository
+                .findAllByPrescriptionPrescriptionId(
+                        prescription.getPrescriptionId()
+                )
+                .stream()
+                .anyMatch(item ->
+                        dispensingRecordRepository.getTotalQuantityDispensed(
+                                item.getPrescriptionItemId()
+                        ) > 0
+                );
+
+        if (hasDispensedItems) {
+            throw new IllegalStateException(
+                    "A prescription cannot be cancelled after medicine has been dispensed."
+            );
+        }
+
         prescription.setPrescriptionStatus(PrescriptionStatus.CANCELLED);
         prescription.setCurrent(false);
         prescription.setChangeReason(changeReason.trim());
         prescription.setCancelledAt(LocalDateTime.now());
 
         prescription = prescriptionRepository.save(prescription);
+
+        MedicalRecord medicalRecord = prescription.getMedicalRecord();
+
+        medicalRecord.setMedicationDecision(
+                MedicationDecision.PENDING
+        );
+        medicalRecordRepository.save(medicalRecord);
 
         return toResponse(prescription);
     }

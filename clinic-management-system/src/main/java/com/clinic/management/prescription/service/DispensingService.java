@@ -8,11 +8,14 @@ import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.medication.entity.MedicationInventory;
 import com.clinic.management.medication.repository.MedicationInventoryRepository;
 import com.clinic.management.prescription.dto.DispensingRecordResponse;
+import com.clinic.management.prescription.dto.PrescriptionResponse;
+import com.clinic.management.prescription.dto.PrescriptionItemResponse;
 import com.clinic.management.prescription.entity.DispensingRecord;
 import com.clinic.management.prescription.entity.Prescription;
 import com.clinic.management.prescription.entity.PrescriptionItem;
 import com.clinic.management.prescription.repository.DispensingRecordRepository;
 import com.clinic.management.prescription.repository.PrescriptionItemRepository;
+import com.clinic.management.prescription.repository.PrescriptionRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import org.springframework.stereotype.Service;
@@ -30,17 +33,20 @@ public class DispensingService {
     private final PrescriptionItemRepository prescriptionItemRepository;
     private final MedicationInventoryRepository medicationInventoryRepository;
     private final ReceptionistRepository receptionistRepository;
+    private final PrescriptionRepository prescriptionRepository;
 
     public DispensingService(
             DispensingRecordRepository dispensingRecordRepository,
             PrescriptionItemRepository prescriptionItemRepository,
             MedicationInventoryRepository medicationInventoryRepository,
-            ReceptionistRepository receptionistRepository
+            ReceptionistRepository receptionistRepository,
+            PrescriptionRepository prescriptionRepository
     ) {
         this.dispensingRecordRepository = dispensingRecordRepository;
         this.prescriptionItemRepository = prescriptionItemRepository;
         this.medicationInventoryRepository = medicationInventoryRepository;
         this.receptionistRepository = receptionistRepository;
+        this.prescriptionRepository = prescriptionRepository;
     }
 
     public List<DispensingRecordResponse> dispensePrescription(
@@ -187,6 +193,22 @@ public class DispensingService {
                 .stream().map(this::toResponse).toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<PrescriptionResponse> getBranchPrescriptionsForDispensing(
+            UserAccount actor
+    ) {
+        Receptionist receptionist = getActiveReceptionist(actor);
+
+        return prescriptionRepository
+                .findAllByAppointmentBranchBranchIdAndCurrentTrueAndPrescriptionStatusOrderByCreatedAtAsc(
+                        receptionist.getBranch().getBranchId(),
+                        PrescriptionStatus.ACTIVE
+                )
+                .stream()
+                .map(this::toPrescriptionResponse)
+                .toList();
+    }
+
     private Receptionist getActiveReceptionist(UserAccount actor) {
         if (actor == null || !actor.isActive() || actor.getRole() != UserRole.RECEPTIONIST) {
             throw new IllegalStateException("An active receptionist account is required.");
@@ -201,6 +223,61 @@ public class DispensingService {
             throw new IllegalStateException("Receptionist branch is unavailable.");
         }
         return receptionist;
+    }
+
+    private PrescriptionResponse toPrescriptionResponse(
+            Prescription prescription
+    ) {
+        PrescriptionResponse response = new PrescriptionResponse();
+
+        response.setPrescriptionId(prescription.getPrescriptionId());
+        response.setAppointmentId(
+                prescription.getAppointment().getAppointmentId()
+        );
+        response.setMedicalRecordId(
+                prescription.getMedicalRecord().getMedicalRecordId()
+        );
+        response.setDoctorId(prescription.getDoctor().getDoctorId());
+        response.setDoctorName(prescription.getDoctor().getFullName());
+        response.setVersionNumber(prescription.getVersionNumber());
+        response.setCurrent(prescription.isCurrent());
+        response.setPrescriptionStatus(prescription.getPrescriptionStatus());
+        response.setChangeReason(prescription.getChangeReason());
+        response.setCreatedAt(prescription.getCreatedAt());
+        response.setCancelledAt(prescription.getCancelledAt());
+
+        List<PrescriptionItemResponse> items =
+                prescriptionItemRepository
+                        .findAllByPrescriptionPrescriptionId(
+                                prescription.getPrescriptionId()
+                        )
+                        .stream()
+                        .map(this::toPrescriptionItemResponse)
+                        .toList();
+
+        response.setItems(items);
+
+        return response;
+    }
+
+    private PrescriptionItemResponse toPrescriptionItemResponse(
+            PrescriptionItem item
+    ) {
+        PrescriptionItemResponse response = new PrescriptionItemResponse();
+
+        response.setPrescriptionItemId(item.getPrescriptionItemId());
+        response.setMedicationId(item.getMedication().getMedicationId());
+        response.setMedicationName(item.getMedication().getMedicationName());
+        response.setMedicationUnit(item.getMedication().getUnit());
+        response.setDosage(item.getDosage());
+        response.setFrequency(item.getFrequency());
+        response.setDurationDays(item.getDurationDays());
+        response.setPrescribedQuantity(item.getPrescribedQuantity());
+        response.setInstructions(item.getInstructions());
+        response.setDispensingStatus(item.getDispensingStatus());
+        response.setCreatedAt(item.getCreatedAt());
+
+        return response;
     }
 
     private DispensingRecordResponse toResponse(DispensingRecord record) {

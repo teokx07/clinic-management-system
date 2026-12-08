@@ -562,6 +562,7 @@ CREATE TABLE medical_records (
                                  treatment_plan TEXT NULL,
                                  doctor_notes TEXT NULL,
                                  record_status VARCHAR(20) NOT NULL DEFAULT 'DRAFT',
+                                 medication_decision VARCHAR(20) NOT NULL DEFAULT 'PENDING',
                                  change_reason VARCHAR(500) NULL,
                                  created_at DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
                                  finalized_at DATETIME(6) NULL,
@@ -596,6 +597,9 @@ CREATE TABLE medical_records (
 
                                  CONSTRAINT chk_medical_records_status
                                      CHECK (record_status IN ('DRAFT', 'AWAITING_TEST_RESULTS', 'FINALIZED', 'VOIDED')),
+
+                                 CONSTRAINT chk_medical_records_medication_decision
+                                     CHECK (medication_decision IN ('PENDING', 'NO_MEDICATION', 'PRESCRIBED')),
 
                                  CONSTRAINT chk_medical_records_current CHECK (is_current IN (0, 1)),
 

@@ -16,12 +16,21 @@ import com.clinic.management.clinicaltest.entity.OrderedTest;
 import com.clinic.management.clinicaltest.repository.OrderedTestRepository;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.BillItemType;
+import com.clinic.management.common.enums.DispensingStatus;
+import com.clinic.management.common.enums.MedicationDecision;
+import com.clinic.management.common.enums.PrescriptionStatus;
 import com.clinic.management.common.enums.UserRole;
+import com.clinic.management.medicalrecord.entity.MedicalRecord;
+import com.clinic.management.medicalrecord.repository.MedicalRecordRepository;
 import com.clinic.management.medication.entity.Medication;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.prescription.entity.DispensingRecord;
+import com.clinic.management.prescription.entity.Prescription;
+import com.clinic.management.prescription.entity.PrescriptionItem;
 import com.clinic.management.prescription.repository.DispensingRecordRepository;
+import com.clinic.management.prescription.repository.PrescriptionItemRepository;
+import com.clinic.management.prescription.repository.PrescriptionRepository;
 import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import org.springframework.http.HttpStatus;
@@ -44,6 +53,9 @@ public class BillService {
     private final OrderedTestRepository orderedTestRepository;
     private final DispensingRecordRepository dispensingRecordRepository;
     private final PatientRepository patientRepository;
+    private final MedicalRecordRepository medicalRecordRepository;
+    private final PrescriptionRepository prescriptionRepository;
+    private final PrescriptionItemRepository prescriptionItemRepository;
 
     public BillService(
             BillRepository billRepository,
@@ -52,7 +64,10 @@ public class BillService {
             ReceptionistRepository receptionistRepository,
             OrderedTestRepository orderedTestRepository,
             DispensingRecordRepository dispensingRecordRepository,
-            PatientRepository patientRepository
+            PatientRepository patientRepository,
+            MedicalRecordRepository medicalRecordRepository,
+            PrescriptionRepository prescriptionRepository,
+            PrescriptionItemRepository prescriptionItemRepository
     ) {
         this.billRepository = billRepository;
         this.billItemRepository = billItemRepository;
@@ -61,6 +76,9 @@ public class BillService {
         this.orderedTestRepository = orderedTestRepository;
         this.dispensingRecordRepository = dispensingRecordRepository;
         this.patientRepository = patientRepository;
+        this.medicalRecordRepository = medicalRecordRepository;
+        this.prescriptionRepository = prescriptionRepository;
+        this.prescriptionItemRepository = prescriptionItemRepository;
     }
 
     @Transactional(readOnly = true)
@@ -143,6 +161,55 @@ public class BillService {
                     HttpStatus.CONFLICT,
                     "A bill already exists for this appointment."
             );
+        }
+
+        MedicalRecord medicalRecord = medicalRecordRepository
+                .findCurrentRecordByAppointmentId(
+                        appointment.getAppointmentId()
+                )
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "A current medical record is required before billing."
+                ));
+
+        if (medicalRecord.getMedicationDecision()
+                == MedicationDecision.PENDING) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "The doctor must resolve the medication decision before billing."
+            );
+        }
+
+        if (medicalRecord.getMedicationDecision()
+                == MedicationDecision.PRESCRIBED) {
+
+            Prescription prescription = prescriptionRepository
+                    .findByAppointmentAppointmentIdAndCurrentTrue(
+                            appointment.getAppointmentId()
+                    )
+                    .filter(p -> p.getPrescriptionStatus()
+                            == PrescriptionStatus.ACTIVE)
+                    .orElseThrow(() -> new ResponseStatusException(
+                            HttpStatus.CONFLICT,
+                            "The active prescription could not be found."
+                    ));
+
+            List<PrescriptionItem> prescriptionItems =
+                    prescriptionItemRepository
+                            .findAllByPrescriptionPrescriptionId(
+                                    prescription.getPrescriptionId()
+                            );
+
+            if (prescriptionItems.isEmpty()
+                    || prescriptionItems.stream().anyMatch(item ->
+                    item.getDispensingStatus()
+                            != DispensingStatus.FULLY_DISPENSED
+            )) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "All prescribed medication must be fully dispensed before billing."
+                );
+            }
         }
 
         Patient patient = appointment.getPatient();

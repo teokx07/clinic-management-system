@@ -1,6 +1,7 @@
 
 package com.clinic.management.prescription.repository;
 
+import com.clinic.management.common.enums.PrescriptionStatus;
 import com.clinic.management.prescription.entity.Prescription;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
@@ -31,6 +32,12 @@ public interface PrescriptionRepository
 
     List<Prescription> findAllByAppointmentAppointmentIdOrderByVersionNumberDesc(
             Long appointmentId
+    );
+
+    List<Prescription>
+    findAllByAppointmentBranchBranchIdAndCurrentTrueAndPrescriptionStatusOrderByCreatedAtAsc(
+            Long branchId,
+            PrescriptionStatus prescriptionStatus
     );
 
 }

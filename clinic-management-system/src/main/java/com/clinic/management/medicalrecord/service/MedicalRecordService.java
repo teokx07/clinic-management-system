@@ -296,6 +296,22 @@ public class MedicalRecordService {
             );
         }
 
+        boolean hasActivePrescription = prescriptionRepository
+                .findAllByMedicalRecordMedicalRecordIdAndCurrentTrue(
+                        previousRecord.getMedicalRecordId()
+                )
+                .stream()
+                .anyMatch(prescription ->
+                        prescription.getPrescriptionStatus()
+                                == PrescriptionStatus.ACTIVE
+                );
+
+        if (hasActivePrescription) {
+            throw new IllegalStateException(
+                    "Cancel the active prescription before amending this medical record."
+            );
+        }
+
         previousRecord.setCurrent(false);
         medicalRecordRepository.save(previousRecord);
 
