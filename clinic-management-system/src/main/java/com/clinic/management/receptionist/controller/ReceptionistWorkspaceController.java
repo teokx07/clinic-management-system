@@ -169,6 +169,21 @@ public class ReceptionistWorkspaceController {
         return "receptionist/dispensing-history";
     }
 
+    @GetMapping("/receptionist/dispensing")
+    public String dispensing(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            Model model
+    ) {
+        model.addAttribute(
+                "prescriptions",
+                dispensingService.getBranchPrescriptionsForDispensing(
+                        userDetails.getUserAccount()
+                )
+        );
+
+        return "receptionist/dispensing";
+    }
+
     @GetMapping("/receptionist/billing")
     public String billing(
             @AuthenticationPrincipal CustomUserDetails userDetails,

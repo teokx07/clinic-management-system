@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Medication Dispensing Workspace</title>
+</head>
+<body>
+<main>
+    <h1>Medication Dispensing Workspace</h1>
+
+    <p>
+        Review active prescriptions from your branch and manually dispense
+        the prescribed medication.
+    </p>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <section th:if="${#lists.isEmpty(prescriptions)}">
+        <p>No active prescriptions are currently available for dispensing.</p>
+    </section>
+
+    <section th:each="prescription : ${prescriptions}">
+        <article>
+            <h2>
+                Prescription #
+                <span th:text="${prescription.prescriptionId}"></span>
+            </h2>
+
+            <p>
+                Appointment:
+                <span th:text="${prescription.appointmentId}"></span>
+            </p>
+
+            <p>
+                Doctor:
+                <span th:text="${prescription.doctorName}"></span>
+            </p>
+
+            <p>
+                Prescription version:
+                <span th:text="${prescription.versionNumber}"></span>
+            </p>
+
+            <p>
+                Created:
+                <span th:text="${prescription.createdAt}"></span>
+            </p>
+
+            <h3>Prescribed medication</h3>
+
+            <table>
+                <thead>
+                <tr>
+                    <th>Medicine</th>
+                    <th>Dosage</th>
+                    <th>Frequency</th>
+                    <th>Duration</th>
+                    <th>Prescribed quantity</th>
+                    <th>Dispensing status</th>
+                    <th>Instructions</th>
+                </tr>
+                </thead>
+
+                <tbody>
+                <tr th:each="item : ${prescription.items}">
+                    <td th:text="${item.medicationName}"></td>
+                    <td th:text="${item.dosage}"></td>
+                    <td th:text="${item.frequency}"></td>
+                    <td>
+                        <span th:text="${item.durationDays}"></span>
+                        days
+                    </td>
+                    <td>
+                        <span th:text="${item.prescribedQuantity}"></span>
+                        <span th:text="${item.medicationUnit}"></span>
+                    </td>
+                    <td th:text="${item.dispensingStatus}"></td>
+                    <td th:text="${item.instructions}"></td>
+                </tr>
+                </tbody>
+            </table>
+
+            <form class="dispenseForm"
+                  th:attr="data-prescription-id=${prescription.prescriptionId}">
+
+                <button type="submit">
+                    Dispense Prescription
+                </button>
+            </form>
+        </article>
+
+        <hr>
+    </section>
+
+    <p>
+        <a th:href="@{/receptionist/dispensing-history}">
+            View Dispensing History
+        </a>
+    </p>
+
+    <p>
+        <a th:href="@{/receptionist/dashboard}">
+            Back to Dashboard
+        </a>
+    </p>
+</main>
+
+<script>
+    function csrfHeaders() {
+        const token = document.querySelector('meta[name="_csrf"]')?.content;
+        const header = document.querySelector('meta[name="_csrf_header"]')?.content;
+
+        return token && header ? {[header]: token} : {};
+    }
+
+    document.querySelectorAll('.dispenseForm').forEach(form => {
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+
+            const prescriptionId = form.dataset.prescriptionId;
+            const button = form.querySelector('button');
+            const message = document.getElementById('message');
+
+            if (!confirm(
+                'Confirm dispensing this prescription? Stock will be deducted.'
+            )) {
+                return;
+            }
+
+            button.disabled = true;
+            message.textContent = 'Processing dispensing request...';
+
+            try {
+                const response = await fetch(
+                    `/api/receptionist/dispensing-history/prescriptions/${prescriptionId}/dispense`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            ...csrfHeaders()
+                        }
+                    }
+                );
+
+                if (!response.ok) {
+                    const error = await response.text();
+                    throw new Error(error || 'Dispensing failed.');
+                }
+
+                const records = await response.json();
+
+                if (records.length === 0) {
+                    message.textContent =
+                        'No medication was dispensed. Check available stock and prescription status.';
+                    button.disabled = false;
+                    return;
+                }
+
+                const total = records.reduce(
+                    (sum, record) => sum + record.quantityDispensed,
+                    0
+                );
+
+                message.textContent =
+                    `Dispensing completed. ${records.length} dispensing record(s) created, total quantity: ${total}.`;
+
+                location.reload();
+
+            } catch (error) {
+                message.textContent =
+                    'Unable to dispense: ' + error.message;
+
+                button.disabled = false;
+            }
+        });
+    });
+</script>
+</body>
+</html>

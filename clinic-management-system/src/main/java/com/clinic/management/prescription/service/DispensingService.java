@@ -206,6 +206,13 @@ public class DispensingService {
                 )
                 .stream()
                 .map(this::toPrescriptionResponse)
+                .filter(response ->
+                        response.getItems() != null
+                                && response.getItems().stream().anyMatch(item ->
+                                item.getDispensingStatus()
+                                        != DispensingStatus.FULLY_DISPENSED
+                        )
+                )
                 .toList();
     }
 
