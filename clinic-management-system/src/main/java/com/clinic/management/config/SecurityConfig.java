@@ -60,7 +60,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            AuthenticationProvider authenticationProvider
+            AuthenticationProvider authenticationProvider,
+            PasswordEncoder passwordEncoder
     ) throws Exception {
 
         http
@@ -209,9 +210,16 @@ public class SecurityConfig {
                                             email.trim().toLowerCase(Locale.ROOT)
                                     ).orElse(null);
 
+                                    String password = request.getParameter("password");
+
                                     if (account != null
                                             && account.getRole() == UserRole.PATIENT
-                                            && !account.isActive()) {
+                                            && !account.isActive()
+                                            && password != null
+                                            && passwordEncoder.matches(
+                                            password,
+                                            account.getPasswordHash()
+                                    )) {
 
                                         // Store a short-lived, server-side resend authorization.
                                         HttpSession session = request.getSession(true);
