@@ -240,7 +240,7 @@ public class PaymentService {
     private PaymentStatus determineSimulatedResult() {
         int randomValue = ThreadLocalRandom.current().nextInt(100);
 
-        return randomValue < 90
+        return randomValue < 95
                 ? PaymentStatus.SUCCESS
                 : PaymentStatus.FAILED;
     }
