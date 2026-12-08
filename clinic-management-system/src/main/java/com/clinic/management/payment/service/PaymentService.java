@@ -17,6 +17,7 @@ import com.clinic.management.receptionist.entity.Receptionist;
 import com.clinic.management.receptionist.repository.ReceptionistRepository;
 import com.clinic.management.patient.entity.Patient;
 import com.clinic.management.patient.repository.PatientRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,9 @@ public class PaymentService {
     private final ReceptionistRepository receptionistRepository;
     private final PatientRepository patientRepository;
     private final ApplicationEventPublisher eventPublisher;
+
+    @Value("${app.payment.simulation.success-rate:90}")
+    private int paymentSuccessRate;
 
     public PaymentService(
             PaymentRepository paymentRepository,
@@ -230,17 +234,11 @@ public class PaymentService {
         return toPaymentResponse(payment);
     }
 
-    /**
-     * Generates a simulated payment outcome on the backend.
-     * <p>
-     * 90% chance of success and 10% chance of failure.
-     * The frontend cannot choose or influence this result
-     * through a request parameter.
-     */
+    // Simulated payment result
     private PaymentStatus determineSimulatedResult() {
         int randomValue = ThreadLocalRandom.current().nextInt(100);
 
-        return randomValue < 95
+        return randomValue < paymentSuccessRate
                 ? PaymentStatus.SUCCESS
                 : PaymentStatus.FAILED;
     }
