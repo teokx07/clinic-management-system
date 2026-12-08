@@ -4,9 +4,12 @@ import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.branch.entity.Branch;
 import com.clinic.management.common.enums.DispensingStatus;
 import com.clinic.management.common.enums.PrescriptionStatus;
+import com.clinic.management.common.enums.StockMovementType;
 import com.clinic.management.common.enums.UserRole;
 import com.clinic.management.medication.entity.MedicationInventory;
+import com.clinic.management.medication.entity.StockMovement;
 import com.clinic.management.medication.repository.MedicationInventoryRepository;
+import com.clinic.management.medication.repository.StockMovementRepository;
 import com.clinic.management.prescription.dto.DispensingRecordResponse;
 import com.clinic.management.prescription.dto.PrescriptionResponse;
 import com.clinic.management.prescription.dto.PrescriptionItemResponse;
@@ -34,19 +37,22 @@ public class DispensingService {
     private final MedicationInventoryRepository medicationInventoryRepository;
     private final ReceptionistRepository receptionistRepository;
     private final PrescriptionRepository prescriptionRepository;
+    private final StockMovementRepository stockMovementRepository;
 
     public DispensingService(
             DispensingRecordRepository dispensingRecordRepository,
             PrescriptionItemRepository prescriptionItemRepository,
             MedicationInventoryRepository medicationInventoryRepository,
             ReceptionistRepository receptionistRepository,
-            PrescriptionRepository prescriptionRepository
+            PrescriptionRepository prescriptionRepository,
+            StockMovementRepository stockMovementRepository
     ) {
         this.dispensingRecordRepository = dispensingRecordRepository;
         this.prescriptionItemRepository = prescriptionItemRepository;
         this.medicationInventoryRepository = medicationInventoryRepository;
         this.receptionistRepository = receptionistRepository;
         this.prescriptionRepository = prescriptionRepository;
+        this.stockMovementRepository = stockMovementRepository;
     }
 
     public List<DispensingRecordResponse> dispensePrescription(
@@ -80,6 +86,7 @@ public class DispensingService {
         List<PrescriptionItem> items = prescriptionItemRepository
                 .findAllByPrescriptionPrescriptionId(prescription.getPrescriptionId());
         List<DispensingRecord> createdRecords = new ArrayList<>();
+        List<StockMovement> stockMovements = new ArrayList<>();
 
         for (PrescriptionItem itemSummary : items) {
             PrescriptionItem item = prescriptionItemRepository
@@ -133,9 +140,25 @@ public class DispensingService {
                     continue;
                 }
 
-                batch.setQuantityAvailable(batch.getQuantityAvailable() - quantity);
+                int quantityBefore = batch.getQuantityAvailable();
+                int quantityAfter = quantityBefore - quantity;
+
+                batch.setQuantityAvailable(quantityAfter);
+
                 createdRecords.add(new DispensingRecord(
                         item, batch, branch, receptionist, quantity
+                ));
+
+                stockMovements.add(new StockMovement(
+                        batch,
+                        branch,
+                        receptionist,
+                        StockMovementType.STOCK_REDUCED,
+                        quantityBefore,
+                        -quantity,
+                        quantityAfter,
+                        "Medication dispensed for prescription #"
+                                + prescription.getPrescriptionId()
                 ));
                 remainingToDispense -= quantity;
             }
@@ -154,6 +177,8 @@ public class DispensingService {
         if (createdRecords.isEmpty()) {
             return List.of();
         }
+
+        stockMovementRepository.saveAllAndFlush(stockMovements);
 
         return dispensingRecordRepository.saveAllAndFlush(createdRecords)
                 .stream()
