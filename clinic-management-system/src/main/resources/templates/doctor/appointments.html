@@ -86,6 +86,7 @@
                                     <button type="button"
                                             class="btn btn-outline btn-sm"
                                             onclick="openNoShowModal(this)"
+                                            th:data-appointment-id="${appointment.appointmentId}"
                                             th:data-endpoint="@{/api/doctor/appointments/{id}/no-show(id=${appointment.appointmentId})}">
                                         No-Show
                                     </button>
