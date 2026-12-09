@@ -71,8 +71,10 @@
 
     <section>
         <h2>Create prescription</h2>
-        <p>Prescription creation is available after the medical record is finalized. Medicine dispensing will start
-            automatically when the prescription is saved.</p>
+        <p>
+            Prescription creation is available after the medical record is finalized.
+            Once saved, the prescription will be available to the receptionist for dispensing.
+        </p>
         <form id="prescriptionForm">
             <label>Medicine <select id="medicationId" required>
                 <option value="">Select medicine</option>
@@ -82,7 +84,7 @@
             <label>Duration in days <input id="durationDays" type="number" min="1" required></label>
             <label>Prescribed quantity <input id="prescribedQuantity" type="number" min="1" required></label>
             <label>Instructions <input id="instructions" required></label>
-            <button type="submit">Save prescription and dispense automatically</button>
+            <button type="submit">Save prescription</button>
         </form>
         <div>
             <h3>Amend current prescription</h3>
@@ -424,7 +426,8 @@
             });
 
             document.getElementById('prescriptionResult').textContent =
-                'Prescription #' + prescription.prescriptionId + ' saved successfully.';
+                'Prescription #' + prescription.prescriptionId +
+                ' saved successfully. It is now available for receptionist dispensing.';
 
             await loadPrescriptionHistory();
 
