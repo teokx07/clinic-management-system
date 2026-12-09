@@ -19,7 +19,9 @@
                 </button>
                 <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
             </div>
-            <a th:href="@{/patient/dashboard}" class="btn btn-outline btn-sm">Dashboard</a>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${patient.fullName}">Patient</strong>
+            </div>
         </header>
 
         <main class="content-container">

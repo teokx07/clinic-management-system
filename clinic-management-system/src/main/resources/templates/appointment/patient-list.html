@@ -19,7 +19,9 @@
                 </button>
                 <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
             </div>
-            <a th:href="@{/patient/appointments/book}" class="btn btn-primary btn-sm">+ Book Appointment</a>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${patient.fullName}">Patient</strong>
+            </div>
         </header>
 
         <main class="content-container">
@@ -31,7 +33,6 @@
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <a th:href="@{/patient/appointments/book}" class="btn btn-primary">Book Appointment</a>
-                    <a th:href="@{/patient/dashboard}" class="btn btn-outline">Dashboard</a>
                 </div>
             </div>
 
