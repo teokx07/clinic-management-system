@@ -21,7 +21,10 @@
                 </button>
                 <span style="font-weight:600; color:var(--blue-900);">Receptionist Portal</span>
             </div>
-            <a th:href="@{/receptionist/dispensing-history}" class="btn btn-outline btn-sm">Dispensing History</a>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${receptionist.fullName}">Receptionist
+                Name</strong>
+            </div>
         </header>
 
         <main class="content-container">

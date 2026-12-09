@@ -22,8 +22,10 @@
                 </button>
                 <span style="font-weight:600; color:var(--blue-900);">Receptionist Portal</span>
             </div>
-            <a th:href="@{/receptionist/appointments/book}" class="btn btn-primary btn-sm">+ Book Patient
-                Appointment</a>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${receptionist.fullName}">Receptionist
+                Name</strong>
+            </div>
         </header>
 
         <main class="content-container">
@@ -34,7 +36,6 @@
                 </div>
                 <div style="display:flex; gap:10px; flex-wrap:wrap;">
                     <a th:href="@{/receptionist/appointments/book}" class="btn btn-primary">Book Patient Appointment</a>
-                    <a th:href="@{/receptionist/dashboard}" class="btn btn-outline">Dashboard</a>
                 </div>
             </div>
 
