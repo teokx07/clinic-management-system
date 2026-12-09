@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Appointments | Clinic123</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/appointment-actions.css}">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
 </head>
 <body>
 
@@ -139,7 +142,68 @@
     </div>
 </div>
 
+<!-- Patient Appointment Cancellation Modal -->
+<div id="patientCancelModal"
+     class="modal-overlay"
+     style="display:none;">
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="patientCancelTitle">
+
+        <div class="modal-header">
+            <h2 id="patientCancelTitle">Cancel Appointment</h2>
+
+            <button type="button"
+                    class="modal-close"
+                    onclick="closePatientCancelModal()"
+                    aria-label="Close">
+                &times;
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <p>Please provide a reason for cancelling this appointment.</p>
+
+            <div class="form-group">
+                <label for="patientCancelReason" class="form-label">
+                    Reason <span style="color:var(--danger-txt);">*</span>
+                </label>
+
+                <textarea id="patientCancelReason"
+                          class="form-control"
+                          rows="4"
+                          maxlength="500"
+                          required
+                          placeholder="Enter the reason..."></textarea>
+            </div>
+
+            <p id="patientCancelError"
+               style="display:none; color:var(--danger-txt);">
+            </p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button"
+                    class="btn btn-outline"
+                    onclick="closePatientCancelModal()">
+                Back
+            </button>
+
+            <button type="button"
+                    id="confirmPatientCancel"
+                    class="btn btn-danger"
+                    onclick="confirmPatientCancel()">
+                Confirm Cancellation
+            </button>
+        </div>
+
+    </div>
+</div>
+
 <script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/appointment-actions.js}"></script>
 </body>
 </html>
 
