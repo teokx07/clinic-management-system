@@ -35,6 +35,16 @@
             <button type="submit">Create medical record</button>
         </form>
         <p>Medical record ID: <strong id="medicalRecordId">Not created</strong></p>
+        <div>
+            <label for="amendmentReason">Amendment reason</label>
+            <textarea id="amendmentReason"
+                      maxlength="500"
+                      placeholder="Explain why this medical record needs amendment"></textarea>
+
+            <button type="button" id="amendMedicalRecord" disabled>
+                Amend finalized medical record
+            </button>
+        </div>
     </section>
 
     <section>
@@ -170,6 +180,7 @@
         const recordForm = document.getElementById('recordForm');
         const finalizeButton = document.getElementById('finalizeRecord');
         const noMedicationButton = document.getElementById('noMedicationNeeded');
+        const amendButton = document.getElementById('amendMedicalRecord');
 
         medicalRecordId = null;
         recordForm.reset();
@@ -177,6 +188,8 @@
         document.getElementById('medicalRecordId').textContent = 'Not created';
         finalizeButton.disabled = true;
         noMedicationButton.disabled = true;
+        amendButton.disabled = true;
+        document.getElementById('amendmentReason').value = '';
 
         if (!appointmentId) return;
 
@@ -214,6 +227,7 @@
             });
 
             finalizeButton.disabled = !isDraft;
+            amendButton.disabled = !isFinalized;
 
             noMedicationButton.disabled =
                 !isFinalized || currentRecord.medicationDecision !== 'PENDING';
@@ -225,6 +239,48 @@
             message.textContent = 'Unable to load medical record: ' + error.message;
         }
     }
+
+    document.getElementById('amendMedicalRecord').addEventListener('click', async () => {
+        if (!medicalRecordId) {
+            message.textContent = 'Select an existing medical record first.';
+            return;
+        }
+
+        const changeReason = document.getElementById('amendmentReason').value.trim();
+
+        if (!changeReason) {
+            message.textContent = 'Please provide a reason for the amendment.';
+            return;
+        }
+
+        const data = {
+            symptoms: document.getElementById('recordForm').elements.symptoms.value,
+            diagnosis: document.getElementById('recordForm').elements.diagnosis.value,
+            treatmentPlan: document.getElementById('recordForm').elements.treatmentPlan.value,
+            doctorNotes: document.getElementById('recordForm').elements.doctorNotes.value,
+            changeReason: changeReason
+        };
+
+        try {
+            const amendedRecord = await request(
+                '/api/doctor/medical-records/' + medicalRecordId + '/amend',
+                {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                }
+            );
+
+            message.textContent =
+                'Medical record amended successfully. New version: ' +
+                amendedRecord.versionNumber;
+
+            await loadMedicalRecord();
+
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    });
 
     appointmentSelect.addEventListener('change', async () => {
         await loadMedicalRecord();
