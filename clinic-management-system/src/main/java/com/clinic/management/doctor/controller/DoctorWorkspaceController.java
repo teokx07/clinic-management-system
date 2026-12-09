@@ -27,8 +27,8 @@ public class DoctorWorkspaceController {
         this.appointmentService = appointmentService;
     }
 
-    @GetMapping("/doctor/clinical-workspace")
-    public String clinicalWorkspace(
+    @GetMapping("/doctor/medical-records")
+    public String medicalRecords(
             @RequestParam(required = false)
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @AuthenticationPrincipal CustomUserDetails userDetails,
@@ -41,6 +41,23 @@ public class DoctorWorkspaceController {
         model.addAttribute("appointments", appointmentService.getDoctorAppointments(
                 doctor.doctorId(), selectedDate, userDetails.getUserAccount()
         ));
-        return "doctor/clinical-workspace";
+        return "doctor/medical-records";
+    }
+
+    @GetMapping("/doctor/prescriptions")
+    public String prescriptions(
+            @RequestParam(required = false)
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            Model model
+    ) {
+        LocalDate selectedDate = date == null ? LocalDate.now() : date;
+        DoctorResponse doctor = doctorService.getDoctorByAccount(userDetails.getId());
+        model.addAttribute("doctor", doctor);
+        model.addAttribute("selectedDate", selectedDate);
+        model.addAttribute("appointments", appointmentService.getDoctorAppointments(
+                doctor.doctorId(), selectedDate, userDetails.getUserAccount()
+        ));
+        return "doctor/prescriptions";
     }
 }

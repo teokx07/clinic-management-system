@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Medical Records | Clinic123</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/clinical-workspace.css}">
+</head>
+
+<body>
+<div class="app-shell">
+
+    <div th:replace="~{fragments/doctor-sidebar :: doctorSidebar}"></div>
+
+    <div class="main-wrapper">
+
+        <header class="topbar">
+            <div style="display:flex;align-items:center;gap:12px">
+                <button
+                        class="mobile-menu-btn"
+                        data-sidebar-toggle
+                        aria-label="Open navigation">
+                    &#9776;
+                </button>
+
+                <strong style="color:var(--blue-900)">Doctor Portal</strong>
+            </div>
+
+            <span style="font-size:14px;color:var(--text-secondary)">
+        Dr.
+        <strong th:text="${doctor.fullName}">Doctor</strong>
+      </span>
+        </header>
+
+        <main class="content-container clinical-page">
+
+            <div class="page-header">
+                <div>
+                    <div class="section-kicker">Clinical workspace</div>
+
+                    <h1 class="page-title">Medical Records</h1>
+
+                    <p class="page-subtitle">
+                        Document the consultation, request clinical tests and finalize
+                        the clinical record.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Clinical workspace navigation -->
+            <nav class="clinical-tabs" aria-label="Clinical workspace sections">
+
+                <a class="active" th:href="@{/doctor/medical-records}">
+                    ▤ Medical Records
+                </a>
+
+                <a th:href="@{/doctor/prescriptions}">
+                    ＋ Prescriptions
+                </a>
+
+            </nav>
+
+            <!-- Date and toolbar -->
+            <div class="clinical-toolbar">
+
+                <div class="form-group">
+                    <label class="form-label" for="visitDate">
+                        Appointment date
+                    </label>
+
+                    <form
+                            method="get"
+                            th:action="@{/doctor/medical-records}">
+
+                        <input
+                                id="visitDate"
+                                type="date"
+                                name="date"
+                                th:value="${selectedDate}"
+                                onchange="this.form.submit()">
+
+                    </form>
+                </div>
+
+                <div class="clinical-actions">
+          <span class="badge badge-info">
+            Doctor workspace
+          </span>
+
+                    <a
+                            class="btn btn-outline"
+                            th:href="@{/doctor/dashboard}">
+                        Back to dashboard
+                    </a>
+                </div>
+
+            </div>
+
+            <div class="clinical-layout">
+
+                <!-- Left column -->
+                <aside class="clinical-stack">
+
+                    <!-- Appointment selection -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <div>
+                                <div class="section-kicker">Step 01</div>
+                                <h2 class="card-title">Select appointment</h2>
+                            </div>
+                        </div>
+
+                        <label class="form-label" for="appointmentId">
+                            Today's appointments
+                        </label>
+
+                        <select id="appointmentId" class="form-control">
+
+                            <option value="">
+                                Choose a patient visit
+                            </option>
+
+                            <option
+                                    th:each="a : ${appointments}"
+                                    th:value="${a.appointmentId}"
+                                    th:text="${'#' + a.appointmentId + ' · ' + a.patientName + ' · ' + a.startTime + ' · ' + a.status}">
+                            </option>
+
+                        </select>
+
+                        <p class="clinical-help">
+                            Select the visit before creating or updating a record.
+                        </p>
+
+                    </section>
+
+                    <!-- Workflow information -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <h2 class="card-title">Record workflow</h2>
+                        </div>
+
+                        <div class="workflow-step">
+                            <span class="step-no">1</span>
+
+                            <div>
+                                <strong>Write consultation</strong>
+                                <span>Symptoms, diagnosis and plan</span>
+                            </div>
+                        </div>
+
+                        <div class="workflow-step">
+                            <span class="step-no">2</span>
+
+                            <div>
+                                <strong>Request clinical tests</strong>
+                                <span>Review recorded results</span>
+                            </div>
+                        </div>
+
+                        <div class="workflow-step">
+                            <span class="step-no">3</span>
+
+                            <div>
+                                <strong>Finalize record</strong>
+                                <span>
+                  Locks the clinical note for prescription workflow
+                </span>
+                            </div>
+                        </div>
+
+                    </section>
+
+                </aside>
+
+                <!-- Right column -->
+                <div class="clinical-stack">
+
+                    <!-- Consultation notes -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <div>
+                                <div class="section-kicker">Step 02</div>
+                                <h2 class="card-title">Consultation notes</h2>
+                            </div>
+
+                            <span class="badge badge-warning">Draft</span>
+                        </div>
+
+                        <form id="recordForm" class="clinical-form-grid">
+
+                            <div class="form-group full">
+
+                                <label class="form-label">
+                                    Symptoms
+                                </label>
+
+                                <textarea
+                                        name="symptoms"
+                                        required
+                                        placeholder="Describe the patient's reported symptoms…">
+                </textarea>
+
+                            </div>
+
+                            <div class="form-group full">
+
+                                <label class="form-label">
+                                    Diagnosis
+                                </label>
+
+                                <textarea
+                                        name="diagnosis"
+                                        required
+                                        placeholder="Enter the clinical diagnosis…">
+                </textarea>
+
+                            </div>
+
+                            <div class="form-group full">
+
+                                <label class="form-label">
+                                    Treatment plan
+                                </label>
+
+                                <textarea
+                                        name="treatmentPlan"
+                                        placeholder="Document the proposed treatment and follow-up…">
+                </textarea>
+
+                            </div>
+
+                            <div class="form-group full">
+
+                                <label class="form-label">
+                                    Doctor notes
+                                </label>
+
+                                <textarea
+                                        name="doctorNotes"
+                                        placeholder="Additional clinical notes…">
+                </textarea>
+
+                            </div>
+
+                            <div class="full clinical-actions">
+
+                                <button
+                                        class="btn btn-primary"
+                                        type="submit">
+                                    Save medical record
+                                </button>
+
+                                <span class="clinical-help">
+                  Record ID:
+                  <strong id="medicalRecordId">Not created</strong>
+                </span>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                    <!-- Clinical tests -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <div>
+                                <div class="section-kicker">Step 03</div>
+                                <h2 class="card-title">Required clinical tests</h2>
+                            </div>
+                        </div>
+
+                        <p class="clinical-help" style="margin:0 0 14px">
+                            Choose the tests needed for this consultation.
+                        </p>
+
+                        <div id="testTypes" class="test-list">
+                            Loading test catalogue…
+                        </div>
+
+                        <div class="clinical-actions" style="margin-top:16px">
+
+                            <button
+                                    type="button"
+                                    class="btn btn-secondary"
+                                    id="orderTests">
+                                Save test requests
+                            </button>
+
+                        </div>
+
+                        <div class="card-header" style="margin-top:20px">
+                            <h3 class="card-title">Test requests and results</h3>
+                        </div>
+
+                        <div id="orderedTests" class="clinical-help">
+                            Choose an appointment to load tests.
+                        </div>
+
+                    </section>
+
+                    <!-- Finalize medical record -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <div>
+                                <div class="section-kicker">Final step</div>
+                                <h2 class="card-title">Finalize medical record</h2>
+                            </div>
+                        </div>
+
+                        <p class="clinical-help" style="margin:0 0 14px">
+                            Review the consultation and test results before finalizing.
+                            A finalized record is required before a prescription can
+                            be created.
+                        </p>
+
+                        <button
+                                type="button"
+                                class="btn btn-primary"
+                                id="finalizeRecord">
+                            Finalize record
+                        </button>
+
+                    </section>
+
+                    <p
+                            id="recordMessage"
+                            class="clinical-status"
+                            role="status"
+                            aria-live="polite">
+                    </p>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/medical-records.js}"></script>
+
+</body>
+</html>

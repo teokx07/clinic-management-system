@@ -33,9 +33,6 @@
                     <h1 class="page-title">My Appointments</h1>
                     <p class="page-subtitle">Confirmed patient appointments and consultation schedule.</p>
                 </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <a th:href="@{/doctor/clinical-workspace}" class="btn btn-primary">Clinical Workspace</a>
-                </div>
             </div>
 
             <section class="card">
@@ -77,7 +74,7 @@
                             <td><span class="badge badge-green" th:text="${appointment.status}"></span></td>
                             <td>
                                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                    <a th:href="@{/doctor/clinical-workspace}"
+                                    <a th:href="@{/doctor/medical-records}"
                                        class="btn btn-outline btn-sm">
                                         Consult
                                     </a>

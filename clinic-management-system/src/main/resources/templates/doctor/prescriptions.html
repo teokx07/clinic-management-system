@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
+
+    <title>Prescriptions | Clinic123</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/clinical-workspace.css}">
+</head>
+
+<body>
+<div class="app-shell">
+
+    <div th:replace="~{fragments/doctor-sidebar :: doctorSidebar}"></div>
+
+    <div class="main-wrapper">
+
+        <header class="topbar">
+
+            <div style="display:flex;align-items:center;gap:12px">
+
+                <button
+                        class="mobile-menu-btn"
+                        data-sidebar-toggle
+                        aria-label="Open navigation">
+                    &#9776;
+                </button>
+
+                <strong style="color:var(--blue-900)">
+                    Doctor Portal
+                </strong>
+
+            </div>
+
+            <span style="font-size:14px;color:var(--text-secondary)">
+        Dr.
+        <strong th:text="${doctor.fullName}">Doctor</strong>
+      </span>
+
+        </header>
+
+        <main class="content-container clinical-page">
+
+            <!-- Page heading -->
+            <div class="page-header">
+
+                <div>
+                    <div class="section-kicker">Clinical workspace</div>
+
+                    <h1 class="page-title">Prescriptions</h1>
+
+                    <p class="page-subtitle">
+                        Create a prescription from a finalized medical record and
+                        review the dispensing handoff.
+                    </p>
+                </div>
+
+            </div>
+
+            <!-- Clinical workspace navigation -->
+            <nav class="clinical-tabs" aria-label="Clinical workspace sections">
+
+                <a th:href="@{/doctor/medical-records}">
+                    ▤ Medical Records
+                </a>
+
+                <a class="active" th:href="@{/doctor/prescriptions}">
+                    ＋ Prescriptions
+                </a>
+
+            </nav>
+
+            <div class="clinical-layout">
+
+                <!-- Left column -->
+                <aside class="clinical-stack">
+
+                    <!-- Consultation selection -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <h2 class="card-title">Consultation</h2>
+                        </div>
+
+                        <div class="form-group">
+
+                            <label class="form-label" for="appointmentId">
+                                Appointment
+                            </label>
+
+                            <select id="appointmentId" class="form-control">
+
+                                <option value="">
+                                    Select appointment
+                                </option>
+
+                                <option
+                                        th:each="a : ${appointments}"
+                                        th:value="${a.appointmentId}"
+                                        th:text="${'#' + a.appointmentId + ' · ' + a.patientName + ' · ' + a.startTime}">
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="section-kicker" style="margin-top:18px">
+                            Eligible medical records
+                        </div>
+
+                        <div id="recordChoices" class="clinical-help">
+                            Select an appointment to load finalized records.
+                        </div>
+
+                    </section>
+
+                    <!-- Prescription workflow -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <h2 class="card-title">Before you prescribe</h2>
+                        </div>
+
+                        <div class="workflow-step">
+
+                            <span class="step-no">1</span>
+
+                            <div>
+                                <strong>Select the correct visit</strong>
+                                <span>Confirm the appointment and patient.</span>
+                            </div>
+
+                        </div>
+
+                        <div class="workflow-step">
+
+                            <span class="step-no">2</span>
+
+                            <div>
+                                <strong>Choose finalized record</strong>
+                                <span>Only finalized records can be used.</span>
+                            </div>
+
+                        </div>
+
+                        <div class="workflow-step">
+
+                            <span class="step-no">3</span>
+
+                            <div>
+                                <strong>Enter each medicine</strong>
+                                <span>
+                  Complete dosage, frequency, duration and instructions.
+                </span>
+                            </div>
+
+                        </div>
+
+                    </section>
+
+                </aside>
+
+                <!-- Right column -->
+                <div class="clinical-stack">
+
+                    <!-- Medicine orders -->
+                    <section class="card">
+
+                        <div class="card-header">
+
+                            <div>
+                                <div class="section-kicker">
+                                    Prescription details
+                                </div>
+
+                                <h2 class="card-title">
+                                    Medicine orders
+                                </h2>
+                            </div>
+
+                            <span class="badge badge-info">
+                New prescription
+              </span>
+
+                        </div>
+
+                        <form id="prescriptionForm">
+
+                            <div id="prescriptionItems"></div>
+
+                            <div class="clinical-actions" style="margin-top:16px">
+
+                                <button
+                                        type="button"
+                                        class="btn btn-secondary"
+                                        id="addMedicine">
+                                    ＋ Add another medicine
+                                </button>
+
+                                <button
+                                        type="submit"
+                                        class="btn btn-primary">
+                                    Save prescription
+                                </button>
+
+                            </div>
+
+                        </form>
+
+                    </section>
+
+                    <!-- Dispensing information -->
+                    <section class="card">
+
+                        <div class="card-header">
+                            <h2 class="card-title">Dispensing</h2>
+                        </div>
+
+                        <p class="clinical-help">
+                            After the prescription is saved, the existing application
+                            service processes its dispensing workflow. Confirm the
+                            returned prescription status and dispensing history before
+                            telling the patient the medicines are ready.
+                        </p>
+
+                    </section>
+
+                    <p
+                            id="prescriptionMessage"
+                            class="clinical-status"
+                            role="status"
+                            aria-live="polite">
+                    </p>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/prescriptions.js}"></script>
+
+</body>
+</html>

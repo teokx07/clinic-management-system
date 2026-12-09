@@ -1,0 +1,337 @@
+
+.clinical-page {
+    max-width: 1280px;
+}
+
+.clinical-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+.clinical-toolbar .form-group {
+    margin: 0;
+    min-width: 220px;
+}
+
+.clinical-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 6px;
+    background: #eaf1fa;
+    border-radius: 10px;
+    width: max-content;
+    margin-bottom: 22px;
+}
+
+.clinical-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border-radius: 7px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.clinical-tabs a.active {
+    background: #fff;
+    color: var(--blue-700);
+    box-shadow: var(--shadow-xs);
+}
+
+.clinical-layout {
+    display: grid;
+    grid-template-columns:minmax(260px, .78fr) minmax(0, 2fr);
+    gap: 20px;
+    align-items: start;
+}
+
+.clinical-stack {
+    display: grid;
+    gap: 18px;
+    min-width: 0;
+}
+
+.patient-queue {
+    display: grid;
+    gap: 8px;
+}
+
+.patient-option {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 13px 14px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all var(--transition);
+}
+
+.patient-option:hover, .patient-option.selected {
+    border-color: var(--blue-500);
+    background: var(--blue-50);
+}
+
+.patient-option strong {
+    display: block;
+    color: var(--blue-900);
+    font-size: 14px;
+}
+
+.patient-option span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+.patient-summary {
+    display: grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.summary-item {
+    padding: 12px;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.summary-item small {
+    display: block;
+    color: var(--text-muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: .04em;
+}
+
+.summary-item strong {
+    display: block;
+    margin-top: 4px;
+    color: var(--blue-900);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.section-kicker {
+    color: var(--blue-600);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    font-size: 11px;
+    font-weight: 800;
+    margin-bottom: 5px;
+}
+
+.clinical-section-title {
+    color: var(--blue-900);
+    font-size: 17px;
+    font-weight: 750;
+}
+
+.clinical-help {
+    color: var(--text-muted);
+    font-size: 13px;
+    margin-top: 4px;
+}
+
+.clinical-form-grid {
+    display: grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+}
+
+.clinical-form-grid .full {
+    grid-column: 1/-1;
+}
+
+.clinical-form-grid textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+.clinical-actions {
+    display: flex;
+    gap: 9px;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.clinical-status {
+    min-height: 22px;
+    color: var(--text-secondary);
+    font-size: 13px;
+    margin-top: 10px;
+}
+
+.clinical-status.error {
+    color: var(--danger-txt);
+}
+
+.clinical-status.success {
+    color: var(--success-txt);
+}
+
+.test-list {
+    display: grid;
+    grid-template-columns:repeat(auto-fit, minmax(190px, 1fr));
+    gap: 9px;
+}
+
+.test-choice {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px;
+}
+
+.test-choice input {
+    width: auto;
+    accent-color: var(--blue-600);
+}
+
+.test-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+}
+
+.test-row:last-child {
+    border-bottom: 0;
+}
+
+.workflow-step {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    padding: 12px 0;
+}
+
+.workflow-step .step-no {
+    flex: 0 0 28px;
+    height: 28px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: var(--blue-50);
+    color: var(--blue-700);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.workflow-step strong {
+    display: block;
+    color: var(--blue-900);
+    font-size: 13px;
+}
+
+.workflow-step span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 2px;
+}
+
+.rx-item {
+    display: grid;
+    grid-template-columns:1.3fr 1fr 1fr .7fr .8fr 1.3fr auto;
+    gap: 9px;
+    align-items: end;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.rx-item .form-group {
+    margin: 0;
+    min-width: 0;
+}
+
+.rx-item label {
+    font-size: 11px;
+}
+
+.rx-item .btn {
+    padding: 9px 11px;
+}
+
+.rx-record-option {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin: 8px 0;
+}
+
+.rx-record-option input {
+    margin-top: 4px;
+}
+
+.rx-record-option strong {
+    display: block;
+    color: var(--blue-900);
+    font-size: 13px;
+}
+
+.rx-record-option span {
+    display: block;
+    color: var(--text-muted);
+    font-size: 12px;
+    margin-top: 3px;
+}
+
+@media (max-width: 900px) {
+    .clinical-layout {
+        grid-template-columns:1fr;
+    }
+
+    .rx-item {
+        grid-template-columns:repeat(2, minmax(0, 1fr));
+    }
+
+    .rx-item .rx-remove {
+        grid-column: 2;
+        justify-self: end;
+    }
+}
+
+@media (max-width: 600px) {
+    .clinical-tabs {
+        width: 100%;
+    }
+
+    .clinical-tabs a {
+        flex: 1;
+        justify-content: center;
+        padding: 9px 7px;
+    }
+
+    .clinical-form-grid, .patient-summary {
+        grid-template-columns:1fr;
+    }
+
+    .rx-item {
+        grid-template-columns:1fr 1fr;
+    }
+
+    .rx-item .form-group:first-child, .rx-item .form-group:last-of-type {
+        grid-column: 1/-1;
+    }
+}
