@@ -1,0 +1,291 @@
+/* ==========================================================================
+   Appointment Booking Page
+   ========================================================================== */
+
+.booking-content {
+    max-width: 1100px;
+}
+
+.booking-branch {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    background: var(--blue-50);
+    border: 1px solid var(--blue-100);
+    border-radius: var(--radius-md);
+}
+
+.branch-icon {
+    width: 42px;
+    height: 42px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    background: var(--bg-surface);
+    color: var(--blue-700);
+    border: 1px solid var(--blue-100);
+    border-radius: var(--radius-md);
+    font-size: 22px;
+}
+
+.booking-branch > div:last-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.branch-label {
+    color: var(--text-muted);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.booking-branch strong {
+    color: var(--blue-900);
+    font-size: 15px;
+}
+
+.booking-card {
+    margin-bottom: 22px;
+    padding: 26px;
+}
+
+.booking-card-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 20px;
+    margin-bottom: 22px;
+    border-bottom: 1px solid var(--border);
+}
+
+.step-number {
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--blue-50);
+    color: var(--blue-700);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.booking-card-header .card-title {
+    font-size: 17px;
+}
+
+.section-description {
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.booking-card .form-group {
+    margin-bottom: 20px;
+}
+
+.patient-search-row {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.patient-search-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.patient-search-row button {
+    flex-shrink: 0;
+}
+
+.booking-message {
+    margin-top: 10px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+.booking-message:empty {
+    display: none;
+}
+
+.patient-results {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.patient-result {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+    transition: border-color var(--transition), background var(--transition);
+}
+
+.patient-result:hover {
+    border-color: var(--blue-500);
+    background: var(--bg-subtle);
+}
+
+.patient-result-info {
+    min-width: 0;
+}
+
+.patient-result-name {
+    color: var(--blue-900);
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.patient-result-meta {
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.patient-result .btn {
+    flex-shrink: 0;
+}
+
+.selected-patient {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 16px;
+    padding: 16px;
+    border: 1px solid var(--success-bdr);
+    border-radius: var(--radius-md);
+    background: var(--success-bg);
+}
+
+.selected-patient[hidden] {
+    display: none;
+}
+
+.selected-patient-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.selected-indicator {
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--bg-surface);
+    color: var(--success-txt);
+    font-weight: 700;
+}
+
+.selected-patient-heading strong {
+    color: var(--success-txt);
+    font-size: 14px;
+}
+
+.selected-patient-heading p {
+    margin-top: 3px;
+    color: var(--text-secondary);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.booking-form-grid {
+    align-items: end;
+}
+
+.availability-button {
+    width: 100%;
+    min-height: 42px;
+}
+
+.appointment-extra-fields {
+    margin-top: 4px;
+}
+
+.field-hint {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.booking-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 20px;
+    margin-top: 22px;
+    border-top: 1px solid var(--border);
+}
+
+.booking-footer .btn {
+    min-width: 130px;
+}
+
+.booking-footer button:disabled,
+.patient-search-row button:disabled,
+.availability-button:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+@media (max-width: 640px) {
+    .booking-card {
+        padding: 18px;
+    }
+
+    .booking-card-header {
+        gap: 11px;
+    }
+
+    .patient-search-row {
+        flex-direction: column;
+    }
+
+    .patient-search-row button {
+        width: 100%;
+    }
+
+    .patient-result {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .patient-result .btn {
+        width: 100%;
+    }
+
+    .selected-patient {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .selected-patient > button {
+        width: 100%;
+    }
+
+    .booking-footer {
+        flex-direction: column-reverse;
+    }
+
+    .booking-footer .btn {
+        width: 100%;
+    }
+}

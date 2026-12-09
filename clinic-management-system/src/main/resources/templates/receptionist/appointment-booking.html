@@ -3,436 +3,236 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Book Patient Appointment</title>
+    <title>Book Patient Appointment | Clinic123</title>
+
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/appointment-booking.css}">
+
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
 </head>
 <body>
 
-<main id="bookingPage"
-      th:attr="data-branch-id=${branch.branchId},
-               data-search-url=@{/api/receptionist/patients},
-               data-availability-url=@{/api/receptionist/appointments/available-times},
-               data-booking-url=@{/api/receptionist/appointments}">
-
-    <h1>Book Patient Appointment</h1>
-
-    <p>
-        Branch:
-        <strong th:text="${branch.branchName}">Branch</strong>
-    </p>
-
-    <section>
-        <h2>1. Select Patient</h2>
-
-        <label for="patientName">Patient name</label>
-        <input type="text" id="patientName"
-               placeholder="Enter patient name">
-
-        <button type="button" id="searchPatientButton">
-            Search Patient
-        </button>
-
-        <div id="patientSearchMessage" role="status"></div>
-        <div id="patientResults"></div>
-
-        <div id="selectedPatientSection" hidden>
-            <h3>Selected Patient</h3>
-            <p id="selectedPatientDetails"></p>
-            <button type="button" id="changePatientButton">
-                Change Patient
-            </button>
-        </div>
-    </section>
-
-    <hr>
-
-    <section>
-        <h2>2. Appointment Details</h2>
-
-        <label for="doctor">Doctor</label>
-        <select id="doctor" required>
-            <option value="">Select doctor</option>
-            <option th:each="doctor : ${doctors}"
-                    th:value="${doctor.doctorId}"
-                    th:text="${doctor.fullName + ' - ' + doctor.specialisation}">
-            </option>
-        </select>
-
-        <br><br>
-
-        <label for="appointmentDate">Appointment date</label>
-        <input type="date" id="appointmentDate"
-               th:attr="min=${minimumDate}" required>
-
-        <br><br>
-
-        <label for="visitType">Visit duration</label>
-        <select id="visitType" required>
-            <option value="">Select visit duration</option>
-            <option th:each="visitType : ${visitTypes}"
-                    th:value="${visitType.name()}"
-                    th:text="${visitType.name() == 'STANDARD' ? 'Standard (15 minutes)' : 'Long (30 minutes)'}">
-            </option>
-        </select>
-
-        <br><br>
-
-        <button type="button" id="findTimesButton">
-            Find Available Times
-        </button>
-
-        <div id="availabilityMessage" role="status"></div>
-
-        <br>
-
-        <label for="startTime">Available time</label>
-        <select id="startTime" required disabled>
-            <option value="">Find available times first</option>
-        </select>
-
-        <br><br>
-
-        <label for="appointmentType">Appointment type</label>
-        <select id="appointmentType" required>
-            <option value="">Select appointment type</option>
-            <option th:each="appointmentType : ${appointmentTypes}"
-                    th:value="${appointmentType.name()}"
-                    th:text="${appointmentType.name() == 'WALK_IN' ? 'Walk-in' : 'Scheduled'}">
-            </option>
-        </select>
-
-        <br><br>
-
-        <label for="reason">Reason for visit</label>
-        <textarea id="reason"
-                  rows="3"
-                  maxlength="500"
-                  required
-                  placeholder="Enter reason for visit"></textarea>
-
-        <br><br>
-
-        <button type="button" id="bookAppointmentButton">
-            Book Appointment
-        </button>
-
-        <div id="bookingMessage" role="status"></div>
-    </section>
-
-    <hr>
-
-    <a th:href="@{/receptionist/appointments}">
-        Back to Appointments
-    </a>
-
-    <br><br>
-
-    <a th:href="@{/receptionist/dashboard}">
-        Dashboard
-    </a>
-
-</main>
-
-<script>
-    const bookingPage = document.getElementById("bookingPage");
-
-    const branchId = bookingPage.dataset.branchId;
-    const searchUrl = bookingPage.dataset.searchUrl;
-    const availabilityUrl = bookingPage.dataset.availabilityUrl;
-    const bookingUrl = bookingPage.dataset.bookingUrl;
-
-    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
-    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
-
-    let selectedPatientEmail = null;
-
-    const patientNameInput = document.getElementById("patientName");
-    const patientResults = document.getElementById("patientResults");
-    const patientSearchMessage = document.getElementById("patientSearchMessage");
-
-    const selectedPatientSection =
-        document.getElementById("selectedPatientSection");
-
-    const selectedPatientDetails =
-        document.getElementById("selectedPatientDetails");
-
-    const doctorSelect = document.getElementById("doctor");
-    const appointmentDateInput =
-        document.getElementById("appointmentDate");
-
-    const visitTypeSelect = document.getElementById("visitType");
-    const startTimeSelect = document.getElementById("startTime");
-    const appointmentTypeSelect =
-        document.getElementById("appointmentType");
-
-    const availabilityMessage =
-        document.getElementById("availabilityMessage");
-
-    const bookingMessage =
-        document.getElementById("bookingMessage");
-
-    async function readResponse(response) {
-        const responseText = await response.text();
-
-        if (!response.ok) {
-            try {
-                const errorData = JSON.parse(responseText);
-                throw new Error(
-                    errorData.message || errorData.detail || "Request failed."
-                );
-            } catch (error) {
-                if (error instanceof SyntaxError) {
-                    throw new Error(responseText || "Request failed.");
-                }
-                throw error;
-            }
-        }
-
-        if (!responseText) {
-            return null;
-        }
-
-        return JSON.parse(responseText);
-    }
-
-    function clearAvailableTimes(message) {
-        startTimeSelect.innerHTML = "";
-        startTimeSelect.add(new Option(
-            message || "Find available times first",
-            ""
-        ));
-        startTimeSelect.disabled = true;
-    }
-
-    document.getElementById("searchPatientButton")
-        .addEventListener("click", async function () {
-            const name = patientNameInput.value.trim();
-
-            patientResults.innerHTML = "";
-            patientSearchMessage.textContent = "";
-            selectedPatientEmail = null;
-            selectedPatientSection.hidden = true;
-
-            if (!name) {
-                patientSearchMessage.textContent =
-                    "Please enter a patient name.";
-                return;
-            }
-
-            patientSearchMessage.textContent = "Searching...";
-
-            try {
-                const response = await fetch(
-                    searchUrl + "?name=" + encodeURIComponent(name),
-                    {
-                        method: "GET",
-                        credentials: "same-origin"
-                    }
-                );
-
-                const patients = await readResponse(response);
-
-                patientSearchMessage.textContent = "";
-
-                if (!patients || patients.length === 0) {
-                    patientSearchMessage.textContent =
-                        "No matching patients found.";
-                    return;
-                }
-
-                patients.forEach(function (patient) {
-                    const button = document.createElement("button");
-                    button.type = "button";
-
-                    button.textContent =
-                        patient.fullName +
-                        " | " + (patient.email || "No email") +
-                        " | " + (patient.phone || "No phone");
-
-                    button.addEventListener("click", function () {
-                        selectedPatientEmail = patient.email;
-
-                        selectedPatientDetails.textContent =
-                            patient.fullName +
-                            " | " + (patient.email || "No email") +
-                            " | " + (patient.phone || "No phone");
-
-                        selectedPatientSection.hidden = false;
-                        patientResults.innerHTML = "";
-                        patientSearchMessage.textContent =
-                            "Patient selected.";
-
-                        clearAvailableTimes();
-                    });
-
-                    const result = document.createElement("p");
-                    result.appendChild(button);
-                    patientResults.appendChild(result);
-                });
-
-            } catch (error) {
-                patientSearchMessage.textContent = error.message;
-            }
-        });
-
-    document.getElementById("changePatientButton")
-        .addEventListener("click", function () {
-            selectedPatientEmail = null;
-            selectedPatientSection.hidden = true;
-            selectedPatientDetails.textContent = "";
-            patientSearchMessage.textContent =
-                "Search and select a patient.";
-        });
-
-    document.getElementById("findTimesButton")
-        .addEventListener("click", async function () {
-            availabilityMessage.textContent = "";
-            clearAvailableTimes();
-
-            const doctorId = doctorSelect.value;
-            const appointmentDate = appointmentDateInput.value;
-            const visitType = visitTypeSelect.value;
-
-            if (!doctorId || !appointmentDate || !visitType) {
-                availabilityMessage.textContent =
-                    "Please select a doctor, appointment date and visit duration.";
-                return;
-            }
-
-            const params = new URLSearchParams({
-                branchId: branchId,
-                doctorId: doctorId,
-                appointmentDate: appointmentDate,
-                visitType: visitType
-            });
-
-            availabilityMessage.textContent =
-                "Checking available times...";
-
-            try {
-                const response = await fetch(
-                    availabilityUrl + "?" + params.toString(),
-                    {
-                        method: "GET",
-                        credentials: "same-origin"
-                    }
-                );
-
-                const availableTimes = await readResponse(response);
-
-                clearAvailableTimes("Select an available time");
-
-                if (!availableTimes || availableTimes.length === 0) {
-                    availabilityMessage.textContent =
-                        "No available times for the selected date.";
-                    return;
-                }
-
-                availableTimes.forEach(function (time) {
-                    startTimeSelect.add(new Option(time, time));
-                });
-
-                startTimeSelect.disabled = false;
-                availabilityMessage.textContent =
-                    "Available times loaded.";
-
-            } catch (error) {
-                availabilityMessage.textContent = error.message;
-            }
-        });
-
-    doctorSelect.addEventListener("change", function () {
-        clearAvailableTimes();
-        availabilityMessage.textContent = "";
-    });
-
-    appointmentDateInput.addEventListener("change", function () {
-        clearAvailableTimes();
-        availabilityMessage.textContent = "";
-    });
-
-    visitTypeSelect.addEventListener("change", function () {
-        clearAvailableTimes();
-        availabilityMessage.textContent = "";
-    });
-
-    document.getElementById("bookAppointmentButton")
-        .addEventListener("click", async function () {
-            bookingMessage.textContent = "";
-
-            if (!selectedPatientEmail) {
-                bookingMessage.textContent =
-                    "Please search for and select a patient first.";
-                return;
-            }
-
-            const doctorId = doctorSelect.value;
-            const appointmentDate = appointmentDateInput.value;
-            const startTime = startTimeSelect.value;
-            const visitType = visitTypeSelect.value;
-            const appointmentType = appointmentTypeSelect.value;
-            const reason = document.getElementById("reason").value.trim();
-
-            if (!doctorId || !appointmentDate || !startTime
-                || !visitType || !appointmentType || !reason) {
-                bookingMessage.textContent =
-                    "Please complete all required appointment details.";
-                return;
-            }
-
-            const params = new URLSearchParams({
-                patientEmail: selectedPatientEmail
-            });
-
-            const requestBody = {
-                doctorId: Number(doctorId),
-                appointmentDate: appointmentDate,
-                startTime: startTime,
-                visitType: visitType,
-                appointmentType: appointmentType,
-                reason: reason
-            };
-
-            bookingMessage.textContent = "Booking appointment...";
-
-            try {
-                const response = await fetch(
-                    bookingUrl + "?" + params.toString(),
-                    {
-                        method: "POST",
-                        credentials: "same-origin",
-                        headers: {
-                            "Content-Type": "application/json",
-                            [csrfHeader]: csrfToken
-                        },
-                        body: JSON.stringify(requestBody)
-                    }
-                );
-
-                await readResponse(response);
-
-                bookingMessage.textContent =
-                    "Appointment booked successfully.";
-
-                selectedPatientEmail = null;
-                selectedPatientSection.hidden = true;
-                selectedPatientDetails.textContent = "";
-                patientNameInput.value = "";
-                patientResults.innerHTML = "";
-                doctorSelect.value = "";
-                appointmentDateInput.value = "";
-                visitTypeSelect.value = "";
-                appointmentTypeSelect.value = "";
-                document.getElementById("reason").value = "";
-
-                clearAvailableTimes();
-
-            } catch (error) {
-                bookingMessage.textContent = error.message;
-            }
-        });
-</script>
-
+<div class="app-shell">
+    <div th:replace="~{fragments/receptionist-sidebar :: receptionistSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div class="topbar-left">
+                <button type="button"
+                        class="mobile-menu-btn"
+                        data-sidebar-toggle
+                        aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span class="portal-label">Receptionist Portal</span>
+            </div>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${receptionist.fullName}">Receptionist
+                Name</strong>
+            </div>
+        </header>
+
+        <main class="content-container booking-content"
+              id="bookingPage"
+              th:attr="data-branch-id=${branch.branchId},
+                       data-search-url=@{/api/receptionist/patients},
+                       data-availability-url=@{/api/receptionist/appointments/available-times},
+                       data-booking-url=@{/api/receptionist/appointments}">
+
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Book Patient Appointment</h1>
+                    <p class="page-subtitle">
+                        Register a new appointment for a patient at your branch.
+                    </p>
+                </div>
+
+                <a th:href="@{/receptionist/appointments}" class="btn btn-outline">
+                    <span aria-hidden="true">&larr;</span>
+                    Back to Appointments
+                </a>
+            </div>
+
+            <div class="booking-branch">
+                <div class="branch-icon" aria-hidden="true">&#8962;</div>
+                <div>
+                    <span class="branch-label">Booking branch</span>
+                    <strong th:text="${branch.branchName}">Branch Name</strong>
+                </div>
+            </div>
+
+            <section class="card booking-card">
+                <div class="booking-card-header">
+                    <div class="step-number">1</div>
+                    <div>
+                        <h2 class="card-title">Select Patient</h2>
+                        <p class="section-description">
+                            Search for the patient who needs an appointment.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="form-group patient-search-group">
+                    <label for="patientName" class="form-label">Patient name</label>
+
+                    <div class="patient-search-row">
+                        <input type="text"
+                               id="patientName"
+                               class="form-control"
+                               placeholder="Enter patient's full name"
+                               autocomplete="off">
+
+                        <button type="button"
+                                id="searchPatientButton"
+                                class="btn btn-primary">
+                            Search Patient
+                        </button>
+                    </div>
+                </div>
+
+                <div id="patientSearchMessage"
+                     class="booking-message"
+                     role="status"
+                     aria-live="polite"></div>
+
+                <div id="patientResults" class="patient-results"></div>
+
+                <div id="selectedPatientSection"
+                     class="selected-patient"
+                     hidden>
+                    <div class="selected-patient-heading">
+                        <span class="selected-indicator" aria-hidden="true">&#10003;</span>
+                        <div>
+                            <strong>Patient selected</strong>
+                            <p id="selectedPatientDetails"></p>
+                        </div>
+                    </div>
+
+                    <button type="button"
+                            id="changePatientButton"
+                            class="btn btn-outline btn-sm">
+                        Change Patient
+                    </button>
+                </div>
+            </section>
+
+            <section class="card booking-card">
+                <div class="booking-card-header">
+                    <div class="step-number">2</div>
+                    <div>
+                        <h2 class="card-title">Appointment Details</h2>
+                        <p class="section-description">
+                            Choose the doctor, date and available appointment time.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="form-grid booking-form-grid">
+                    <div class="form-group">
+                        <label for="doctor" class="form-label">Doctor</label>
+                        <select id="doctor" class="form-control" required>
+                            <option value="">Select doctor</option>
+                            <option th:each="doctor : ${doctors}"
+                                    th:value="${doctor.doctorId}"
+                                    th:text="${doctor.fullName + ' - ' + doctor.specialisation}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="appointmentDate" class="form-label">Appointment date</label>
+                        <input type="date"
+                               id="appointmentDate"
+                               class="form-control"
+                               th:attr="min=${minimumDate}"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="visitType" class="form-label">Visit duration</label>
+                        <select id="visitType" class="form-control" required>
+                            <option value="">Select visit duration</option>
+                            <option th:each="visitType : ${visitTypes}"
+                                    th:value="${visitType.name()}"
+                                    th:text="${visitType.name() == 'STANDARD' ? 'Standard (15 minutes)' : 'Long (30 minutes)'}">
+                            </option>
+                        </select>
+                    </div>
+
+                    <div class="form-group availability-action">
+                        <label class="form-label">Availability</label>
+                        <button type="button"
+                                id="findTimesButton"
+                                class="btn btn-secondary availability-button">
+                            Find Available Times
+                        </button>
+                    </div>
+                </div>
+
+                <div id="availabilityMessage"
+                     class="booking-message"
+                     role="status"
+                     aria-live="polite"></div>
+
+                <div class="form-grid booking-form-grid appointment-extra-fields">
+                    <div class="form-group">
+                        <label for="startTime" class="form-label">Available time</label>
+                        <select id="startTime"
+                                class="form-control"
+                                required
+                                disabled>
+                            <option value="">Find available times first</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="appointmentType" class="form-label">Appointment type</label>
+                        <select id="appointmentType" class="form-control" required>
+                            <option value="">Select appointment type</option>
+                            <option th:each="appointmentType : ${appointmentTypes}"
+                                    th:value="${appointmentType.name()}"
+                                    th:text="${appointmentType.name() == 'WALK_IN' ? 'Walk-in' : 'Scheduled'}">
+                            </option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="reason" class="form-label">Reason for visit</label>
+                    <textarea id="reason"
+                              class="form-control"
+                              rows="4"
+                              maxlength="500"
+                              required
+                              placeholder="Briefly describe the reason for this appointment"></textarea>
+                    <span class="field-hint">Maximum 500 characters.</span>
+                </div>
+
+                <div id="bookingMessage"
+                     class="booking-message"
+                     role="status"
+                     aria-live="polite"></div>
+
+                <div class="booking-footer">
+                    <a th:href="@{/receptionist/appointments}" class="btn btn-outline">
+                        Cancel
+                    </a>
+
+                    <button type="button"
+                            id="bookAppointmentButton"
+                            class="btn btn-primary">
+                        Book Appointment
+                        <span aria-hidden="true">&rarr;</span>
+                    </button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/appointment-booking.js}"></script>
 </body>
 </html>
