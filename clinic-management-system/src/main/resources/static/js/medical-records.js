@@ -87,11 +87,23 @@
     }
 
     appointment.addEventListener("change", () => {
+
+        const selectedOption = appointment.selectedOptions[0];
+        const patientName = selectedOption?.dataset.patientName;
+
+        $("consultationNotesHeading").textContent = patientName
+            ? `Medical Records for ${patientName}`
+            : "Medical Records";
+
         medicalRecordId = null;
+
         $("medicalRecordId").textContent = "Not created";
+
         $("recordForm").reset();
+
         loadOrderedTests();
     });
+
     $("recordForm").addEventListener("submit", async event => {
         event.preventDefault();
         if (!appointment.value) return notify("Choose an appointment first.", "error");
@@ -138,4 +150,18 @@
         }
     });
     loadTests();
+
+    document.querySelectorAll(".workflow-disclosure").forEach(disclosure => {
+
+        disclosure.addEventListener("mouseenter", () => {
+            disclosure.open = true;
+        });
+
+        disclosure.addEventListener("mouseleave", () => {
+            if (!disclosure.contains(document.activeElement)) {
+                disclosure.open = false;
+            }
+        });
+
+    });
 })();

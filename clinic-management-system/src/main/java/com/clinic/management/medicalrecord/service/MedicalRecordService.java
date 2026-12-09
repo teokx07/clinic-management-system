@@ -32,6 +32,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -95,6 +96,12 @@ public class MedicalRecordService {
                                 "Appointment not found or not assigned to this Doctor."
                         )
                 );
+
+        if (!appointment.getAppointmentDate().equals(LocalDate.now())) {
+            throw new IllegalStateException(
+                    "Medical records can only be created for today's appointments."
+            );
+        }
 
         if (appointment.getStatus() != AppointmentStatus.CONFIRMED
                 && appointment.getStatus()

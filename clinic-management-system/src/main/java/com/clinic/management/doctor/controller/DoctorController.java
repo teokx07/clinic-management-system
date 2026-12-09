@@ -90,6 +90,20 @@ public class DoctorController {
                 );
         model.addAttribute("doctor", doctor);
         model.addAttribute("appointments", appointments);
+        LocalDateTime now = LocalDateTime.now();
+
+        boolean canStartConsult = appointments.stream()
+                .anyMatch(appointment ->
+                        appointment.status() ==
+                                com.clinic.management.common.enums.AppointmentStatus.CONFIRMED
+                                && now.isBefore(
+                                appointment.appointmentDate().atTime(
+                                        appointment.endTime()
+                                )
+                        )
+                );
+
+        model.addAttribute("canStartConsult", canStartConsult);
         model.addAttribute("appointmentDate", LocalDate.now());
         model.addAttribute("today", LocalDate.now());
         model.addAttribute("now", LocalDateTime.now());

@@ -667,3 +667,17 @@ Responsive Breakpoints
         padding: 20px 16px;
     }
 }
+
+/* ==========================================================================
+Button Able/Disabled
+========================================================================== */
+.page-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.page-header-actions button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}

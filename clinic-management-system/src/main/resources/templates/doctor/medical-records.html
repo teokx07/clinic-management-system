@@ -44,7 +44,9 @@
                 <div>
                     <div class="section-kicker">Clinical workspace</div>
 
-                    <h1 class="page-title">Medical Records</h1>
+                    <h1 class="page-title" id="medicalRecordsHeading">
+                        Medical Records
+                    </h1>
 
                     <p class="page-subtitle">
                         Document the consultation, request clinical tests and finalize
@@ -66,38 +68,27 @@
 
             </nav>
 
-            <!-- Date and toolbar -->
             <div class="clinical-toolbar">
 
-                <div class="form-group">
-                    <label class="form-label" for="visitDate">
-                        Appointment date
-                    </label>
+                <div class="clinical-date-label">
+                    <span class="section-kicker">Consultation date</span>
 
-                    <form
-                            method="get"
-                            th:action="@{/doctor/medical-records}">
-
-                        <input
-                                id="visitDate"
-                                type="date"
-                                name="date"
-                                th:value="${selectedDate}"
-                                onchange="this.form.submit()">
-
-                    </form>
+                    <strong th:text="${#temporals.format(today, 'dd MMM yyyy')}">
+                        Today
+                    </strong>
                 </div>
 
                 <div class="clinical-actions">
-          <span class="badge badge-info">
-            Doctor workspace
-          </span>
 
-                    <a
-                            class="btn btn-outline"
-                            th:href="@{/doctor/dashboard}">
+                    <span class="badge badge-info">
+                        Doctor workspace
+                    </span>
+
+                    <a class="btn btn-outline"
+                       th:href="@{/doctor/dashboard}">
                         Back to dashboard
                     </a>
+
                 </div>
 
             </div>
@@ -130,6 +121,7 @@
                             <option
                                     th:each="a : ${appointments}"
                                     th:value="${a.appointmentId}"
+                                    th:data-patient-name="${a.patientName}"
                                     th:text="${'#' + a.appointmentId + ' · ' + a.patientName + ' · ' + a.startTime + ' · ' + a.status}">
                             </option>
 
@@ -141,41 +133,51 @@
 
                     </section>
 
-                    <!-- Workflow information -->
+                    <!-- Collapsible workflow information -->
                     <section class="card">
 
-                        <div class="card-header">
-                            <h2 class="card-title">Record workflow</h2>
-                        </div>
+                        <details class="workflow-disclosure">
 
-                        <div class="workflow-step">
-                            <span class="step-no">1</span>
+                            <summary>
+                                <span class="workflow-info-icon" aria-hidden="true">ⓘ</span>
+                                Record workflow
+                                <span class="workflow-toggle-text">View steps</span>
+                            </summary>
 
-                            <div>
-                                <strong>Write consultation</strong>
-                                <span>Symptoms, diagnosis and plan</span>
+                            <div class="workflow-disclosure-content">
+
+                                <div class="workflow-step">
+                                    <span class="step-no">1</span>
+
+                                    <div>
+                                        <strong>Write consultation</strong>
+                                        <span>Symptoms, diagnosis and plan</span>
+                                    </div>
+                                </div>
+
+                                <div class="workflow-step">
+                                    <span class="step-no">2</span>
+
+                                    <div>
+                                        <strong>Request clinical tests</strong>
+                                        <span>Review recorded results</span>
+                                    </div>
+                                </div>
+
+                                <div class="workflow-step">
+                                    <span class="step-no">3</span>
+
+                                    <div>
+                                        <strong>Finalize record</strong>
+                                        <span>
+                                            Locks the clinical note for prescription workflow
+                                        </span>
+                                    </div>
+                                </div>
+
                             </div>
-                        </div>
 
-                        <div class="workflow-step">
-                            <span class="step-no">2</span>
-
-                            <div>
-                                <strong>Request clinical tests</strong>
-                                <span>Review recorded results</span>
-                            </div>
-                        </div>
-
-                        <div class="workflow-step">
-                            <span class="step-no">3</span>
-
-                            <div>
-                                <strong>Finalize record</strong>
-                                <span>
-                  Locks the clinical note for prescription workflow
-                </span>
-                            </div>
-                        </div>
+                        </details>
 
                     </section>
 
@@ -190,7 +192,9 @@
                         <div class="card-header">
                             <div>
                                 <div class="section-kicker">Step 02</div>
-                                <h2 class="card-title">Consultation notes</h2>
+                                <h2 class="card-title" id="consultationNotesHeading">
+                                    Medical Records
+                                </h2>
                             </div>
 
                             <span class="badge badge-warning">Draft</span>
@@ -206,9 +210,10 @@
 
                                 <textarea
                                         name="symptoms"
+                                        rows="2"
                                         required
                                         placeholder="Describe the patient's reported symptoms…">
-                </textarea>
+                                </textarea>
 
                             </div>
 
@@ -220,9 +225,10 @@
 
                                 <textarea
                                         name="diagnosis"
+                                        rows="2"
                                         required
                                         placeholder="Enter the clinical diagnosis…">
-                </textarea>
+                                </textarea>
 
                             </div>
 
@@ -234,8 +240,9 @@
 
                                 <textarea
                                         name="treatmentPlan"
+                                        rows="2"
                                         placeholder="Document the proposed treatment and follow-up…">
-                </textarea>
+                                </textarea>
 
                             </div>
 
@@ -247,8 +254,9 @@
 
                                 <textarea
                                         name="doctorNotes"
+                                        rows="2"
                                         placeholder="Additional clinical notes…">
-                </textarea>
+                                </textarea>
 
                             </div>
 
@@ -261,9 +269,9 @@
                                 </button>
 
                                 <span class="clinical-help">
-                  Record ID:
-                  <strong id="medicalRecordId">Not created</strong>
-                </span>
+                                    Record ID:
+                                    <strong id="medicalRecordId">Not created</strong>
+                                </span>
 
                             </div>
 

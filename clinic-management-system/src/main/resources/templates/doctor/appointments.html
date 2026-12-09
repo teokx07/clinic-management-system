@@ -31,7 +31,25 @@
             <div class="page-header">
                 <div>
                     <h1 class="page-title">My Appointments</h1>
-                    <p class="page-subtitle">Confirmed patient appointments and consultation schedule.</p>
+                    <p class="page-subtitle">
+                        Confirmed patient appointments and consultation schedule.
+                    </p>
+                </div>
+
+                <div class="page-header-actions">
+                    <a th:if="${canStartConsult}"
+                       th:href="@{/doctor/medical-records}"
+                       class="btn btn-primary">
+                        Start Consult
+                    </a>
+
+                    <button th:unless="${canStartConsult}"
+                            type="button"
+                            class="btn btn-primary"
+                            disabled
+                            title="No eligible appointments available today">
+                        Start Consult
+                    </button>
                 </div>
             </div>
 
@@ -74,16 +92,6 @@
                             <td><span class="badge badge-green" th:text="${appointment.status}"></span></td>
                             <td>
                                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-
-                                    <!-- Consult: only on the appointment date and before its end time -->
-                                    <a th:if="${appointment.status.name() == 'CONFIRMED'
-                    and appointment.appointmentDate.equals(today)
-                    and now.isBefore(appointment.appointmentDate.atTime(appointment.endTime))}"
-                                       th:href="@{/doctor/medical-records}"
-                                       class="btn btn-outline btn-sm">
-                                        Consult
-                                    </a>
-
                                     <!-- No-Show: only after the appointment has expired -->
                                     <button th:if="${appointment.status.name() == 'EXPIRED'}"
                                             type="button"
