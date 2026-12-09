@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Payment History')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+
+    <h1 class="h3 mb-3">Payment History</h1>
+
+    <form class="card card-body mb-3" method="get" th:action="@{/receptionist/billing/payments}">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label" for="billId">Bill ID</label>
+                <input type="number" min="1" class="form-control" id="billId" name="billId" th:value="${billId}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="patientId">Patient ID</label>
+                <input type="number" min="1" class="form-control" id="patientId" name="patientId" th:value="${patientId}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="reference">Reference</label>
+                <input type="text" class="form-control" id="reference" name="reference" th:value="${reference}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="from">From</label>
+                <input type="date" class="form-control" id="from" name="from" th:value="${from}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label" for="to">To</label>
+                <input type="date" class="form-control" id="to" name="to" th:value="${to}">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-outline-primary">Search</button>
+                <a class="btn btn-outline-secondary" th:href="@{/receptionist/billing/payments}">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                <tr>
+                    <th>Payment</th><th>Date</th><th>Bill</th><th>Patient</th><th>Method</th>
+                    <th>Reference</th><th class="text-end">Amount (RM)</th><th>Status</th><th></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="v : ${payments}">
+                    <td th:text="'#' + ${v.payment.id}">#1</td>
+                    <td th:text="${#temporals.format(v.payment.paymentDate, 'dd MMM yyyy HH:mm')}">date</td>
+                    <td><a th:href="@{/receptionist/billing/{id}(id=${v.billId})}" th:text="'#' + ${v.billId}">#1</a></td>
+                    <td th:text="${v.patientName}">patient</td>
+                    <td th:text="${v.payment.paymentMethod.label}">Cash</td>
+                    <td th:text="${v.payment.transactionReference != null} ? ${v.payment.transactionReference} : '-'">ref</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(v.payment.amount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                    <td th:text="${v.payment.status}">SUCCESSFUL</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" th:if="${v.payment.status.name() == 'SUCCESSFUL'}"
+                           th:href="@{/receptionist/billing/payments/{id}/receipt(id=${v.payment.id})}">Receipt</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(payments)}">
+                    <td colspan="9" class="text-center text-muted py-4">No payments found.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

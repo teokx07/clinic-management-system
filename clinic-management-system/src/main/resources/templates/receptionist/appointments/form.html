@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('New Appointment')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">New appointment</h1><div class="d-flex gap-2"></div></div>
+    <div class="card"><div class="card-body">
+    <form th:object="${form}" th:action="@{/receptionist/appointments}" method="post" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
+        <div class="row g-3">
+            <div class="col-md-3">
+                <label class="form-label" for="patientId">Patient ID</label>
+                <input type="number" class="form-control" th:field="*{patientId}" th:errorclass="is-invalid" min="1">
+                <div class="invalid-feedback" th:errors="*{patientId}"></div>
+            </div>
+            <div class="col-md-5">
+                <label class="form-label" for="doctorId">Doctor</label>
+                <select class="form-select" th:field="*{doctorId}" th:errorclass="is-invalid">
+<option value="">Select doctor...</option><option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.fullName} + ' - ' + ${d.specialization}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{doctorId}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="appointmentType">Appointment type</label>
+                <select class="form-select" th:field="*{appointmentType}" th:errorclass="is-invalid">
+<option th:each="t : ${types}" th:value="${t}" th:text="${t}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{appointmentType}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="visitType">Visit type</label>
+                <select class="form-select" th:field="*{visitType}" th:errorclass="is-invalid">
+<option th:each="v : ${visitTypes}" th:value="${v}" th:text="${v.name() == 'LONG'} ? 'LONG (30 min)' : 'STANDARD (15 min)'"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{visitType}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="appointmentDate">Date</label>
+                <input type="date" class="form-control" th:field="*{appointmentDate}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{appointmentDate}"></div>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label" for="appointmentTime">Start time</label>
+                <select class="form-select" th:field="*{appointmentTime}" th:errorclass="is-invalid">
+                    <option value="">-- Select time --</option>
+                    <option th:each="m : ${#numbers.sequence(24, 91)}"
+                            th:with="t=${T(java.lang.String).format('%02d:%02d', m / 4, (m % 4) * 15)}"
+                            th:value="${t}" th:text="${t}"
+                            th:selected="${form.appointmentTime != null and #temporals.format(form.appointmentTime, 'HH:mm') == t}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{appointmentTime}"></div>
+            </div>
+            <div class="col-md-12">
+                <label class="form-label" for="reason">Reason for visit</label>
+                <input type="text" class="form-control" th:field="*{reason}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{reason}"></div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Create appointment</button>
+            <a class="btn btn-outline-secondary" th:href="@{/receptionist/appointments}">Cancel</a>
+        </div>
+    </form>
+    </div></div>
+    <p class="text-muted small mt-2">The system checks the doctor schedule, branch hours and existing appointments. Walk-in and scheduled appointments created here are CONFIRMED immediately.</p>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

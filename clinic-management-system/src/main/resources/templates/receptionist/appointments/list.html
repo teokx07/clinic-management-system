@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Appointments')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Appointment Management</h1><div class="d-flex gap-2"><a class="btn btn-outline-primary" th:href="@{/receptionist/appointments/availability}">Check doctor availability</a><a class="btn btn-primary" th:href="@{/receptionist/appointments/new}">New appointment</a></div></div>
+    <div class="d-flex flex-wrap gap-2 mb-3"><span th:each="e : ${counts}" class="badge bg-light text-dark border"><span th:text="${e.key}"></span>: <span th:text="${e.value}"></span></span></div>
+    <form class="card card-body mb-3" method="get" th:action="@{/receptionist/appointments}">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-2"><label class="form-label" for="appointmentId">Appointment ID</label>
+                <input type="text" class="form-control" id="appointmentId" name="appointmentId" th:value="${appointmentId}" placeholder=""></div>
+            <div class="col-md-2"><label class="form-label" for="patientId">Patient ID</label>
+                <input type="text" class="form-control" id="patientId" name="patientId" th:value="${patientId}" placeholder=""></div>
+            <div class="col-md-3"><label class="form-label" for="doctorId">Doctor</label>
+                <select class="form-select" id="doctorId" name="doctorId">
+<option value="">All</option><option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.fullName}" th:selected="${doctorId != null and doctorId == d.id}"></option>
+                </select></div>
+            <div class="col-md-3"><label class="form-label" for="status">Status</label>
+                <select class="form-select" id="status" name="status">
+<option value="ALL" th:selected="${status == 'ALL'}">All</option><option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${status == s.name()}"></option>
+                </select></div>
+            <div class="col-md-3"><label class="form-label" for="from">From</label>
+                <input type="date" class="form-control" id="from" name="from" th:value="${from}" placeholder=""></div>
+            <div class="col-md-3"><label class="form-label" for="to">To</label>
+                <input type="date" class="form-control" id="to" name="to" th:value="${to}" placeholder=""></div>
+            <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-outline-primary">Search</button>
+                <a class="btn btn-outline-secondary" th:href="@{/receptionist/appointments}">Reset</a></div>
+        </div>
+    </form>
+    <div class="card"><div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Date</th><th>Time</th><th>Branch</th><th>Type</th><th>Visit</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${rows}">
+                <td th:text="${r.appointment.id}"></td><td><span th:text="${r.patientName}"></span> <small class="text-muted">#<span th:text="${r.appointment.patientId}"></span></small></td>
+                <td th:text="${r.doctorName}"></td><td th:text="${r.appointment.appointmentDate}"></td><td th:text="${r.appointment.appointmentTime}"></td>
+                <td th:text="${r.branchName}"></td><td th:text="${r.appointment.appointmentType}"></td><td th:text="${r.appointment.visitType}"></td>
+                <td><span class="badge" th:classappend="${r.appointment.status.name() == 'CONFIRMED' ? 'bg-success' : r.appointment.status.name() == 'PENDING' ? 'bg-warning text-dark' : r.appointment.status.name() == 'COMPLETED' ? 'bg-primary' : r.appointment.status.name() == 'CANCELLED' ? 'bg-secondary' : r.appointment.status.name() == 'REJECTED' ? 'bg-danger' : r.appointment.status.name() == 'NO_SHOW' ? 'bg-dark' : 'bg-secondary'}" th:text="${r.appointment.status.name()}">x</span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/appointments/{id}(id=${r.appointment.id})}">View</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(rows)}"><td colspan="10" class="text-center text-muted py-4">Nothing found.</td></tr>
+            </tbody>
+        </table>
+    </div></div>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

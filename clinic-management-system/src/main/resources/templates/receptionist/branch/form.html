@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Clinic Branch')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4" style="max-width: 800px;">
+    <h1 class="h3 mb-3" th:text="${creating} ? 'Add Branch' : 'Edit Branch'">Add Branch</h1>
+
+    <div class="card">
+        <div class="card-body">
+            <form th:action="${creating} ? @{/receptionist/branches} : @{/receptionist/branches/{id}(id=${branchId})}" th:object="${form}"
+                  method="post" novalidate>
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
+
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="branchCode">Branch code</label>
+                        <input type="text" class="form-control" id="branchCode" th:field="*{branchCode}"
+                               th:readonly="${!creating}" placeholder="BR001"
+                               th:classappend="${#fields.hasErrors('branchCode')} ? 'is-invalid'">
+                        <div class="form-text" th:unless="${creating}">The code cannot be changed.</div>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('branchCode')}" th:errors="*{branchCode}"></div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label" for="branchName">Branch name</label>
+                        <input type="text" class="form-control" id="branchName" th:field="*{branchName}"
+                               th:classappend="${#fields.hasErrors('branchName')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('branchName')}" th:errors="*{branchName}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="phone">Phone number</label>
+                        <input type="text" class="form-control" id="phone" th:field="*{phone}" placeholder="0345678901"
+                               th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" class="form-control" id="email" th:field="*{email}"
+                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="address">Address</label>
+                        <input type="text" class="form-control" id="address" th:field="*{address}"
+                               th:classappend="${#fields.hasErrors('address')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('address')}" th:errors="*{address}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="city">City</label>
+                        <input type="text" class="form-control" id="city" th:field="*{city}"
+                               th:classappend="${#fields.hasErrors('city')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('city')}" th:errors="*{city}"></div>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label" for="state">State</label>
+                        <select class="form-select" id="state" th:field="*{state}"
+                                th:classappend="${#fields.hasErrors('state')} ? 'is-invalid'">
+                            <option value="">-- Select state --</option>
+                            <option th:each="s : ${states}" th:value="${s}" th:text="${s}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('state')}" th:errors="*{state}"></div>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label" for="postcode">Postcode</label>
+                        <input type="text" class="form-control" id="postcode" th:field="*{postcode}" placeholder="50450"
+                               th:classappend="${#fields.hasErrors('postcode')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('postcode')}" th:errors="*{postcode}"></div>
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0" th:if="${creating}">
+                    Default operating hours (Mon-Fri 09:00-18:00, Sat 09:00-13:00, Sun closed) are created automatically
+                    and can be changed afterwards.
+                </p>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" th:text="${creating} ? 'Add Branch' : 'Save Changes'">Save</button>
+                    <a class="btn btn-outline-secondary"
+                       th:href="${creating} ? @{/receptionist/branches} : @{/receptionist/branches/{id}(id=${branchId})}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

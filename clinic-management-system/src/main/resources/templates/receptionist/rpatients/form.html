@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Patient')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0"><span th:text="${patientId == null} ? 'Register walk-in patient' : 'Edit patient #' + ${patientId}"></span></h1><div class="d-flex gap-2"></div></div>
+    <div class="card"><div class="card-body">
+    <form th:object="${form}" th:action="${patientId == null} ? @{/receptionist/patients} : @{/receptionist/patients/{id}(id=${patientId})}" method="post" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="fullName">Full name</label>
+                <input type="text" class="form-control" th:field="*{fullName}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{fullName}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="email">Email</label>
+                <input type="email" class="form-control" th:field="*{email}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{email}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="phone">Phone number</label>
+                <input type="text" class="form-control" th:field="*{phone}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{phone}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="dateOfBirth">Date of birth</label>
+                <input type="date" class="form-control" th:field="*{dateOfBirth}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{dateOfBirth}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="gender">Gender</label>
+                <select class="form-select" th:field="*{gender}" th:errorclass="is-invalid">
+<option value="">Select...</option><option th:each="g : ${T(java.util.List).of('MALE','FEMALE','OTHER','PREFER_NOT_TO_SAY')}" th:value="${g}" th:text="${#strings.capitalize(#strings.toLowerCase(#strings.replace(g,'_',' ')))}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{gender}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="address">Address (optional)</label>
+                <input type="text" class="form-control" th:field="*{address}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{address}"></div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" th:href="@{/receptionist/patients}">Cancel</a>
+        </div>
+    </form>
+    </div></div>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

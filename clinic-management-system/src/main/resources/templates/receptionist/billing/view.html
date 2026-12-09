@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Bill Details')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4" style="max-width: 950px;">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Bill <span th:text="'#' + ${detail.bill.id}">#1</span></h1>
+        <a class="btn btn-outline-secondary" th:href="@{/receptionist/billing}">Back to list</a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Status</dt>
+                <dd class="col-sm-9">
+                    <span class="badge"
+                          th:classappend="${detail.bill.status.name() == 'PAID'} ? 'bg-success' : (${detail.bill.status.name() == 'CANCELLED'} ? 'bg-secondary' : 'bg-warning text-dark')"
+                          th:text="${detail.bill.status}">UNPAID</span>
+                </dd>
+                <dt class="col-sm-3">Bill date</dt>
+                <dd class="col-sm-9" th:text="${#temporals.format(detail.bill.billDate, 'dd MMM yyyy HH:mm')}">date</dd>
+                <dt class="col-sm-3">Patient</dt>
+                <dd class="col-sm-9" th:text="${detail.patientName} + ' (ID ' + ${detail.bill.patientId} + ')'">patient</dd>
+                <dt class="col-sm-3" th:if="${detail.bill.appointmentId != null}">Appointment</dt>
+                <dd class="col-sm-9" th:if="${detail.bill.appointmentId != null}" th:text="'#' + ${detail.bill.appointmentId}">#1</dd>
+                <dt class="col-sm-3" th:if="${detail.bill.medicalRecordId != null}">Medical record</dt>
+                <dd class="col-sm-9" th:if="${detail.bill.medicalRecordId != null}" th:text="'#' + ${detail.bill.medicalRecordId}">#1</dd>
+                <dt class="col-sm-3" th:if="${detail.bill.notes != null}">Notes</dt>
+                <dd class="col-sm-9" style="white-space: pre-line;" th:if="${detail.bill.notes != null}" th:text="${detail.bill.notes}">notes</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-white"><strong>Items</strong></div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead class="table-light">
+                <tr><th>Description</th><th class="text-end">Qty</th><th class="text-end">Unit price (RM)</th><th class="text-end">Amount (RM)</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${detail.items}">
+                    <td th:text="${i.description}">desc</td>
+                    <td class="text-end" th:text="${i.quantity}">1</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(i.unitPrice, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(i.amount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr><td colspan="3" class="text-end">Subtotal</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(detail.bill.subtotal, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                <tr><td colspan="3" class="text-end">Discount</td>
+                    <td class="text-end" th:text="'- ' + ${#numbers.formatDecimal(detail.bill.discount, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                <tr class="fw-bold"><td colspan="3" class="text-end">Total</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(detail.bill.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                <tr><td colspan="3" class="text-end">Paid</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(detail.paid, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                <tr class="fw-bold"><td colspan="3" class="text-end">Balance</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(detail.balance, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header bg-white"><strong>Payments</strong></div>
+        <div class="table-responsive">
+            <table class="table mb-0 align-middle">
+                <thead class="table-light">
+                <tr><th>Payment</th><th>Date</th><th>Method</th><th>Reference</th><th class="text-end">Amount (RM)</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="p : ${detail.payments}">
+                    <td th:text="'#' + ${p.id}">#1</td>
+                    <td th:text="${#temporals.format(p.paymentDate, 'dd MMM yyyy HH:mm')}">date</td>
+                    <td th:text="${p.paymentMethod.label}">Cash</td>
+                    <td th:text="${p.transactionReference != null} ? ${p.transactionReference} : '-'">ref</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(p.amount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                    <td th:text="${p.status}">SUCCESSFUL</td>
+                    <td class="text-end">
+                        <a class="btn btn-sm btn-outline-primary" th:if="${p.status.name() == 'SUCCESSFUL'}"
+                           th:href="@{/receptionist/billing/payments/{id}/receipt(id=${p.id})}">Receipt</a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(detail.payments)}">
+                    <td colspan="7" class="text-center text-muted py-3">No payments recorded.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-success" th:if="${detail.bill.status.name() == 'UNPAID'}"
+           th:href="@{/receptionist/billing/{id}/pay(id=${detail.bill.id})}">Record Payment</a>
+        <a class="btn btn-primary" th:if="${detail.editable}"
+           th:href="@{/receptionist/billing/{id}/edit(id=${detail.bill.id})}">Edit Bill</a>
+    </div>
+
+    <div class="card border-danger" th:if="${detail.bill.status.name() == 'UNPAID' and detail.paid.signum() == 0}">
+        <div class="card-body">
+            <h2 class="h6 text-danger">Cancel this bill</h2>
+            <form th:action="@{/receptionist/billing/{id}/cancel(id=${detail.bill.id})}" method="post"
+                  onsubmit="return confirm('Cancel this bill? The record is kept but it can no longer be paid.');">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div class="row g-2">
+                    <div class="col-md-9">
+                        <input type="text" name="reason" maxlength="200" class="form-control"
+                               placeholder="Cancellation reason (required)" required>
+                    </div>
+                    <div class="col-md-3 d-grid">
+                        <button type="submit" class="btn btn-outline-danger">Cancel Bill</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

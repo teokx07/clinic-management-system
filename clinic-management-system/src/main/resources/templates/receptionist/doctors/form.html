@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Edit Doctor')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Edit Doctor #<span th:text="${doctorId}"></span></h1><div class="d-flex gap-2"></div></div>
+    <div class="card"><div class="card-body">
+    <form th:object="${form}" th:action="@{/receptionist/doctors/{id}(id=${doctorId})}" method="post" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <label class="form-label" for="fullName">Full name</label>
+                <input type="text" class="form-control" th:field="*{fullName}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{fullName}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="phone">Phone number</label>
+                <input type="text" class="form-control" th:field="*{phone}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{phone}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="specialization">Specialization</label>
+                <input type="text" class="form-control" th:field="*{specialization}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{specialization}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="qualification">Qualification</label>
+                <input type="text" class="form-control" th:field="*{qualification}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{qualification}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="consultationFee">Consultation fee (RM)</label>
+                <input type="number" class="form-control" th:field="*{consultationFee}" th:errorclass="is-invalid" step="0.01" min="0">
+                <div class="invalid-feedback" th:errors="*{consultationFee}"></div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label" for="branchId">Assigned clinic branch</label>
+                <select class="form-select" th:field="*{branchId}" th:errorclass="is-invalid">
+<option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName} + (${b.active} ? '' : ' (inactive)')"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{branchId}"></div>
+            </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save</button>
+            <a class="btn btn-outline-secondary" th:href="@{/receptionist/doctors/{id}(id=${doctorId})}">Cancel</a>
+        </div>
+    </form>
+    </div></div>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

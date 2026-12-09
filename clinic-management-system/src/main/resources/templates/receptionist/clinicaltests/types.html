@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Clinical Test Types')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Clinical Test Management</h1><div class="d-flex gap-2"><a class="btn btn-primary" th:href="@{/receptionist/clinical-tests/types/new}">Add test type</a></div></div>
+    <ul class="nav nav-tabs mb-3"><li class="nav-item"><a class="nav-link" th:classappend="${#strings.contains(requestUri,'/results')} ? '' : 'active'" th:href="@{/receptionist/clinical-tests/types}">Test types</a></li>
+    <li class="nav-item"><a class="nav-link" th:classappend="${#strings.contains(requestUri,'/results')} ? 'active'" th:href="@{/receptionist/clinical-tests/results}">Test results</a></li></ul>
+    <form class="card card-body mb-3" method="get" th:action="@{/receptionist/clinical-tests/types}">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5"><label class="form-label" for="keyword">Search</label>
+                <input type="text" class="form-control" id="keyword" name="keyword" th:value="${keyword}" placeholder="Test name"></div>
+            <div class="col-md-3"><label class="form-label" for="status">Status</label>
+                <select class="form-select" id="status" name="status">
+<option value="all" th:selected="${status == 'all'}">All</option>
+<option value="active" th:selected="${status == 'active'}">Active</option>
+<option value="inactive" th:selected="${status == 'inactive'}">Inactive</option>
+                </select></div>
+            <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-outline-primary">Search</button>
+                <a class="btn btn-outline-secondary" th:href="@{/receptionist/clinical-tests/types}">Reset</a></div>
+        </div>
+    </form>
+    <div class="card"><div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>ID</th><th>Test</th><th>Description</th><th>Standard price</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${types}">
+                <td th:text="${t.id}"></td><td th:text="${t.testName}"></td><td th:text="${t.description}"></td>
+                <td th:text="'RM ' + ${#numbers.formatDecimal(t.standardPrice,1,'COMMA',2,'POINT')}"></td>
+                <td><span class="badge" th:classappend="${t.active} ? 'bg-success' : 'bg-secondary'" th:text="${t.active} ? 'Active' : 'Inactive'">Active</span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" th:href="@{/receptionist/clinical-tests/types/{id}/edit(id=${t.id})}">Edit</a>
+                <form th:if="${!t.active}" th:action="@{/receptionist/clinical-tests/types/{id}/activate(id=${t.id})}" method="post" class="d-inline"><input type="hidden" name="_csrf" th:value="${csrfToken}"><button class="btn btn-sm btn-outline-success">Activate</button></form>
+                <form th:if="${t.active}" th:action="@{/receptionist/clinical-tests/types/{id}/deactivate(id=${t.id})}" method="post" class="d-inline"><input type="hidden" name="_csrf" th:value="${csrfToken}"><button class="btn btn-sm btn-outline-danger">Deactivate</button></form></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(types)}"><td colspan="6" class="text-center text-muted py-4">Nothing found.</td></tr>
+            </tbody>
+        </table>
+    </div></div>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

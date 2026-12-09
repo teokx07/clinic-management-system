@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Branch Details')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4" style="max-width: 900px;">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h1 class="h3 mb-0">Branch Details</h1>
+        <a class="btn btn-outline-secondary" th:href="@{/receptionist/branches}">Back to list</a>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Branch ID</dt><dd class="col-sm-8" th:text="${branch.id}">1</dd>
+                <dt class="col-sm-4">Branch code</dt><dd class="col-sm-8" th:text="${branch.branchCode}">BR001</dd>
+                <dt class="col-sm-4">Branch name</dt><dd class="col-sm-8" th:text="${branch.branchName}">name</dd>
+                <dt class="col-sm-4">Phone</dt><dd class="col-sm-8" th:text="${branch.phone}">phone</dd>
+                <dt class="col-sm-4">Email</dt><dd class="col-sm-8" th:text="${branch.email}">email</dd>
+                <dt class="col-sm-4">Address</dt>
+                <dd class="col-sm-8"
+                    th:text="${branch.address} + ', ' + ${branch.postcode} + ' ' + ${branch.city} + ', ' + ${branch.state}">address</dd>
+                <dt class="col-sm-4">Status</dt>
+                <dd class="col-sm-8">
+                    <span class="badge" th:classappend="${branch.active} ? 'bg-success' : 'bg-secondary'"
+                          th:text="${branch.active} ? 'Active' : 'Inactive'">Active</span>
+                </dd>
+            </dl>
+        </div>
+        <div class="card-footer bg-white d-flex gap-2">
+            <a class="btn btn-primary" th:href="@{/receptionist/branches/{id}/edit(id=${branch.id})}">Edit Details</a>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <strong>Operating Hours</strong>
+            <a class="btn btn-sm btn-primary" th:href="@{/receptionist/branches/{id}/hours(id=${branch.id})}">Update Hours</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table mb-0">
+                <thead class="table-light">
+                <tr><th>Day</th><th>Opening</th><th>Closing</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="h : ${hours}">
+                    <td th:text="${#strings.capitalize(#strings.toLowerCase(h.dayOfWeek))}">Monday</td>
+                    <td th:text="${h.closed} ? '-' : ${#temporals.format(h.openingTime, 'HH:mm')}">09:00</td>
+                    <td th:text="${h.closed} ? '-' : ${#temporals.format(h.closingTime, 'HH:mm')}">18:00</td>
+                    <td>
+                        <span class="badge" th:classappend="${h.closed} ? 'bg-secondary' : 'bg-success'"
+                              th:text="${h.closed} ? 'Closed' : 'Open'">Open</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(hours)}">
+                    <td colspan="4" class="text-center text-muted py-3">No operating hours set yet.</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

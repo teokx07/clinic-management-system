@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Patient')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Patient #<span th:text="${patient.id}"></span></h1><div class="d-flex gap-2"><a class="btn btn-outline-secondary" th:href="@{/receptionist/patients}">Back</a><a class="btn btn-outline-primary" th:href="@{/receptionist/patients/{id}/edit(id=${patient.id})}">Edit</a><a class="btn btn-primary" th:href="@{/receptionist/appointments/availability(patientId=${patient.id})}">New appointment</a></div></div>
+    <div class="card mb-3"><div class="card-body"><dl class="row mb-0"><dt class="col-sm-4">Full name</dt><dd class="col-sm-8"><span th:text="${patient.fullName}"></span></dd><dt class="col-sm-4">Email</dt><dd class="col-sm-8"><span th:text="${patient.email}"></span></dd><dt class="col-sm-4">Phone</dt><dd class="col-sm-8"><span th:text="${patient.phone}"></span></dd><dt class="col-sm-4">Date of birth</dt><dd class="col-sm-8"><span th:text="${patient.dateOfBirth}"></span></dd><dt class="col-sm-4">Gender</dt><dd class="col-sm-8"><span th:text="${patient.gender}"></span></dd><dt class="col-sm-4">Address</dt><dd class="col-sm-8"><span th:text="${patient.address}"></span></dd></dl></div></div>
+    <h2 class="h5">Appointment history</h2>
+    <div class="card"><div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Doctor</th><th>Branch</th><th>Type</th><th>Visit</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="r : ${history}">
+                <td th:text="${r.appointment.id}"></td><td th:text="${r.appointment.appointmentDate}"></td><td th:text="${r.appointment.appointmentTime}"></td>
+                <td th:text="${r.doctorName}"></td><td th:text="${r.branchName}"></td><td th:text="${r.appointment.appointmentType}"></td><td th:text="${r.appointment.visitType}"></td>
+                <td><span class="badge" th:classappend="${r.appointment.status.name() == 'CONFIRMED' ? 'bg-success' : r.appointment.status.name() == 'PENDING' ? 'bg-warning text-dark' : r.appointment.status.name() == 'COMPLETED' ? 'bg-primary' : r.appointment.status.name() == 'CANCELLED' ? 'bg-secondary' : r.appointment.status.name() == 'REJECTED' ? 'bg-danger' : r.appointment.status.name() == 'NO_SHOW' ? 'bg-dark' : 'bg-secondary'}" th:text="${r.appointment.status.name()}">x</span></td>
+                <td><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/appointments/{id}(id=${r.appointment.id})}">View</a></td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(history)}"><td colspan="9" class="text-center text-muted py-4">Nothing found.</td></tr>
+            </tbody>
+        </table>
+    </div></div>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

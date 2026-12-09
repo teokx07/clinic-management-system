@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+  Receptionist shell: top bar + left sidebar with the nine sections of the Receptionist specification.
+  "requestUri" and "loggedInName" are supplied by SecurityModelAdvice.
+-->
+<div th:fragment="navbar" class="no-print">
+    <header class="topbar">
+        <a class="brand-mark" th:href="@{/receptionist/dashboard}">Clinic<span>123</span></a>
+        <span class="branch-label">Reception workspace</span>
+        <span class="who"><span th:text="${loggedInName}">user</span> <small>/ Receptionist</small></span>
+    </header>
+    <aside class="sidebar">
+        <div class="group">RECEPTION</div>
+        <a class="item" th:href="@{/receptionist/dashboard}"
+           th:classappend="${requestUri != null and (requestUri == '/receptionist' or #strings.startsWith(requestUri, '/receptionist/dashboard'))} ? 'active'">Dashboard</a>
+        <a class="item" th:href="@{/receptionist/doctors}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/doctors')} ? 'active'">Doctors</a>
+        <a class="item" th:href="@{/receptionist/patients}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/patients')} ? 'active'">Patients</a>
+        <a class="item" th:href="@{/receptionist/appointments}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/appointments')} ? 'active'">Appointments</a>
+        <a class="item" th:href="@{/receptionist/reschedules}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/reschedules')} ? 'active'">Reschedules</a>
+        <a class="item" th:href="@{/receptionist/clinical-tests}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/clinical-tests')} ? 'active'">Clinical Tests</a>
+        <a class="item" th:href="@{/receptionist/inventory}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/inventory')} ? 'active'">Inventory</a>
+        <a class="item" th:href="@{/receptionist/billing}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/billing') and !#strings.startsWith(requestUri, '/receptionist/billing/payments')} ? 'active'">Billing</a>
+        <a class="item" th:href="@{/receptionist/billing/payments}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/billing/payments')} ? 'active'">Payments</a>
+        <a class="item" th:href="@{/receptionist/branches}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/branches')} ? 'active'">Branches</a>
+        <div class="group">PHARMACY &amp; ACCOUNT</div>
+        <a class="item" th:href="@{/receptionist/dispensing}"
+           th:classappend="${requestUri != null and requestUri == '/receptionist/dispensing'} ? 'active'">Medication Dispensing</a>
+        <a class="item" th:href="@{/receptionist/dispensing-history}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/dispensing-history')} ? 'active'">Dispensing History</a>
+        <a class="item" th:href="@{/receptionist/profile}"
+           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/profile')} ? 'active'">My Profile</a>
+        <form th:action="@{/logout}" method="post">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button type="submit" class="signout">Sign out</button>
+        </form>
+    </aside>
+</div>
+
+</body>
+</html>

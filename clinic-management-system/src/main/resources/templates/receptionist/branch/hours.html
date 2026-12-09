@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Operating Hours')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4" style="max-width: 900px;">
+    <h1 class="h3 mb-1">Operating Hours</h1>
+    <p class="text-muted" th:text="${branch.branchName} + ' (' + ${branch.branchCode} + ')'">Branch</p>
+
+    <form th:action="@{/receptionist/branches/{id}/hours(id=${branch.id})}" th:object="${form}" method="post" novalidate>
+        <input type="hidden" name="_csrf" th:value="${csrfToken}">
+        <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
+
+        <div class="alert alert-warning" th:if="${affected != null and !#lists.isEmpty(affected)}">
+            <p class="fw-semibold mb-2">
+                These hours would affect <span th:text="${#lists.size(affected)}">0</span> existing appointment(s):
+            </p>
+            <div class="table-responsive bg-white mb-2">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Appointment</th><th>Date</th><th>Time</th><th>Patient</th><th>Doctor</th></tr></thead>
+                    <tbody>
+                    <tr th:each="a : ${affected}">
+                        <td th:text="'#' + ${a.appointmentId}">#1</td>
+                        <td th:text="${#temporals.format(a.date, 'dd MMM yyyy')}">date</td>
+                        <td th:text="${#temporals.format(a.time, 'HH:mm')}">time</td>
+                        <td th:text="${a.patientName}">patient</td>
+                        <td th:text="${a.doctorName}">doctor</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <label class="d-flex align-items-center gap-2 mb-0">
+                <input type="checkbox" class="form-check-input mt-0" th:field="*{confirmAffected}">
+                <span>I understand - save the new hours anyway, and I will contact the affected patients.</span>
+            </label>
+        </div>
+
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead class="table-light">
+                    <tr><th>Day</th><th>Closed all day</th><th>Opening time</th><th>Closing time</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="row, st : *{rows}">
+                        <td>
+                            <input type="hidden" th:field="*{rows[__${st.index}__].dayOfWeek}">
+                            <strong th:text="${#strings.capitalize(#strings.toLowerCase(row.dayOfWeek))}">Monday</strong>
+                        </td>
+                        <td>
+                            <label class="d-flex align-items-center gap-2 mb-0">
+                                <input type="checkbox" class="form-check-input mt-0 closed-toggle"
+                                       th:field="*{rows[__${st.index}__].closed}">
+                                <span>Closed</span>
+                            </label>
+                        </td>
+                        <td>
+                            <input type="time" class="form-control time-input"
+                                   th:field="*{rows[__${st.index}__].openingTime}"
+                                   th:classappend="${#fields.hasErrors('rows[__${st.index}__].openingTime')} ? 'is-invalid'">
+                            <div class="invalid-feedback"
+                                 th:if="${#fields.hasErrors('rows[__${st.index}__].openingTime')}"
+                                 th:errors="*{rows[__${st.index}__].openingTime}"></div>
+                        </td>
+                        <td>
+                            <input type="time" class="form-control time-input"
+                                   th:field="*{rows[__${st.index}__].closingTime}"
+                                   th:classappend="${#fields.hasErrors('rows[__${st.index}__].closingTime')} ? 'is-invalid'">
+                            <div class="invalid-feedback"
+                                 th:if="${#fields.hasErrors('rows[__${st.index}__].closingTime')}"
+                                 th:errors="*{rows[__${st.index}__].closingTime}"></div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">Save Hours</button>
+            <a class="btn btn-outline-secondary" th:href="@{/receptionist/branches/{id}(id=${branch.id})}">Cancel</a>
+        </div>
+    </form>
+</div>
+
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+<script>
+    document.querySelectorAll('.closed-toggle').forEach(function (box) {
+        function sync() {
+            var row = box.closest('tr');
+            row.querySelectorAll('.time-input').forEach(function (input) {
+                input.disabled = box.checked;
+            });
+        }
+        box.addEventListener('change', sync);
+        sync();
+    });
+</script>
+</body>
+</html>

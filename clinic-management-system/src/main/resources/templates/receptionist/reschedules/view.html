@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Reschedule Request')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Reschedule request #<span th:text="${row.request.id}"></span></h1><div class="d-flex gap-2"><a class="btn btn-outline-secondary" th:href="@{/receptionist/reschedules}">Back</a></div></div>
+    <div class="card"><div class="card-body"><dl class="row mb-0"><dt class="col-sm-4">Status</dt><dd class="col-sm-8"><span class="badge" th:classappend="${row.request.status.name() == 'PENDING' ? 'bg-warning text-dark' : row.request.status.name() == 'APPROVED' ? 'bg-success' : row.request.status.name() == 'REJECTED' ? 'bg-danger' : row.request.status.name() == 'EXPIRED' ? 'bg-secondary' : 'bg-secondary'}" th:text="${row.request.status.name()}">x</span></dd><dt class="col-sm-4">Appointment</dt><dd class="col-sm-8"><a th:href="@{/receptionist/appointments/{id}(id=${row.request.appointmentId})}" th:text="'#' + ${row.request.appointmentId}"></a></dd><dt class="col-sm-4">Patient</dt><dd class="col-sm-8"><span th:text="${row.patientName}"></span></dd><dt class="col-sm-4">Doctor</dt><dd class="col-sm-8"><span th:text="${row.doctorName}"></span></dd><dt class="col-sm-4">Current slot</dt><dd class="col-sm-8"><span th:text="${row.appointment != null} ? ${row.appointment.appointmentDate} + ' ' + ${row.appointment.appointmentTime} + ' (' + ${row.appointment.visitType} + ')' : '-'"></span></dd><dt class="col-sm-4">Proposed slot</dt><dd class="col-sm-8"><span th:text="${row.request.proposedDate} + ' ' + ${row.request.proposedTime}"></span></dd><dt class="col-sm-4">Reason</dt><dd class="col-sm-8"><span th:text="${row.request.reason}"></span></dd><dt class="col-sm-4">Requested by</dt><dd class="col-sm-8"><span th:text="${row.request.requestedByReceptionistId != null} ? 'Receptionist #' + ${row.request.requestedByReceptionistId} : 'Patient #' + ${row.request.requestedByPatientId}"></span></dd><dt class="col-sm-4">Requested at</dt><dd class="col-sm-8"><span th:text="${row.request.requestedAt}"></span></dd><dt class="col-sm-4">Slot reserved until</dt><dd class="col-sm-8"><span th:text="${row.request.reservationExpiresAt != null} ? ${row.request.reservationExpiresAt} : '- (released)'"></span></dd><dt class="col-sm-4">Doctor decision note</dt><dd class="col-sm-8"><span th:text="${row.request.decisionNote != null} ? ${row.request.decisionNote} : '-'"></span></dd><dt class="col-sm-4">Reviewed by doctor</dt><dd class="col-sm-8"><span th:text="${row.request.reviewedByDoctorId != null} ? '#' + ${row.request.reviewedByDoctorId} : '-'"></span></dd><dt class="col-sm-4">Reviewed at</dt><dd class="col-sm-8"><span th:text="${row.request.reviewedAt != null} ? ${row.request.reviewedAt} : '-'"></span></dd></dl>
+    <p class="text-muted small mt-3 mb-0">Only the doctor can approve or reject. The appointment keeps its current time until the doctor approves.</p>
+    </div></div>
+
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

@@ -1,193 +1,96 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="_csrf" th:content="${_csrf.token}">
-    <meta name="_csrf_header" th:content="${_csrf.headerName}">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Medication Dispensing Workspace | Clinic123</title>
-    <link rel="stylesheet" th:href="@{/css/app.css}">
-</head>
-<body>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Medication Dispensing')}"></head>
+<body class="app">
+<meta name="_csrf" th:content="${_csrf.token}">
+<meta name="_csrf_header" th:content="${_csrf.headerName}">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h1 class="h3 mb-0">Medication Dispensing</h1>
+            <div class="text-muted small">Review active prescriptions from your branch and dispense the prescribed medication.</div>
+        </div>
+        <a class="btn btn-outline-primary" th:href="@{/receptionist/dispensing-history}">Dispensing history</a>
+    </div>
 
-<div class="app-shell">
-    <div th:replace="~{fragments/receptionist-sidebar :: receptionistSidebar}"></div>
+    <div id="message" class="alert alert-info" role="status" style="display:none"></div>
 
-    <div class="main-wrapper">
-        <header class="topbar">
-            <div style="display:flex; align-items:center; gap:12px;">
-                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
-                    &#9776;
-                </button>
-                <span style="font-weight:600; color:var(--blue-900);">Receptionist Portal</span>
-            </div>
-            <div style="font-size:14px; color:var(--text-secondary);">
-                Welcome, <strong style="color:var(--blue-900);" th:text="${receptionist.fullName}">Receptionist
-                Name</strong>
-            </div>
-        </header>
+    <div class="card card-body text-muted" th:if="${#lists.isEmpty(prescriptions)}">
+        No active prescriptions are currently available for dispensing.
+    </div>
 
-        <main class="content-container">
-            <div class="page-header">
-                <div>
-                    <h1 class="page-title">Medication Dispensing Workspace</h1>
-                    <p class="page-subtitle">
-                        Review active prescriptions from your branch and manually dispense the prescribed medication.
-                    </p>
-                </div>
-                <div style="display:flex; gap:10px; flex-wrap:wrap;">
-                    <a th:href="@{/receptionist/dispensing-history}" class="btn btn-secondary">View Dispensing
-                        History</a>
-                    <a th:href="@{/receptionist/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+    <div class="card mb-3" th:each="prescription : ${prescriptions}">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <div class="fw-semibold">Prescription #<span th:text="${prescription.prescriptionId}"></span></div>
+                <div class="small text-muted">
+                    Appointment #<span th:text="${prescription.appointmentId}"></span>
+                    &middot; Dr. <span th:text="${prescription.doctorName}"></span>
+                    &middot; Version <span th:text="${prescription.versionNumber}"></span>
+                    &middot; Created <span th:text="${prescription.createdAt}"></span>
                 </div>
             </div>
-
-            <div id="message" class="alert alert-info" role="status" aria-live="polite" style="display:none;"></div>
-
-            <section th:if="${#lists.isEmpty(prescriptions)}" class="card">
-                <div class="alert alert-info" style="margin-bottom:0;">
-                    No active prescriptions are currently available for dispensing.
-                </div>
-            </section>
-
-            <div th:if="${!#lists.isEmpty(prescriptions)}" style="display:flex; flex-direction:column; gap:20px;">
-                <section th:each="prescription : ${prescriptions}" class="card">
-                    <article>
-                        <div class="card-header">
-                            <div>
-                                <h2 class="card-title">
-                                    Prescription #<span th:text="${prescription.prescriptionId}"></span>
-                                </h2>
-                                <p style="font-size:13px; color:var(--text-secondary); margin-top:2px;">
-                                    Appointment #<span th:text="${prescription.appointmentId}"></span>
-                                    &middot; Dr. <strong style="color:var(--blue-900);"
-                                                         th:text="${prescription.doctorName}"></strong>
-                                    &middot; Version <span th:text="${prescription.versionNumber}"></span>
-                                    &middot; Created <span th:text="${prescription.createdAt}"></span>
-                                </p>
-                            </div>
-                            <form class="dispenseForm"
-                                  th:attr="data-prescription-id=${prescription.prescriptionId}">
-                                <button type="submit" class="btn btn-primary">
-                                    Dispense Prescription
-                                </button>
-                            </form>
-                        </div>
-
-                        <h3 style="font-size:14px; font-weight:700; color:var(--blue-900); margin-bottom:10px;">
-                            Prescribed Medication
-                        </h3>
-
-                        <div class="table-responsive">
-                            <table>
-                                <thead>
-                                <tr>
-                                    <th>Medicine</th>
-                                    <th>Dosage</th>
-                                    <th>Frequency</th>
-                                    <th>Duration</th>
-                                    <th>Prescribed Quantity</th>
-                                    <th>Dispensing Status</th>
-                                    <th>Instructions</th>
-                                </tr>
-                                </thead>
-                                <tbody>
-                                <tr th:each="item : ${prescription.items}">
-                                    <td style="font-weight:600; color:var(--blue-900);"
-                                        th:text="${item.medicationName}"></td>
-                                    <td th:text="${item.dosage}"></td>
-                                    <td th:text="${item.frequency}"></td>
-                                    <td style="font-variant-numeric:tabular-nums;">
-                                        <span th:text="${item.durationDays}"></span> days
-                                    </td>
-                                    <td style="font-weight:600; font-variant-numeric:tabular-nums;">
-                                        <span th:text="${item.prescribedQuantity}"></span>
-                                        <span th:text="${item.medicationUnit}"></span>
-                                    </td>
-                                    <td><span class="badge badge-blue" th:text="${item.dispensingStatus}"></span></td>
-                                    <td th:text="${item.instructions}"></td>
-                                </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </article>
-                </section>
-            </div>
-        </main>
+            <form class="dispenseForm" th:attr="data-prescription-id=${prescription.prescriptionId}">
+                <button type="submit" class="btn btn-primary">Dispense prescription</button>
+            </form>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead><tr><th>Medicine</th><th>Dosage</th><th>Frequency</th><th>Duration</th><th>Quantity</th><th>Status</th><th>Instructions</th></tr></thead>
+                <tbody>
+                <tr th:each="item : ${prescription.items}">
+                    <td class="fw-semibold" th:text="${item.medicationName}"></td>
+                    <td th:text="${item.dosage}"></td>
+                    <td th:text="${item.frequency}"></td>
+                    <td><span th:text="${item.durationDays}"></span> days</td>
+                    <td><span th:text="${item.prescribedQuantity}"></span> <span th:text="${item.medicationUnit}"></span></td>
+                    <td><span class="badge text-bg-primary" th:text="${item.dispensingStatus}"></span></td>
+                    <td th:text="${item.instructions}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
     </div>
 </div>
 
-<script th:src="@{/js/app.js}"></script>
 <script>
     function csrfHeaders() {
         const token = document.querySelector('meta[name="_csrf"]')?.content;
         const header = document.querySelector('meta[name="_csrf_header"]')?.content;
-
         return token && header ? {[header]: token} : {};
     }
-
-    function showStatus(text, type = 'info') {
+    function showStatus(text, type) {
         const message = document.getElementById('message');
-        message.className = 'alert alert-' + type;
+        message.className = 'alert alert-' + (type || 'info');
         message.textContent = text;
-        message.style.display = text ? 'flex' : 'none';
+        message.style.display = text ? 'block' : 'none';
     }
-
     document.querySelectorAll('.dispenseForm').forEach(form => {
         form.addEventListener('submit', async event => {
             event.preventDefault();
-
             const prescriptionId = form.dataset.prescriptionId;
             const button = form.querySelector('button');
-
-            if (!confirm(
-                'Confirm dispensing this prescription? Stock will be deducted.'
-            )) {
-                return;
-            }
-
+            if (!confirm('Confirm dispensing this prescription? Stock will be deducted.')) { return; }
             button.disabled = true;
             showStatus('Processing dispensing request...', 'info');
-
             try {
                 const response = await fetch(
                     `/api/receptionist/dispensing-history/prescriptions/${prescriptionId}/dispense`,
-                    {
-                        method: 'POST',
-                        headers: {
-                            ...csrfHeaders()
-                        }
-                    }
-                );
-
+                    { method: 'POST', headers: { ...csrfHeaders() } });
                 if (!response.ok) {
                     const error = await response.text();
                     throw new Error(error || 'Dispensing failed.');
                 }
-
                 const records = await response.json();
-
                 if (records.length === 0) {
-                    showStatus(
-                        'No medication was dispensed. Check available stock and prescription status.',
-                        'warning'
-                    );
+                    showStatus('No medication was dispensed. Check available stock and prescription status.', 'warning');
                     button.disabled = false;
                     return;
                 }
-
-                const total = records.reduce(
-                    (sum, record) => sum + record.quantityDispensed,
-                    0
-                );
-
-                showStatus(
-                    `Dispensing completed. ${records.length} dispensing record(s) created, total quantity: ${total}.`,
-                    'success'
-                );
-
+                const total = records.reduce((sum, r) => sum + r.quantityDispensed, 0);
+                showStatus(`Dispensing completed. ${records.length} dispensing record(s) created, total quantity: ${total}.`, 'success');
                 location.reload();
-
             } catch (error) {
                 showStatus('Unable to dispense: ' + error.message, 'danger');
                 button.disabled = false;
@@ -197,4 +100,3 @@
 </script>
 </body>
 </html>
-

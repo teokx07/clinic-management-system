@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Record Payment')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4" style="max-width: 700px;">
+    <h1 class="h3 mb-3">Record Payment - Bill <span th:text="'#' + ${detail.bill.id}">#1</span></h1>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-5">Patient</dt>
+                <dd class="col-sm-7" th:text="${detail.patientName}">patient</dd>
+                <dt class="col-sm-5">Bill total</dt>
+                <dd class="col-sm-7" th:text="'RM ' + ${#numbers.formatDecimal(detail.bill.totalAmount, 1, 'COMMA', 2, 'POINT')}">RM 0.00</dd>
+                <dt class="col-sm-5">Already paid</dt>
+                <dd class="col-sm-7" th:text="'RM ' + ${#numbers.formatDecimal(detail.paid, 1, 'COMMA', 2, 'POINT')}">RM 0.00</dd>
+                <dt class="col-sm-5">Outstanding balance</dt>
+                <dd class="col-sm-7 fw-bold" th:text="'RM ' + ${#numbers.formatDecimal(detail.balance, 1, 'COMMA', 2, 'POINT')}">RM 0.00</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <form th:action="@{/receptionist/billing/{id}/pay(id=${detail.bill.id})}" th:object="${form}" method="post" novalidate>
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="amount">Amount (RM)</label>
+                    <input type="number" step="0.01" min="0.01" class="form-control" id="amount" th:field="*{amount}"
+                           th:classappend="${#fields.hasErrors('amount')} ? 'is-invalid'">
+                    <div class="form-text">Part payments are allowed; the bill becomes PAID when the balance reaches zero.</div>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('amount')}" th:errors="*{amount}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="paymentMethod">Payment method</label>
+                    <select class="form-select" id="paymentMethod" th:field="*{paymentMethod}"
+                            th:classappend="${#fields.hasErrors('paymentMethod')} ? 'is-invalid'">
+                        <option value="">-- Select method --</option>
+                        <option th:each="m : ${methods}" th:value="${m}" th:text="${m.label}"></option>
+                    </select>
+                    <div class="form-text">Cash and card are recorded at the counter. Card payments are simulated - no real payment gateway is used. Online payments are processed through the system.</div>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="transactionReference">Transaction reference (optional)</label>
+                    <input type="text" class="form-control" id="transactionReference" th:field="*{transactionReference}"
+                           th:classappend="${#fields.hasErrors('transactionReference')} ? 'is-invalid'">
+                    <div class="form-text">Left blank for non-cash methods, a reference is generated automatically.</div>
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('transactionReference')}" th:errors="*{transactionReference}"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label" for="notes">Notes (optional)</label>
+                    <input type="text" class="form-control" id="notes" th:field="*{notes}" maxlength="255"
+                           th:classappend="${#fields.hasErrors('notes')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}"></div>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-success">Confirm Payment</button>
+                    <a class="btn btn-outline-secondary" th:href="@{/receptionist/billing/{id}(id=${detail.bill.id})}">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>

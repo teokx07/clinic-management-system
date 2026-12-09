@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{receptionist/fragments/common :: head('Receipt')}"></head>
+<body class="app">
+<nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
+
+<div class="container py-4" style="max-width: 720px;">
+    <div th:replace="~{receptionist/fragments/common :: flash}"></div>
+
+    <div class="card">
+        <div class="card-body p-4">
+            <div class="text-center mb-4">
+                <h1 class="h4 mb-0">Clinic Appointment and Health Management System</h1>
+                <div class="text-muted">Official Receipt</div>
+            </div>
+
+            <div class="row mb-3">
+                <div class="col-6">
+                    <div><strong>Receipt no:</strong> <span th:text="${receiptNo}">RCP-000001</span></div>
+                    <div><strong>Date:</strong> <span th:text="${#temporals.format(receipt.payment.paymentDate, 'dd MMM yyyy HH:mm')}">date</span></div>
+                    <div><strong>Bill no:</strong> <span th:text="'#' + ${receipt.detail.bill.id}">#1</span></div>
+                </div>
+                <div class="col-6 text-end">
+                    <div><strong>Patient:</strong> <span th:text="${receipt.detail.patientName}">patient</span></div>
+                    <div><strong>Patient ID:</strong> <span th:text="${receipt.detail.bill.patientId}">1</span></div>
+                </div>
+            </div>
+
+            <table class="table table-sm">
+                <thead class="table-light">
+                <tr><th>Description</th><th class="text-end">Qty</th><th class="text-end">Unit (RM)</th><th class="text-end">Amount (RM)</th></tr>
+                </thead>
+                <tbody>
+                <tr th:each="i : ${receipt.detail.items}">
+                    <td th:text="${i.description}">desc</td>
+                    <td class="text-end" th:text="${i.quantity}">1</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(i.unitPrice, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(i.amount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+                </tr>
+                </tbody>
+                <tfoot>
+                <tr><td colspan="3" class="text-end">Subtotal</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(receipt.detail.bill.subtotal, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                <tr><td colspan="3" class="text-end">Discount</td>
+                    <td class="text-end" th:text="'- ' + ${#numbers.formatDecimal(receipt.detail.bill.discount, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                <tr class="fw-bold"><td colspan="3" class="text-end">Bill total</td>
+                    <td class="text-end" th:text="${#numbers.formatDecimal(receipt.detail.bill.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</td></tr>
+                </tfoot>
+            </table>
+
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex justify-content-between">
+                    <span>Payment method</span><span th:text="${receipt.payment.paymentMethod.label}">Cash</span>
+                </div>
+                <div class="d-flex justify-content-between" th:if="${receipt.payment.transactionReference != null}">
+                    <span>Reference</span><span th:text="${receipt.payment.transactionReference}">ref</span>
+                </div>
+                <div class="d-flex justify-content-between fw-bold fs-5">
+                    <span>Amount paid</span>
+                    <span th:text="'RM ' + ${#numbers.formatDecimal(receipt.payment.amount, 1, 'COMMA', 2, 'POINT')}">RM 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Total paid so far</span>
+                    <span th:text="'RM ' + ${#numbers.formatDecimal(receipt.detail.paid, 1, 'COMMA', 2, 'POINT')}">RM 0.00</span>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <span>Outstanding balance</span>
+                    <span th:text="'RM ' + ${#numbers.formatDecimal(receipt.detail.balance, 1, 'COMMA', 2, 'POINT')}">RM 0.00</span>
+                </div>
+            </div>
+
+            <p class="text-center mb-0">
+                <span class="badge fs-6" th:classappend="${receipt.detail.bill.status.name() == 'PAID'} ? 'bg-success' : 'bg-warning text-dark'"
+                      th:text="${receipt.detail.bill.status.name() == 'PAID'} ? 'BILL FULLY PAID' : 'PART PAYMENT - BALANCE DUE'">PAID</span>
+            </p>
+            <p class="text-center text-muted small mt-3 mb-0"
+               th:if="${receipt.payment.paymentMethod.simulated}">
+                Simulated payment (no external payment gateway used).
+            </p>
+            <p class="text-center text-muted small mb-0">Thank you.</p>
+        </div>
+    </div>
+
+    <div class="d-flex gap-2 mt-3 no-print">
+        <button type="button" class="btn btn-primary" onclick="window.print()">Print Receipt</button>
+        <form th:action="@{/receptionist/billing/payments/{id}/email(id=${receipt.payment.id})}" method="post" class="d-inline"
+              onsubmit="return confirm('Email this receipt to the patient?')">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}">
+            <button type="submit" class="btn btn-outline-primary">Email receipt to patient</button>
+        </form>
+        <a class="btn btn-outline-secondary" th:href="@{/receptionist/billing/{id}(id=${receipt.detail.bill.id})}">Back to bill</a>
+        <a class="btn btn-outline-secondary" th:href="@{/receptionist/billing}">All bills</a>
+    </div>
+</div>
+<script th:replace="~{receptionist/fragments/common :: scripts}"></script>
+</body>
+</html>
