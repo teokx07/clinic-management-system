@@ -12,6 +12,7 @@
     padding: 20px;
     background: rgba(9, 30, 58, 0.55);
     backdrop-filter: blur(3px);
+    overflow-y: auto;
 }
 
 .modal-content {
