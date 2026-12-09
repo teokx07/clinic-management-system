@@ -34,11 +34,13 @@
 
     async function loadFinalizedRecords() {
         const host = $("recordChoices");
-        host.textContent = "Loading medical records…";
+
         if (!appointment.value) {
-            host.textContent = "Select an appointment to find its finalized records.";
+            host.replaceChildren();
             return;
         }
+
+        host.textContent = "Loading medical records…";
         try {
             const records = await api(`/api/doctor/medical-records/appointments/${appointment.value}/versions`);
             host.replaceChildren();
@@ -124,5 +126,16 @@
     loadMedications().then(() => {
         addItem();
         loadFinalizedRecords();
+    });
+
+    // Expand the workflow guidance while the pointer is over it.
+    document.querySelectorAll(".workflow-disclosure").forEach(disclosure => {
+        disclosure.addEventListener("mouseenter", () => {
+            disclosure.open = true;
+        });
+
+        disclosure.addEventListener("mouseleave", () => {
+            disclosure.open = false;
+        });
     });
 })();
