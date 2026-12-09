@@ -25,11 +25,8 @@
     let medications = [];
 
     async function loadMedications() {
-        const select = $("medicationId");
         try {
             medications = await api("/api/doctor/medications");
-            select.replaceChildren(new Option("Select medicine", ""));
-            medications.forEach(m => select.add(new Option(`${m.medicationName} (${m.unit})`, m.medicationId)));
         } catch (e) {
             notify(`Unable to load medicine catalogue: ${e.message}`, "error");
         }
