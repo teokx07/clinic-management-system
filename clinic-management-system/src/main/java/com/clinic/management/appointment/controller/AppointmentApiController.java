@@ -123,7 +123,10 @@ public class AppointmentApiController {
         );
     }
 
-    @PostMapping("/receptionist/appointments/{appointmentId}/no-show")
+    @PostMapping({
+            "/doctor/appointments/{appointmentId}/no-show",
+            "/receptionist/appointments/{appointmentId}/no-show"
+    })
     public AppointmentResponse markNoShow(
             @PathVariable Long appointmentId,
             @RequestParam(required = false) String reason,
