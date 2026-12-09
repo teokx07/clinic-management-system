@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>My Appointments | Clinic123</title>
     <link rel="stylesheet" th:href="@{/css/app.css}">
+    <link rel="stylesheet" th:href="@{/css/appointment-actions.css}">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
 </head>
 <body>
 
@@ -80,19 +83,31 @@
                             </td>
                             <td th:text="${appointment.reason}"></td>
                             <td>
-                                <form th:if="${appointment.status.name() == 'CONFIRMED'}"
-                                      th:action="@{/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}"
-                                      method="post"
-                                      style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                                    <input name="reason"
-                                           class="form-control"
-                                           style="min-width:150px; padding:6px 10px; font-size:13px;"
-                                           placeholder="Cancellation reason"
-                                           aria-label="Cancellation reason"
-                                           maxlength="500"
-                                           required>
-                                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
-                                </form>
+                                <div style="display:flex; gap:8px; flex-wrap:wrap;"
+                                     th:if="${appointment.status.name() == 'CONFIRMED'}">
+
+                                    <button type="button"
+                                            class="btn btn-outline btn-sm"
+                                            onclick="openRescheduleModal(this)"
+                                            th:data-appointment-id="${appointment.appointmentId}"
+                                            th:data-branch-id="${appointment.branchId}"
+                                            th:data-doctor-id="${appointment.doctorId}"
+                                            th:data-date="${appointment.appointmentDate}"
+                                            th:data-time="${appointment.startTime}"
+                                            th:data-visit-type="${appointment.visitType}"
+                                            th:data-reason="${appointment.reason}">
+                                        Reschedule
+                                    </button>
+
+                                    <button type="button"
+                                            class="btn btn-outline btn-sm"
+                                            onclick="openPatientCancelModal(this)"
+                                            th:data-appointment-id="${appointment.appointmentId}"
+                                            th:data-endpoint="@{/api/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}">
+                                        Cancel
+                                    </button>
+
+                                </div>
                             </td>
                         </tr>
                         </tbody>
@@ -139,7 +154,67 @@
     </div>
 </div>
 
+<!-- Patient Appointment Cancellation Modal -->
+<div id="patientCancelModal"
+     class="modal-overlay"
+     style="display:none;">
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="patientCancelTitle">
+
+        <div class="modal-header">
+            <h2 id="patientCancelTitle">Cancel Appointment</h2>
+
+            <button type="button"
+                    class="modal-close"
+                    onclick="closePatientCancelModal()"
+                    aria-label="Close">
+                &times;
+            </button>
+        </div>
+
+        <div class="modal-body">
+            <p>Please provide a reason for cancelling this appointment.</p>
+
+            <div class="form-group">
+                <label for="patientCancelReason" class="form-label">
+                    Reason <span style="color:var(--danger-txt);">*</span>
+                </label>
+
+                <textarea id="patientCancelReason"
+                          class="form-control"
+                          rows="4"
+                          maxlength="500"
+                          required
+                          placeholder="Enter the reason..."></textarea>
+            </div>
+
+            <p id="patientCancelError"
+               style="display:none; color:var(--danger-txt);">
+            </p>
+        </div>
+
+        <div class="modal-footer">
+            <button type="button"
+                    class="btn btn-outline"
+                    onclick="closePatientCancelModal()">
+                Back
+            </button>
+
+            <button type="button"
+                    id="confirmPatientCancel"
+                    class="btn btn-danger"
+                    onclick="confirmPatientCancel()">
+                Confirm Cancellation
+            </button>
+        </div>
+
+    </div>
+</div>
+
 <script th:src="@{/js/app.js}"></script>
+<script th:src="@{/js/appointment-actions.js}"></script>
 </body>
 </html>
-

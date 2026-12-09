@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const doctorModal = document.getElementById('noShowModal');
     const receptionistModal = document.getElementById('appointmentActionModal');
+    const patientCancelModal = document.getElementById('patientCancelModal');
 
     let selectedAction = null;
     let selectedAppointmentId = null;
@@ -279,6 +280,93 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==================================================
+// Patient Appointment Cancellation
+// ==================================================
+
+    if (patientCancelModal) {
+        const reasonInput = document.getElementById('patientCancelReason');
+        const errorElement = document.getElementById('patientCancelError');
+        const confirmButton = document.getElementById('confirmPatientCancel');
+
+        window.openPatientCancelModal = (button) => {
+            selectedAppointmentId = button.dataset.appointmentId;
+            selectedEndpoint = button.dataset.endpoint;
+
+            if (!selectedAppointmentId || !selectedEndpoint) {
+                return;
+            }
+
+            reasonInput.value = '';
+            errorElement.textContent = '';
+            errorElement.style.display = 'none';
+
+            confirmButton.disabled = false;
+            confirmButton.textContent = 'Confirm Cancellation';
+
+            patientCancelModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+
+            reasonInput.focus();
+        };
+
+        window.closePatientCancelModal = () => {
+            if (isSubmitting) return;
+
+            patientCancelModal.style.display = 'none';
+            document.body.style.overflow = '';
+
+            selectedAppointmentId = null;
+            selectedEndpoint = null;
+
+            reasonInput.value = '';
+            errorElement.textContent = '';
+            errorElement.style.display = 'none';
+        };
+
+        window.confirmPatientCancel = async () => {
+            if (isSubmitting) return;
+
+            const reason = reasonInput.value.trim();
+
+            if (!reason) {
+                showError(errorElement, 'Please provide a cancellation reason.');
+                reasonInput.focus();
+                return;
+            }
+
+            if (!selectedEndpoint) {
+                showError(errorElement, 'No appointment has been selected.');
+                return;
+            }
+
+            isSubmitting = true;
+            confirmButton.disabled = true;
+            confirmButton.textContent = 'Processing...';
+
+            try {
+                await submitAction(
+                    selectedEndpoint,
+                    'cancel',
+                    reason
+                );
+            } catch (error) {
+                showError(errorElement, error.message);
+
+                confirmButton.disabled = false;
+                confirmButton.textContent = 'Confirm Cancellation';
+            } finally {
+                isSubmitting = false;
+            }
+        };
+
+        patientCancelModal.addEventListener('click', (event) => {
+            if (event.target === patientCancelModal) {
+                window.closePatientCancelModal();
+            }
+        });
+    }
+
+    // ==================================================
     // Close Modals with Escape
     // ==================================================
 
@@ -293,6 +381,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (receptionistModal?.style.display === 'flex') {
             window.closeAppointmentActionModal();
+        }
+
+        if (patientCancelModal?.style.display === 'flex') {
+            window.closePatientCancelModal();
         }
     });
 
