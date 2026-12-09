@@ -37,12 +37,13 @@
                     <h2 class="card-title">Appointment Details</h2>
                 </div>
 
-                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert"
-                     style="flex-direction:column; align-items:flex-start;">
-                    <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
-                </div>
-
                 <form th:action="@{/patient/appointments/book}" th:object="${appointmentRequest}" method="post">
+
+                    <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert"
+                         style="flex-direction:column; align-items:flex-start;">
+                        <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+                    </div>
+                    
                     <div class="form-grid">
                         <div class="form-group">
                             <label class="form-label" for="branchId">Clinic Branch <span style="color:#DC2626;">*</span></label>

@@ -49,7 +49,14 @@
     <section>
         <h2>Finalize medical record</h2>
         <p>All required tests must be recorded and reviewed before finalization.</p>
-        <button type="button" id="finalizeRecord">Finalize medical record</button>
+
+        <button type="button" id="finalizeRecord">
+            Finalize medical record
+        </button>
+
+        <button type="button" id="noMedicationNeeded" disabled>
+            No medication needed
+        </button>
     </section>
 
     <section>
@@ -220,6 +227,28 @@
         try {
             await request('/api/doctor/medical-records/' + medicalRecordId + '/finalize', {method: 'POST'});
             message.textContent = 'Medical record finalized. You can now create a prescription.';
+            document.getElementById('noMedicationNeeded').disabled = false;
+        } catch (error) {
+            message.textContent = error.message;
+        }
+    });
+
+    document.getElementById('noMedicationNeeded').addEventListener('click', async () => {
+        if (!medicalRecordId) {
+            message.textContent = 'Create the medical record first.';
+            return;
+        }
+
+        try {
+            await request(
+                '/api/doctor/medical-records/' + medicalRecordId + '/no-medication',
+                {method: 'POST'}
+            );
+
+            message.textContent =
+                'No medication needed recorded successfully. Receptionist can now generate the bill.';
+
+            document.getElementById('noMedicationNeeded').disabled = true;
         } catch (error) {
             message.textContent = error.message;
         }
