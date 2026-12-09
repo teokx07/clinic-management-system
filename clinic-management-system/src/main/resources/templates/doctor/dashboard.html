@@ -63,18 +63,20 @@
                         <thead>
                         <tr>
                             <th>Appointment</th>
+                            <th>Date</th>
                             <th>Patient</th>
                             <th>Time</th>
                             <th>Visit</th>
                             <th>Reason</th>
                             <th>Status</th>
-                            <th>Action</th>
                         </tr>
                         </thead>
                         <tbody>
                         <tr th:each="appointment : ${todayAppointments}">
                             <td style="font-weight:600; font-variant-numeric:tabular-nums;"
                                 th:text="${appointment.appointmentId}"></td>
+                            <td style="font-variant-numeric:tabular-nums;"
+                                th:text="${appointment.appointmentDate}"></td>
                             <td style="font-weight:600; color:var(--blue-900);"
                                 th:text="${appointment.patientName}"></td>
                             <td style="font-variant-numeric:tabular-nums;" th:text="${appointment.startTime}"></td>
@@ -82,9 +84,6 @@
                             <td th:text="${appointment.reason}"></td>
                             <td>
                                 <span class="badge badge-info" th:text="${appointment.status}"></span>
-                            </td>
-                            <td>
-                                <a th:href="@{/doctor/medical-records}" class="btn btn-outline btn-sm">Consult</a>
                             </td>
                         </tr>
                         </tbody>
