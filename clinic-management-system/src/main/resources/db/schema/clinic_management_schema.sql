@@ -461,7 +461,7 @@ CREATE TABLE appointments (
                               CONSTRAINT chk_appointments_status
                                   CHECK (status IN (
                                                     'CONFIRMED', 'CANCELLED', 'NO_SHOW',
-                                                    'AWAITING_TEST_RESULTS', 'COMPLETED'
+                                                    'AWAITING_TEST_RESULTS', 'COMPLETED', 'EXPIRED'
                                       )),
 
                               CONSTRAINT chk_appointments_start_block
