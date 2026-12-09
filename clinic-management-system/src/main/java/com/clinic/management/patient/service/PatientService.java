@@ -60,7 +60,7 @@ public class PatientService {
         patient.setPhone(request.phone().trim());
         patient.setDateOfBirth(request.dateOfBirth());
         patient.setGender(request.gender());
-        patient.setAddress(request.address().trim());
+        patient.setAddress(normalizeOptionalAddress(request.address()));
         patient.setEmailNotificationsEnabled(
                 request.emailNotificationsEnabled()
         );
@@ -176,8 +176,10 @@ public class PatientService {
         addChange(oldValues, newValues, "gender",
                 patient.getGender(), request.gender());
 
+        String address = normalizeOptionalAddress(request.address());
+
         addChange(oldValues, newValues, "address",
-                patient.getAddress(), request.address().trim());
+                patient.getAddress(), address);
 
         addChange(oldValues, newValues, "emailNotificationsEnabled",
                 patient.isEmailNotificationsEnabled(),
@@ -187,7 +189,7 @@ public class PatientService {
         patient.setPhone(request.phone().trim());
         patient.setDateOfBirth(request.dateOfBirth());
         patient.setGender(request.gender());
-        patient.setAddress(request.address().trim());
+        patient.setAddress(address);
         patient.setEmailNotificationsEnabled(
                 request.emailNotificationsEnabled()
         );
@@ -376,8 +378,7 @@ public class PatientService {
                 request.fullName(),
                 request.phone(),
                 request.dateOfBirth(),
-                request.gender(),
-                request.address()
+                request.gender()
         );
 
         validateEmail(request.email());
@@ -396,21 +397,20 @@ public class PatientService {
                 request.fullName(),
                 request.phone(),
                 request.dateOfBirth(),
-                request.gender(),
-                request.address()
+                request.gender()
         );
+
+        requireText(request.address(), "Address");
     }
 
     private void validateCommonFields(
             String fullName,
             String phone,
             LocalDate dateOfBirth,
-            Gender gender,
-            String address
+            Gender gender
     ) {
         requireText(fullName, "Full name");
         requireText(phone, "Phone number");
-        requireText(address, "Address");
 
         if (dateOfBirth == null
                 || dateOfBirth.isAfter(LocalDate.now())) {
@@ -441,6 +441,12 @@ public class PatientService {
                     fieldName + " is required."
             );
         }
+    }
+
+    private String normalizeOptionalAddress(String address) {
+        return address == null || address.isBlank()
+                ? null
+                : address.trim();
     }
 
     private String normalizeEmail(String email) {
