@@ -216,73 +216,7 @@
             finalizeButton.disabled = !isDraft;
 
             noMedicationButton.disabled =
-                !isFinalized || currentRecord.medicationDecision !== 'UNDECIDED';
-
-            message.textContent =
-                'Existing medical record loaded. Status: ' + currentRecord.recordStatus;
-
-        } catch (error) {
-            message.textContent = 'Unable to load medical record: ' + error.message;
-        }
-    }
-
-    appointmentSelect.addEventListener('change', async () => {
-        await loadMedicalRecord();
-        await loadOrderedTests();
-    });
-
-    async function loadMedicalRecord() {
-        const appointmentId = appointmentSelect.value;
-        const recordForm = document.getElementById('recordForm');
-        const finalizeButton = document.getElementById('finalizeRecord');
-        const noMedicationButton = document.getElementById('noMedicationNeeded');
-
-        medicalRecordId = null;
-        recordForm.reset();
-
-        document.getElementById('medicalRecordId').textContent = 'Not created';
-        finalizeButton.disabled = true;
-        noMedicationButton.disabled = true;
-
-        if (!appointmentId) return;
-
-        try {
-            const versions = await request(
-                '/api/doctor/medical-records/appointments/' + appointmentId + '/versions'
-            );
-
-            const currentRecord = versions.find(record => record.current);
-
-            if (!currentRecord) {
-                finalizeButton.disabled = false;
-                message.textContent = 'No existing medical record. You can create one.';
-                recordForm.querySelectorAll('textarea, button').forEach(control => {
-                    control.disabled = false;
-                });
-                return;
-            }
-
-            medicalRecordId = currentRecord.medicalRecordId;
-
-            document.getElementById('medicalRecordId').textContent =
-                medicalRecordId + ' (Version ' + currentRecord.versionNumber + ')';
-
-            recordForm.elements.symptoms.value = currentRecord.symptoms || '';
-            recordForm.elements.diagnosis.value = currentRecord.diagnosis || '';
-            recordForm.elements.treatmentPlan.value = currentRecord.treatmentPlan || '';
-            recordForm.elements.doctorNotes.value = currentRecord.doctorNotes || '';
-
-            const isDraft = currentRecord.recordStatus === 'DRAFT';
-            const isFinalized = currentRecord.recordStatus === 'FINALIZED';
-
-            recordForm.querySelectorAll('textarea, button').forEach(control => {
-                control.disabled = !isDraft;
-            });
-
-            finalizeButton.disabled = !isDraft;
-
-            noMedicationButton.disabled =
-                !isFinalized || currentRecord.medicationDecision !== 'UNDECIDED';
+                !isFinalized || currentRecord.medicationDecision !== 'PENDING';
 
             message.textContent =
                 'Existing medical record loaded. Status: ' + currentRecord.recordStatus;
