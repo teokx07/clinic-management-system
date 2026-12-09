@@ -16,7 +16,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
-/** Receptionist - Reschedule Requests: submit on behalf of a patient and view status. No approve / reject here. */
 @Controller
 @RequestMapping("/receptionist/reschedules")
 public class RescheduleController {
@@ -64,9 +63,9 @@ public class RescheduleController {
         if (!result.hasErrors()) {
             try {
                 RescheduleRequest r = rescheduleService.submit(form, staffId);
-                ra.addFlashAttribute("success", "Reschedule request #" + r.getId()
+                ra.addFlashAttribute("success", "Reschedule request #" + r.getRequestId()
                         + " submitted. The new time is reserved for 30 minutes while the doctor decides.");
-                return "redirect:/receptionist/reschedules/" + r.getId();
+                return "redirect:/receptionist/reschedules/" + r.getRequestId();
             } catch (BusinessRuleException ex) {
                 FormErrors.reject(result, ex);
             }

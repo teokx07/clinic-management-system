@@ -1,17 +1,14 @@
 package com.clinic.management.receptionist.workspace.dto;
 
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
-import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Min;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Size;
+import com.clinic.management.common.enums.BillItemType;
+import jakarta.validation.constraints.*;
 
 import java.math.BigDecimal;
 
 public class BillItemForm {
+
+    @NotNull(message = "Item type is required.")
+    private BillItemType itemType = BillItemType.CONSULTATION;
 
     @NotBlank(message = "Item description is required.")
     @Size(max = 255, message = "Description must not exceed 255 characters.")
@@ -28,16 +25,16 @@ public class BillItemForm {
     @Digits(integer = 8, fraction = 2, message = "Unit price may have at most 2 decimal places.")
     private BigDecimal unitPrice;
 
-    /** Optional: id of a completed clinical test (medical_record_tests) being charged. */
-    private Long medicalRecordTestId;
+    private Long orderedTestId;
 
-    public Long getMedicalRecordTestId() { return medicalRecordTestId; }
-    public void setMedicalRecordTestId(Long v) { this.medicalRecordTestId = v; }
-
+    public BillItemType getItemType() { return itemType; }
+    public void setItemType(BillItemType itemType) { this.itemType = itemType; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     public Integer getQuantity() { return quantity; }
     public void setQuantity(Integer quantity) { this.quantity = quantity; }
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
+    public Long getOrderedTestId() { return orderedTestId; }
+    public void setOrderedTestId(Long orderedTestId) { this.orderedTestId = orderedTestId; }
 }

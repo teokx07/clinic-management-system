@@ -1,90 +1,75 @@
 package com.clinic.management.receptionist.workspace.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 
-import java.math.BigDecimal;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-/** RESCHEDULE_REQUESTS (report 2.3.3.9). Exactly one of requestedByPatientId / requestedByReceptionistId is set. */
 @Entity
 @Table(name = "rcpt_reschedule_requests")
 public class RescheduleRequest {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @Column(name = "request_id")
+    private Long requestId;
 
     @Column(name = "appointment_id", nullable = false)
     private Long appointmentId;
 
-    @Column(name = "requested_by_patient_id")
-    private Long requestedByPatientId;
+    @Column(name = "requested_date", nullable = false)
+    private LocalDate requestedDate;
 
-    @Column(name = "requested_by_receptionist_id")
-    private Long requestedByReceptionistId;
+    @Column(name = "requested_start_time", nullable = false)
+    private LocalTime requestedStartTime;
 
-    @Column(name = "reviewed_by_doctor_id")
-    private Long reviewedByDoctorId;
+    @Column(name = "requested_end_time", nullable = false)
+    private LocalTime requestedEndTime;
 
-    @Column(name = "proposed_date", nullable = false)
-    private LocalDate proposedDate;
-
-    @Column(name = "proposed_time", nullable = false)
-    private LocalTime proposedTime;
-
-    @Column(name = "reason", length = 255)
+    @Column(name = "reason", columnDefinition = "TEXT")
     private String reason;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
-    private RescheduleStatus status;
+    private RescheduleStatus status = RescheduleStatus.PENDING;
 
-    @Column(name = "decision_note", columnDefinition = "TEXT")
-    private String decisionNote;
-
-    @Column(name = "requested_at", nullable = false)
-    private LocalDateTime requestedAt;
-
-    @Column(name = "reservation_expires_at")
-    private LocalDateTime reservationExpiresAt;
+    @Column(name = "reviewed_by_account_id")
+    private Long reviewedByAccountId;
 
     @Column(name = "reviewed_at")
     private LocalDateTime reviewedAt;
 
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
+    @Column(name = "created_at", insertable = false, updatable = false)
+    private LocalDateTime createdAt;
+
+    public Long getRequestId() { return requestId; }
+    public void setRequestId(Long requestId) { this.requestId = requestId; }
+
     public Long getAppointmentId() { return appointmentId; }
     public void setAppointmentId(Long appointmentId) { this.appointmentId = appointmentId; }
-    public Long getRequestedByPatientId() { return requestedByPatientId; }
-    public void setRequestedByPatientId(Long requestedByPatientId) { this.requestedByPatientId = requestedByPatientId; }
-    public Long getRequestedByReceptionistId() { return requestedByReceptionistId; }
-    public void setRequestedByReceptionistId(Long requestedByReceptionistId) { this.requestedByReceptionistId = requestedByReceptionistId; }
-    public Long getReviewedByDoctorId() { return reviewedByDoctorId; }
-    public void setReviewedByDoctorId(Long reviewedByDoctorId) { this.reviewedByDoctorId = reviewedByDoctorId; }
-    public LocalDate getProposedDate() { return proposedDate; }
-    public void setProposedDate(LocalDate proposedDate) { this.proposedDate = proposedDate; }
-    public LocalTime getProposedTime() { return proposedTime; }
-    public void setProposedTime(LocalTime proposedTime) { this.proposedTime = proposedTime; }
+
+    public LocalDate getRequestedDate() { return requestedDate; }
+    public void setRequestedDate(LocalDate requestedDate) { this.requestedDate = requestedDate; }
+
+    public LocalTime getRequestedStartTime() { return requestedStartTime; }
+    public void setRequestedStartTime(LocalTime requestedStartTime) { this.requestedStartTime = requestedStartTime; }
+
+    public LocalTime getRequestedEndTime() { return requestedEndTime; }
+    public void setRequestedEndTime(LocalTime requestedEndTime) { this.requestedEndTime = requestedEndTime; }
+
     public String getReason() { return reason; }
     public void setReason(String reason) { this.reason = reason; }
+
     public RescheduleStatus getStatus() { return status; }
     public void setStatus(RescheduleStatus status) { this.status = status; }
-    public String getDecisionNote() { return decisionNote; }
-    public void setDecisionNote(String decisionNote) { this.decisionNote = decisionNote; }
-    public LocalDateTime getRequestedAt() { return requestedAt; }
-    public void setRequestedAt(LocalDateTime requestedAt) { this.requestedAt = requestedAt; }
-    public LocalDateTime getReservationExpiresAt() { return reservationExpiresAt; }
-    public void setReservationExpiresAt(LocalDateTime reservationExpiresAt) { this.reservationExpiresAt = reservationExpiresAt; }
+
+    public Long getReviewedByAccountId() { return reviewedByAccountId; }
+    public void setReviewedByAccountId(Long reviewedByAccountId) { this.reviewedByAccountId = reviewedByAccountId; }
+
     public LocalDateTime getReviewedAt() { return reviewedAt; }
     public void setReviewedAt(LocalDateTime reviewedAt) { this.reviewedAt = reviewedAt; }
+
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
 }

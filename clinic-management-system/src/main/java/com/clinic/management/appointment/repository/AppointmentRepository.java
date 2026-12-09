@@ -1,4 +1,3 @@
-
 package com.clinic.management.appointment.repository;
 
 import com.clinic.management.appointment.entity.Appointment;
@@ -11,7 +10,6 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
@@ -112,4 +110,32 @@ public interface AppointmentRepository
     Optional<Appointment> findByAppointmentIdForUpdate(
             @Param("appointmentId") Long appointmentId
     );
+
+    @Query("""
+            SELECT a
+            FROM Appointment a
+            JOIN FETCH a.patient p
+            JOIN FETCH a.doctor d
+            JOIN FETCH a.branch b
+            LEFT JOIN FETCH a.createdByAccount c
+            WHERE (:appointmentId = 0 OR a.appointmentId = :appointmentId)
+              AND (:patientId = 0 OR p.patientId = :patientId)
+              AND (:doctorId = 0 OR d.doctorId = :doctorId)
+              AND (:branchId = 0 OR b.branchId = :branchId)
+              AND (:allStatuses = true OR a.status = :status)
+              AND a.appointmentDate BETWEEN :fromDate AND :toDate
+            ORDER BY a.appointmentDate DESC, a.startTime DESC, a.appointmentId DESC
+            """)
+    List<Appointment> searchForReceptionist(
+            @Param("appointmentId") long appointmentId,
+            @Param("patientId") long patientId,
+            @Param("doctorId") long doctorId,
+            @Param("branchId") long branchId,
+            @Param("allStatuses") boolean allStatuses,
+            @Param("status") AppointmentStatus status,
+            @Param("fromDate") LocalDate fromDate,
+            @Param("toDate") LocalDate toDate
+    );
+
+    long countByStatus(AppointmentStatus status);
 }

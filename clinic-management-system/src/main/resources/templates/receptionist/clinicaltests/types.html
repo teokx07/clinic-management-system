@@ -27,12 +27,12 @@
             <thead><tr><th>ID</th><th>Test</th><th>Description</th><th>Standard price</th><th>Status</th><th></th></tr></thead>
             <tbody>
             <tr th:each="t : ${types}">
-                <td th:text="${t.id}"></td><td th:text="${t.testName}"></td><td th:text="${t.description}"></td>
+                <td th:text="${t.clinicalTestTypeId}"></td><td th:text="${t.testName}"></td><td th:text="${t.description}"></td>
                 <td th:text="'RM ' + ${#numbers.formatDecimal(t.standardPrice,1,'COMMA',2,'POINT')}"></td>
                 <td><span class="badge" th:classappend="${t.active} ? 'bg-success' : 'bg-secondary'" th:text="${t.active} ? 'Active' : 'Inactive'">Active</span></td>
-                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" th:href="@{/receptionist/clinical-tests/types/{id}/edit(id=${t.id})}">Edit</a>
-                <form th:if="${!t.active}" th:action="@{/receptionist/clinical-tests/types/{id}/activate(id=${t.id})}" method="post" class="d-inline"><input type="hidden" name="_csrf" th:value="${csrfToken}"><button class="btn btn-sm btn-outline-success">Activate</button></form>
-                <form th:if="${t.active}" th:action="@{/receptionist/clinical-tests/types/{id}/deactivate(id=${t.id})}" method="post" class="d-inline"><input type="hidden" name="_csrf" th:value="${csrfToken}"><button class="btn btn-sm btn-outline-danger">Deactivate</button></form></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-secondary" th:href="@{/receptionist/clinical-tests/types/{id}/edit(id=${t.clinicalTestTypeId})}">Edit</a>
+                <form th:if="${!t.active}" th:action="@{/receptionist/clinical-tests/types/{id}/activate(id=${t.clinicalTestTypeId})}" method="post" class="d-inline"><input type="hidden" name="_csrf" th:value="${csrfToken}"><button class="btn btn-sm btn-outline-success">Activate</button></form>
+                <form th:if="${t.active}" th:action="@{/receptionist/clinical-tests/types/{id}/deactivate(id=${t.clinicalTestTypeId})}" method="post" class="d-inline"><input type="hidden" name="_csrf" th:value="${csrfToken}"><button class="btn btn-sm btn-outline-danger">Deactivate</button></form></td>
             </tr>
             <tr th:if="${#lists.isEmpty(types)}"><td colspan="6" class="text-center text-muted py-4">Nothing found.</td></tr>
             </tbody>

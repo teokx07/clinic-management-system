@@ -1,13 +1,15 @@
 package com.clinic.management.receptionist.workspace.dto;
 
-import com.clinic.management.receptionist.workspace.entity.AppointmentType;
-import com.clinic.management.receptionist.workspace.entity.VisitType;
+import com.clinic.management.common.enums.AppointmentType;
+import com.clinic.management.common.enums.AppointmentVisitType;
 import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 
 public class AppointmentForm {
+
     @NotNull(message = "Patient ID is required.")
     @Positive(message = "Patient ID must be a positive number.")
     private Long patientId;
@@ -16,14 +18,13 @@ public class AppointmentForm {
     @Positive(message = "Select a doctor.")
     private Long doctorId;
 
-    /** Not entered by the user: the service copies the doctor's branch. */
     private Long branchId;
 
     @NotNull(message = "Select the appointment type.")
     private AppointmentType appointmentType = AppointmentType.WALK_IN;
 
     @NotNull(message = "Select the visit type.")
-    private VisitType visitType = VisitType.STANDARD;
+    private AppointmentVisitType visitType = AppointmentVisitType.STANDARD;
 
     @NotNull(message = "Date is required.")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
@@ -34,7 +35,7 @@ public class AppointmentForm {
     private LocalTime appointmentTime;
 
     @NotBlank(message = "Reason for visit is required.")
-    @Size(max = 255, message = "Reason must not exceed 255 characters.")
+    @Size(max = 500, message = "Reason must not exceed 500 characters.")
     private String reason;
 
     public Long getPatientId() { return patientId; }
@@ -45,8 +46,8 @@ public class AppointmentForm {
     public void setBranchId(Long v) { this.branchId = v; }
     public AppointmentType getAppointmentType() { return appointmentType; }
     public void setAppointmentType(AppointmentType v) { this.appointmentType = v; }
-    public VisitType getVisitType() { return visitType; }
-    public void setVisitType(VisitType v) { this.visitType = v; }
+    public AppointmentVisitType getVisitType() { return visitType; }
+    public void setVisitType(AppointmentVisitType v) { this.visitType = v; }
     public LocalDate getAppointmentDate() { return appointmentDate; }
     public void setAppointmentDate(LocalDate v) { this.appointmentDate = v; }
     public LocalTime getAppointmentTime() { return appointmentTime; }

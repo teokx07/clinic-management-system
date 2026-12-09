@@ -1,29 +1,26 @@
 package com.clinic.management.receptionist.workspace.service;
 
+import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.appointment.repository.AppointmentRepository;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.dto.PatientForm;
 import com.clinic.management.receptionist.workspace.dto.PatientInfo;
-import com.clinic.management.receptionist.workspace.entity.RcptAppointment;
-import com.clinic.management.receptionist.workspace.repository.RcptAppointmentRepository;
 import com.clinic.management.receptionist.workspace.repository.PatientJdbcRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalDate;
 import java.util.List;
 
-/**
- * Receptionist side of Patient Management: search, view, register walk-in patients, update details, see the
- * appointment history. Patients are never deleted. Works on the shared `patients` table through
- * {@link PatientJdbcRepository} (independent of the Patient module's classes).
- */
 @Service
 public class PatientManagementService {
 
     private final PatientJdbcRepository patients;
-    private final RcptAppointmentRepository appointmentRepository;
+    private final AppointmentRepository appointmentRepository;
 
-    public PatientManagementService(PatientJdbcRepository patients, RcptAppointmentRepository appointmentRepository) {
+    public PatientManagementService(PatientJdbcRepository patients, AppointmentRepository appointmentRepository) {
         this.patients = patients;
         this.appointmentRepository = appointmentRepository;
     }
@@ -37,8 +34,11 @@ public class PatientManagementService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found."));
     }
 
-    public List<RcptAppointment> history(Long patientId) {
-        return appointmentRepository.findByPatientIdOrderByAppointmentDateDescAppointmentTimeDesc(patientId);
+    @Transactional(readOnly = true)
+    public List<Appointment> history(Long patientId) {
+        return appointmentRepository.searchForReceptionist(
+                0, patientId, 0, 0, true, null,
+                LocalDate.of(2000, 1, 1), LocalDate.of(2999, 12, 31));
     }
 
     public PatientForm toForm(PatientInfo p) {
@@ -52,7 +52,6 @@ public class PatientManagementService {
         return f;
     }
 
-    /** Registers a walk-in patient (email required, no online account). Returns the new patient id. */
     public Long register(PatientForm form) {
         checkUnique(form, null);
         return patients.insert(form);

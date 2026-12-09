@@ -1,4 +1,3 @@
-
 package com.clinic.management.clinicaltest.repository;
 
 import com.clinic.management.branch.entity.Branch;
@@ -15,6 +14,8 @@ public interface ClinicalTestTypeRepository
 
     List<ClinicalTestType> findAllByBranchAndActiveTrue(Branch branch);
 
+    List<ClinicalTestType> findAllByBranchBranchIdOrderByTestNameAsc(Long branchId);
+
     Optional<ClinicalTestType> findByClinicalTestTypeIdAndBranch(
             Long clinicalTestTypeId,
             Branch branch
@@ -23,5 +24,11 @@ public interface ClinicalTestTypeRepository
     boolean existsByBranchAndTestNameIgnoreCase(
             Branch branch,
             String testName
+    );
+
+    boolean existsByBranchAndTestNameIgnoreCaseAndClinicalTestTypeIdNot(
+            Branch branch,
+            String testName,
+            Long clinicalTestTypeId
     );
 }

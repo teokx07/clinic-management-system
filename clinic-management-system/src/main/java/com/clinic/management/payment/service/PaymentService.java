@@ -1,10 +1,10 @@
-
 package com.clinic.management.payment.service;
 
 import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.billing.entity.Bill;
 import com.clinic.management.billing.repository.BillRepository;
 import com.clinic.management.branch.entity.Branch;
+import com.clinic.management.common.enums.BillStatus;
 import com.clinic.management.common.enums.PaymentMethod;
 import com.clinic.management.common.enums.PaymentStatus;
 import com.clinic.management.common.enums.UserRole;
@@ -103,6 +103,13 @@ public class PaymentService {
             );
         }
 
+        if (bill.getPaymentStatus() == BillStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This bill has been cancelled and cannot be paid."
+            );
+        }
+
         if (bill.getOutstandingBalance().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -188,6 +195,13 @@ public class PaymentService {
             );
         }
 
+        if (bill.getPaymentStatus() == BillStatus.CANCELLED) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This bill has been cancelled and cannot be paid."
+            );
+        }
+
         if (bill.getOutstandingBalance().compareTo(BigDecimal.ZERO) <= 0) {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
@@ -210,7 +224,6 @@ public class PaymentService {
 
         payment = paymentRepository.saveAndFlush(payment);
 
-        // The backend decides the simulated payment outcome.
         PaymentStatus simulatedResult = determineSimulatedResult();
 
         payment.setPaymentStatus(simulatedResult);
@@ -234,7 +247,6 @@ public class PaymentService {
         return toPaymentResponse(payment);
     }
 
-    // Simulated payment result
     private PaymentStatus determineSimulatedResult() {
         int randomValue = ThreadLocalRandom.current().nextInt(100);
 

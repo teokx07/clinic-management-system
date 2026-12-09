@@ -58,9 +58,9 @@
                         </div>
                         <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                             <span class="badge"
-                                  th:classappend="${bill.paymentStatus.name() == 'PAID' ? 'badge-green' : 'badge-warning'}"
+                                  th:classappend="${bill.paymentStatus.name() == 'PAID' ? 'badge-green' : (bill.paymentStatus.name() == 'CANCELLED' ? 'badge-danger' : 'badge-warning')}"
                                   th:text="${bill.paymentStatus}"></span>
-                            <a th:if="${bill.paymentStatus.name() != 'PAID'}"
+                            <a th:if="${bill.paymentStatus.name() == 'UNPAID'}"
                                th:href="@{/patient/bills/{id}/payment(id=${bill.billId})}"
                                class="btn btn-primary btn-sm">Pay Bill</a>
                         </div>
@@ -110,7 +110,6 @@
                 </section>
             </div>
 
-            <!-- Payment History -->
             <section class="card">
                 <div class="card-header">
                     <h2 class="card-title">Payment History</h2>

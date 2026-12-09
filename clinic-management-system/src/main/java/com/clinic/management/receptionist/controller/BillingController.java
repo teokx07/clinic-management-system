@@ -1,32 +1,27 @@
-package com.clinic.management.receptionist.workspace.controller;
+package com.clinic.management.receptionist.controller;
 
-import com.clinic.management.receptionist.workspace.dto.BillForm;
+import com.clinic.management.billing.entity.Bill;
+import com.clinic.management.billing.entity.BillItem;
+import com.clinic.management.common.enums.BillItemType;
+import com.clinic.management.common.enums.BillStatus;
+import com.clinic.management.common.enums.PaymentMethod;
+import com.clinic.management.payment.entity.Payment;
 import com.clinic.management.receptionist.workspace.dto.BillItemForm;
-import com.clinic.management.receptionist.workspace.dto.PaymentForm;
-import com.clinic.management.receptionist.workspace.entity.RcptBill;
-import com.clinic.management.receptionist.workspace.entity.RcptBillItem;
-import com.clinic.management.receptionist.workspace.entity.BillStatus;
-import com.clinic.management.receptionist.workspace.entity.RcptPayment;
-import com.clinic.management.receptionist.workspace.entity.PaymentMethod;
-import com.clinic.management.receptionist.workspace.service.BillingService;
-import com.clinic.management.receptionist.workspace.service.ReceiptEmailService;
-
-import com.clinic.management.receptionist.workspace.dto.BillingViews.BillDetail;
+import com.clinic.management.receptionist.dto.BillingViews.BillDetail;
+import com.clinic.management.receptionist.dto.BillingViews.Receipt;
+import com.clinic.management.receptionist.dto.PaymentForm;
+import com.clinic.management.receptionist.service.BillingService;
+import com.clinic.management.receptionist.service.ReceiptEmailService;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.common.FormErrors;
+import com.clinic.management.receptionist.workspace.dto.BillForm;
 import com.clinic.management.receptionist.workspace.security.AuthInterceptor;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.ModelAttribute;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.SessionAttribute;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
@@ -43,10 +38,6 @@ public class BillingController {
         this.billingService = billingService;
         this.receiptEmailService = receiptEmailService;
     }
-
-    // =====================================================================
-    // Bills
-    // =====================================================================
 
     @GetMapping
     public String list(@RequestParam(name = "billId", required = false) Long billId,
@@ -96,14 +87,15 @@ public class BillingController {
     @PostMapping
     public String create(@Valid @ModelAttribute("form") BillForm form,
                          BindingResult result,
-                         @SessionAttribute(name = AuthInterceptor.SESSION_STAFF_ID, required = false) Long staffId,
+                         @SessionAttribute(name = AuthInterceptor.SESSION_USER_ACCOUNT, required = false) Long userAccountId,
                          Model model,
                          RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                RcptBill bill = billingService.createBill(form, staffId);
-                redirectAttributes.addFlashAttribute("success", "Bill #" + bill.getId() + " was created.");
-                return "redirect:/receptionist/billing/" + bill.getId();
+                Bill bill = billingService.createBill(form, userAccountId);
+                redirectAttributes.addFlashAttribute("success",
+                        "Bill " + bill.getBillNumber() + " (#" + bill.getBillId() + ") was created.");
+                return "redirect:/receptionist/billing/" + bill.getBillId();
             } catch (BusinessRuleException ex) {
                 FormErrors.reject(result, ex);
             }
@@ -119,19 +111,20 @@ public class BillingController {
                     "This bill can no longer be edited (it is cancelled, paid, or already has a payment).");
             return "redirect:/receptionist/billing/" + id;
         }
-        RcptBill bill = detail.getBill();
+        Bill bill = detail.getBill();
         BillForm form = new BillForm();
-        form.setPatientId(bill.getPatientId());
-        form.setAppointmentId(bill.getAppointmentId());
-        form.setMedicalRecordId(bill.getMedicalRecordId());
-        form.setDiscount(bill.getDiscount());
-        form.setNotes(bill.getNotes());
+        form.setPatientId(bill.getPatient().getPatientId());
+        form.setAppointmentId(bill.getAppointment().getAppointmentId());
+        form.setMedicalRecordId(detail.getDetails().getMedicalRecordId());
+        form.setDiscount(detail.getDetails().getDiscount());
+        form.setNotes(detail.getDetails().getNotes());
         form.getItems().clear();
-        for (RcptBillItem item : detail.getItems()) {
+        for (BillItem item : detail.getItems()) {
             BillItemForm row = new BillItemForm();
+            row.setItemType(item.getItemType());
             row.setDescription(item.getDescription());
             row.setQuantity(item.getQuantity());
-            row.setMedicalRecordTestId(item.getMedicalRecordTestId());
+            row.setOrderedTestId(item.getOrderedTest() != null ? item.getOrderedTest().getOrderedTestId() : null);
             row.setUnitPrice(item.getUnitPrice());
             form.getItems().add(row);
         }
@@ -170,14 +163,10 @@ public class BillingController {
         return "redirect:/receptionist/billing/" + id;
     }
 
-    // =====================================================================
-    // Payments
-    // =====================================================================
-
     @GetMapping("/{id:\\d+}/pay")
     public String payForm(@PathVariable("id") Long id, Model model, RedirectAttributes redirectAttributes) {
         BillDetail detail = billingService.getDetail(id);
-        if (detail.getBill().getStatus() != BillStatus.UNPAID) {
+        if (detail.getBill().getPaymentStatus() != BillStatus.UNPAID) {
             redirectAttributes.addFlashAttribute("error", "Payments can only be recorded for unpaid bills.");
             return "redirect:/receptionist/billing/" + id;
         }
@@ -192,15 +181,18 @@ public class BillingController {
     public String pay(@PathVariable("id") Long id,
                       @Valid @ModelAttribute("form") PaymentForm form,
                       BindingResult result,
-                      @SessionAttribute(name = AuthInterceptor.SESSION_STAFF_ID, required = false) Long staffId,
+                      @SessionAttribute(name = AuthInterceptor.SESSION_USER_ACCOUNT, required = false) Long userAccountId,
                       Model model,
                       RedirectAttributes redirectAttributes) {
         if (!result.hasErrors()) {
             try {
-                RcptPayment payment = billingService.recordPayment(id, form, staffId);
+                Payment payment = billingService.recordPayment(id, form, userAccountId);
+                String receiptNo = payment.getReceiptNumber() != null
+                        ? payment.getReceiptNumber()
+                        : String.format("RCP-%06d", payment.getPaymentId());
                 redirectAttributes.addFlashAttribute("success",
-                        "Payment recorded. Receipt no. " + receiptNumber(payment.getId()) + " is ready.");
-                return "redirect:/receptionist/billing/payments/" + payment.getId() + "/receipt";
+                        "Payment recorded. Receipt no. " + receiptNo + " is ready.");
+                return "redirect:/receptionist/billing/payments/" + payment.getPaymentId() + "/receipt";
             } catch (BusinessRuleException ex) {
                 FormErrors.reject(result, ex);
             }
@@ -233,12 +225,15 @@ public class BillingController {
 
     @GetMapping("/payments/{paymentId:\\d+}/receipt")
     public String receipt(@PathVariable("paymentId") Long paymentId, Model model) {
-        model.addAttribute("receipt", billingService.getReceipt(paymentId));
-        model.addAttribute("receiptNo", receiptNumber(paymentId));
+        Receipt r = billingService.getReceipt(paymentId);
+        String receiptNo = r.getPayment().getReceiptNumber() != null
+                ? r.getPayment().getReceiptNumber()
+                : String.format("RCP-%06d", paymentId);
+        model.addAttribute("receipt", r);
+        model.addAttribute("receiptNo", receiptNo);
         return "receptionist/billing/receipt";
     }
 
-    /** Additional function: e-mail the receipt to the patient (Gmail). */
     @PostMapping("/payments/{paymentId:\\d+}/email")
     public String emailReceipt(@PathVariable("paymentId") Long paymentId, RedirectAttributes redirectAttributes) {
         try {
@@ -250,24 +245,16 @@ public class BillingController {
         return "redirect:/receptionist/billing/payments/" + paymentId + "/receipt";
     }
 
-    // =====================================================================
-    // helpers
-    // =====================================================================
-
     private String billFormView(Model model, boolean creating, Long billId) {
         model.addAttribute("creating", creating);
         model.addAttribute("billId", billId);
+        model.addAttribute("itemTypes", BillItemType.values());
         return "receptionist/billing/form";
     }
 
     private String payView(Model model, BillDetail detail) {
         model.addAttribute("detail", detail);
-        // Counter payments only: online payments are processed through the system, not recorded by hand.
-        model.addAttribute("methods", PaymentMethod.counterMethods());
+        model.addAttribute("methods", BillingService.counterMethods());
         return "receptionist/billing/pay";
-    }
-
-    private static String receiptNumber(Long paymentId) {
-        return String.format("RCP-%06d", paymentId);
     }
 }

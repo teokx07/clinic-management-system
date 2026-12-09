@@ -49,17 +49,17 @@
                 </thead>
                 <tbody>
                 <tr th:each="v : ${payments}">
-                    <td th:text="'#' + ${v.payment.id}">#1</td>
-                    <td th:text="${#temporals.format(v.payment.paymentDate, 'dd MMM yyyy HH:mm')}">date</td>
-                    <td><a th:href="@{/receptionist/billing/{id}(id=${v.billId})}" th:text="'#' + ${v.billId}">#1</a></td>
+                    <td th:text="'#' + ${v.payment.paymentId}">#1</td>
+                    <td th:text="${#temporals.format(v.payment.paidAt != null ? v.payment.paidAt : v.payment.createdAt, 'dd MMM yyyy HH:mm')}">date</td>
+                    <td><a th:href="@{/receptionist/billing/{id}(id=${v.billId})}" th:text="${v.billNumber}">BILL-001</a></td>
                     <td th:text="${v.patientName}">patient</td>
-                    <td th:text="${v.payment.paymentMethod.label}">Cash</td>
-                    <td th:text="${v.payment.transactionReference != null} ? ${v.payment.transactionReference} : '-'">ref</td>
+                    <td th:text="${v.payment.paymentMethod}">CASH</td>
+                    <td th:text="${v.payment.paymentReference != null} ? ${v.payment.paymentReference} : '-'">ref</td>
                     <td class="text-end" th:text="${#numbers.formatDecimal(v.payment.amount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
-                    <td th:text="${v.payment.status}">SUCCESSFUL</td>
+                    <td th:text="${v.payment.paymentStatus}">SUCCESS</td>
                     <td class="text-end">
-                        <a class="btn btn-sm btn-outline-primary" th:if="${v.payment.status.name() == 'SUCCESSFUL'}"
-                           th:href="@{/receptionist/billing/payments/{id}/receipt(id=${v.payment.id})}">Receipt</a>
+                        <a class="btn btn-sm btn-outline-primary" th:if="${v.payment.paymentStatus.name() == 'SUCCESS'}"
+                           th:href="@{/receptionist/billing/payments/{id}/receipt(id=${v.payment.paymentId})}">Receipt</a>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(payments)}">

@@ -49,7 +49,13 @@
                 <div class="text-danger small mb-2" th:if="${#fields.hasErrors('items')}" th:errors="*{items}"></div>
                 <div id="itemRows">
                     <div class="row g-2 mb-2 item-row" th:each="item, st : *{items}">
-                        <div class="col-md-6">
+                        <div class="col-md-3">
+                            <select class="form-select" th:field="*{items[__${st.index}__].itemType}"
+                                    th:classappend="${#fields.hasErrors('items[__${st.index}__].itemType')} ? 'is-invalid'">
+                                <option th:each="t : ${itemTypes}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
                             <input type="text" class="form-control" placeholder="Description"
                                    th:field="*{items[__${st.index}__].description}"
                                    th:classappend="${#fields.hasErrors('items[__${st.index}__].description')} ? 'is-invalid'">
@@ -57,14 +63,14 @@
                                  th:errors="*{items[__${st.index}__].description}"></div>
                         </div>
                         <div class="col-md-2">
-                            <input type="number" min="1" class="form-control" placeholder="Qty"
+                            <input type="number" min="1" class="form-control item-qty" placeholder="Qty"
                                    th:field="*{items[__${st.index}__].quantity}"
                                    th:classappend="${#fields.hasErrors('items[__${st.index}__].quantity')} ? 'is-invalid'">
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('items[__${st.index}__].quantity')}"
                                  th:errors="*{items[__${st.index}__].quantity}"></div>
                         </div>
-                        <div class="col-md-3">
-                            <input type="number" step="0.01" min="0.01" class="form-control" placeholder="Unit price (RM)"
+                        <div class="col-md-2">
+                            <input type="number" step="0.01" min="0.01" class="form-control item-price" placeholder="Unit price"
                                    th:field="*{items[__${st.index}__].unitPrice}"
                                    th:classappend="${#fields.hasErrors('items[__${st.index}__].unitPrice')} ? 'is-invalid'">
                             <div class="invalid-feedback" th:if="${#fields.hasErrors('items[__${st.index}__].unitPrice')}"
@@ -111,12 +117,11 @@
 <script>
     var rowsBox = document.getElementById('itemRows');
 
-    // Re-number the name="items[n].xxx" attributes so the list stays contiguous after add / remove.
     function renumber() {
         rowsBox.querySelectorAll('.item-row').forEach(function (row, i) {
-            row.querySelectorAll('input').forEach(function (input) {
-                input.name = input.name.replace(/items\[\d+\]/, 'items[' + i + ']');
-                input.id = input.name;
+            row.querySelectorAll('input, select').forEach(function (el) {
+                el.name = el.name.replace(/items\[\d+\]/, 'items[' + i + ']');
+                el.id = el.name;
             });
         });
         recalc();
@@ -125,9 +130,8 @@
     function recalc() {
         var subtotal = 0;
         rowsBox.querySelectorAll('.item-row').forEach(function (row) {
-            var inputs = row.querySelectorAll('input');
-            var qty = parseFloat(inputs[1].value) || 0;
-            var price = parseFloat(inputs[2].value) || 0;
+            var qty = parseFloat(row.querySelector('.item-qty').value) || 0;
+            var price = parseFloat(row.querySelector('.item-price').value) || 0;
             subtotal += qty * price;
         });
         var discount = parseFloat(document.getElementById('discount').value) || 0;
@@ -138,8 +142,9 @@
         var rows = rowsBox.querySelectorAll('.item-row');
         var copy = rows[rows.length - 1].cloneNode(true);
         copy.querySelectorAll('input').forEach(function (input) { input.value = ''; input.classList.remove('is-invalid'); });
+        copy.querySelectorAll('select').forEach(function (sel) { sel.selectedIndex = 0; sel.classList.remove('is-invalid'); });
         copy.querySelectorAll('.invalid-feedback').forEach(function (el) { el.remove(); });
-        copy.querySelectorAll('input')[1].value = '1';
+        copy.querySelector('.item-qty').value = '1';
         rowsBox.appendChild(copy);
         renumber();
     });

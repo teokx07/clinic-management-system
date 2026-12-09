@@ -1,16 +1,17 @@
 package com.clinic.management.receptionist.workspace.controller;
 
+import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.branch.repository.BranchRepository;
+import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.AppointmentType;
+import com.clinic.management.common.enums.AppointmentVisitType;
+import com.clinic.management.doctor.entity.Doctor;
+import com.clinic.management.doctor.repository.DoctorRepository;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.common.FormErrors;
 import com.clinic.management.receptionist.workspace.dto.AppointmentForm;
-import com.clinic.management.receptionist.workspace.entity.RcptAppointment;
-import com.clinic.management.receptionist.workspace.entity.AppointmentStatus;
-import com.clinic.management.receptionist.workspace.entity.AppointmentType;
-import com.clinic.management.receptionist.workspace.entity.VisitType;
 import com.clinic.management.receptionist.workspace.security.AuthInterceptor;
 import com.clinic.management.receptionist.workspace.service.RcptAppointmentService;
-import com.clinic.management.receptionist.workspace.service.RcptBranchService;
-import com.clinic.management.receptionist.workspace.service.RcptDoctorService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -23,20 +24,20 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
-/** Receptionist - Appointment Management (no approve / reject / confirm of online requests). */
 @Controller
 @RequestMapping("/receptionist/appointments")
 public class RcptAppointmentController {
 
     private final RcptAppointmentService appointmentService;
-    private final RcptDoctorService doctorService;
-    private final RcptBranchService branchService;
+    private final DoctorRepository doctorRepository;
+    private final BranchRepository branchRepository;
 
-    public RcptAppointmentController(RcptAppointmentService appointmentService, RcptDoctorService doctorService,
-                                 RcptBranchService branchService) {
+    public RcptAppointmentController(RcptAppointmentService appointmentService,
+                                     DoctorRepository doctorRepository,
+                                     BranchRepository branchRepository) {
         this.appointmentService = appointmentService;
-        this.doctorService = doctorService;
-        this.branchService = branchService;
+        this.doctorRepository = doctorRepository;
+        this.branchRepository = branchRepository;
     }
 
     @GetMapping
@@ -59,8 +60,8 @@ public class RcptAppointmentController {
         }
         model.addAttribute("counts", appointmentService.statusCounts());
         model.addAttribute("statuses", AppointmentStatus.values());
-        model.addAttribute("doctors", doctorService.search(null, null, "all"));
-        model.addAttribute("branches", branchService.findAllForSelect());
+        model.addAttribute("doctors", doctorRepository.findAll());
+        model.addAttribute("branches", branchRepository.findAll());
         model.addAttribute("appointmentId", appointmentId);
         model.addAttribute("patientId", patientId);
         model.addAttribute("doctorId", doctorId);
@@ -77,12 +78,11 @@ public class RcptAppointmentController {
         return "receptionist/appointments/view";
     }
 
-    /** Doctor availability check: free 15-minute start times for one doctor on one date. */
     @GetMapping("/availability")
     public String availability(@RequestParam(name = "doctorId", required = false) Long doctorId,
                                @RequestParam(name = "date", required = false)
                                @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-                               @RequestParam(name = "visitType", required = false, defaultValue = "STANDARD") VisitType visitType,
+                               @RequestParam(name = "visitType", required = false, defaultValue = "STANDARD") AppointmentVisitType visitType,
                                @RequestParam(name = "patientId", required = false) Long patientId,
                                Model model) {
         List<LocalTime> slots = List.of();
@@ -99,12 +99,12 @@ public class RcptAppointmentController {
             model.addAttribute("searched", true);
         }
         model.addAttribute("slots", slots);
-        model.addAttribute("doctors", doctorService.findActive());
+        model.addAttribute("doctors", doctorRepository.findAll().stream().filter(Doctor::isActive).toList());
         model.addAttribute("doctorId", doctorId);
         model.addAttribute("date", date);
         model.addAttribute("visitType", visitType);
         model.addAttribute("patientId", patientId);
-        model.addAttribute("visitTypes", VisitType.values());
+        model.addAttribute("visitTypes", AppointmentVisitType.values());
         return "receptionist/appointments/availability";
     }
 
@@ -115,7 +115,7 @@ public class RcptAppointmentController {
                           @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
                           @RequestParam(name = "time", required = false)
                           @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime time,
-                          @RequestParam(name = "visitType", required = false) VisitType visitType,
+                          @RequestParam(name = "visitType", required = false) AppointmentVisitType visitType,
                           Model model) {
         AppointmentForm form = new AppointmentForm();
         form.setPatientId(patientId);
@@ -131,13 +131,13 @@ public class RcptAppointmentController {
 
     @PostMapping
     public String create(@Valid @ModelAttribute("form") AppointmentForm form, BindingResult result,
-                         @SessionAttribute(name = AuthInterceptor.SESSION_STAFF_ID, required = false) Long staffId,
+                         @SessionAttribute(name = AuthInterceptor.SESSION_USER_ACCOUNT, required = false) Long userAccountId,
                          Model model, RedirectAttributes ra) {
         if (!result.hasErrors()) {
             try {
-                RcptAppointment a = appointmentService.create(form, staffId);
-                ra.addFlashAttribute("success", "Appointment #" + a.getId() + " created (" + a.getStatus() + ").");
-                return "redirect:/receptionist/appointments/" + a.getId();
+                Appointment a = appointmentService.create(form, userAccountId);
+                ra.addFlashAttribute("success", "Appointment #" + a.getAppointmentId() + " created (" + a.getStatus() + ").");
+                return "redirect:/receptionist/appointments/" + a.getAppointmentId();
             } catch (BusinessRuleException ex) {
                 FormErrors.reject(result, ex);
             }
@@ -157,9 +157,9 @@ public class RcptAppointmentController {
     }
 
     private String formView(Model model) {
-        model.addAttribute("doctors", doctorService.findActive());
+        model.addAttribute("doctors", doctorRepository.findAll().stream().filter(Doctor::isActive).toList());
         model.addAttribute("types", AppointmentType.values());
-        model.addAttribute("visitTypes", VisitType.values());
+        model.addAttribute("visitTypes", AppointmentVisitType.values());
         return "receptionist/appointments/form";
     }
 }

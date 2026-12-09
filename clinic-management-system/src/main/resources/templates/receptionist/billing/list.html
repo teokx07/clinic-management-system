@@ -59,21 +59,24 @@
                 </thead>
                 <tbody>
                 <tr th:each="r : ${bills}">
-                    <td th:text="'#' + ${r.bill.id}">#1</td>
-                    <td th:text="${#temporals.format(r.bill.billDate, 'dd MMM yyyy HH:mm')}">date</td>
+                    <td>
+                        <div class="fw-semibold" th:text="${r.bill.billNumber}">BILL-001</div>
+                        <small class="text-muted" th:text="'#' + ${r.bill.billId}">#1</small>
+                    </td>
+                    <td th:text="${#temporals.format(r.bill.createdAt, 'dd MMM yyyy HH:mm')}">date</td>
                     <td th:text="${r.patientName}">patient</td>
                     <td class="text-end" th:text="${#numbers.formatDecimal(r.bill.totalAmount, 1, 'COMMA', 2, 'POINT')}">0.00</td>
                     <td class="text-end" th:text="${#numbers.formatDecimal(r.paid, 1, 'COMMA', 2, 'POINT')}">0.00</td>
                     <td class="text-end" th:text="${#numbers.formatDecimal(r.balance, 1, 'COMMA', 2, 'POINT')}">0.00</td>
                     <td>
                         <span class="badge"
-                              th:classappend="${r.bill.status.name() == 'PAID'} ? 'bg-success' : (${r.bill.status.name() == 'CANCELLED'} ? 'bg-secondary' : 'bg-warning text-dark')"
-                              th:text="${r.bill.status}">UNPAID</span>
+                              th:classappend="${r.bill.paymentStatus.name() == 'PAID'} ? 'bg-success' : (${r.bill.paymentStatus.name() == 'CANCELLED'} ? 'bg-secondary' : 'bg-warning text-dark')"
+                              th:text="${r.bill.paymentStatus}">UNPAID</span>
                     </td>
                     <td class="text-end">
-                        <a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/billing/{id}(id=${r.bill.id})}">View</a>
-                        <a class="btn btn-sm btn-success" th:if="${r.bill.status.name() == 'UNPAID'}"
-                           th:href="@{/receptionist/billing/{id}/pay(id=${r.bill.id})}">Pay</a>
+                        <a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/billing/{id}(id=${r.bill.billId})}">View</a>
+                        <a class="btn btn-sm btn-success" th:if="${r.bill.paymentStatus.name() == 'UNPAID'}"
+                           th:href="@{/receptionist/billing/{id}/pay(id=${r.bill.billId})}">Pay</a>
                     </td>
                 </tr>
                 <tr th:if="${#lists.isEmpty(bills)}">

@@ -1,4 +1,3 @@
-
 package com.clinic.management.billing.repository;
 
 import com.clinic.management.billing.entity.BillItem;
