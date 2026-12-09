@@ -84,6 +84,23 @@
             <label>Instructions <input id="instructions" required></label>
             <button type="submit">Save prescription and dispense automatically</button>
         </form>
+        <div>
+            <h3>Amend current prescription</h3>
+
+            <label for="prescriptionChangeReason">Amendment reason</label>
+            <textarea id="prescriptionChangeReason"
+                      maxlength="500"
+                      placeholder="Explain why this prescription needs amendment"></textarea>
+
+            <button type="button" id="amendPrescription" disabled>
+                Save amended prescription
+            </button>
+        </div>
+
+        <h3>Prescription history</h3>
+        <div id="prescriptionHistory">
+            Select an appointment to view prescription history.
+        </div>
         <div id="prescriptionResult"></div>
     </section>
 
@@ -97,6 +114,7 @@
     }
 
     let medicalRecordId = null;
+    let currentPrescriptionId = null;
     const appointmentSelect = document.getElementById('appointmentId');
     const message = document.getElementById('message');
     const testTypesContainer = document.getElementById('testTypes');
@@ -285,6 +303,7 @@
     appointmentSelect.addEventListener('change', async () => {
         await loadMedicalRecord();
         await loadOrderedTests();
+        await loadPrescriptionHistory();
     });
 
     document.getElementById('recordForm').addEventListener('submit', async event => {
@@ -372,10 +391,18 @@
 
     document.getElementById('prescriptionForm').addEventListener('submit', async event => {
         event.preventDefault();
+
         if (!medicalRecordId || !appointmentSelect.value) {
             message.textContent = 'Create and finalize a medical record first.';
             return;
         }
+
+        if (currentPrescriptionId) {
+            message.textContent =
+                'A current prescription already exists. Use the amendment function instead.';
+            return;
+        }
+
         const item = {
             medicationId: Number(document.getElementById('medicationId').value),
             dosage: document.getElementById('dosage').value,
@@ -384,16 +411,177 @@
             prescribedQuantity: Number(document.getElementById('prescribedQuantity').value),
             instructions: document.getElementById('instructions').value
         };
+
         try {
             const prescription = await request('/api/doctor/prescriptions', {
-                method: 'POST', headers: {'Content-Type': 'application/json', ...csrfHeaders()},
-                body: JSON.stringify({appointmentId: Number(appointmentSelect.value), medicalRecordId, items: [item]})
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    appointmentId: Number(appointmentSelect.value),
+                    medicalRecordId,
+                    items: [item]
+                })
             });
-            document.getElementById('prescriptionResult').textContent = 'Prescription #' + prescription.prescriptionId + ' saved. Automatic dispensing has been processed.';
+
+            document.getElementById('prescriptionResult').textContent =
+                'Prescription #' + prescription.prescriptionId + ' saved successfully.';
+
+            await loadPrescriptionHistory();
+
         } catch (error) {
             document.getElementById('prescriptionResult').textContent = error.message;
         }
     });
+
+    document.getElementById('amendPrescription').addEventListener('click', async () => {
+        if (!currentPrescriptionId) {
+            message.textContent = 'No current prescription is available to amend.';
+            return;
+        }
+
+        const changeReason =
+            document.getElementById('prescriptionChangeReason').value.trim();
+
+        if (!changeReason) {
+            message.textContent = 'Please provide a reason for the prescription amendment.';
+            return;
+        }
+
+        const item = {
+            medicationId: Number(document.getElementById('medicationId').value),
+            dosage: document.getElementById('dosage').value,
+            frequency: document.getElementById('frequency').value,
+            durationDays: Number(document.getElementById('durationDays').value),
+            prescribedQuantity: Number(document.getElementById('prescribedQuantity').value),
+            instructions: document.getElementById('instructions').value
+        };
+
+        try {
+            const amendedPrescription = await request(
+                '/api/doctor/prescriptions/' + currentPrescriptionId + '/amend',
+                {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        items: [item],
+                        changeReason
+                    })
+                }
+            );
+
+            document.getElementById('prescriptionResult').textContent =
+                'Prescription amended successfully. New version: ' +
+                amendedPrescription.versionNumber;
+
+            document.getElementById('prescriptionChangeReason').value = '';
+
+            await loadPrescriptionHistory();
+
+        } catch (error) {
+            document.getElementById('prescriptionResult').textContent = error.message;
+        }
+    });
+
+    async function loadPrescriptionHistory() {
+        const appointmentId = appointmentSelect.value;
+        const historyContainer = document.getElementById('prescriptionHistory');
+        const amendButton = document.getElementById('amendPrescription');
+        const createButton = document.querySelector(
+            '#prescriptionForm button[type="submit"]'
+        );
+
+        currentPrescriptionId = null;
+        amendButton.disabled = true;
+        createButton.disabled = false;
+        historyContainer.textContent = '';
+
+        if (!appointmentId) {
+            historyContainer.textContent = 'Select an appointment to view prescription history.';
+            return;
+        }
+
+        try {
+            const history = await request(
+                '/api/doctor/prescriptions/appointments/' + appointmentId + '/history'
+            );
+
+            if (!history.length) {
+                historyContainer.textContent = 'No prescription history found.';
+                document.getElementById('prescriptionForm').reset();
+                return;
+            }
+
+            history.forEach(prescription => {
+                const entry = document.createElement('div');
+                const heading = document.createElement('p');
+
+                heading.textContent =
+                    'Prescription #' + prescription.prescriptionId +
+                    ' | Version ' + prescription.versionNumber +
+                    ' | ' + prescription.prescriptionStatus +
+                    (prescription.current ? ' | Current' : '');
+
+                entry.appendChild(heading);
+
+                if (prescription.changeReason) {
+                    const reason = document.createElement('p');
+                    reason.textContent = 'Reason: ' + prescription.changeReason;
+                    entry.appendChild(reason);
+                }
+
+                prescription.items.forEach(item => {
+                    const itemText = document.createElement('p');
+                    itemText.textContent =
+                        item.medicationName +
+                        ' | Dosage: ' + item.dosage +
+                        ' | Frequency: ' + item.frequency +
+                        ' | Duration: ' + item.durationDays + ' days' +
+                        ' | Quantity: ' + item.prescribedQuantity +
+                        ' | Dispensing: ' + item.dispensingStatus;
+
+                    entry.appendChild(itemText);
+                });
+
+                historyContainer.appendChild(entry);
+            });
+
+            const activePrescription = history.find(
+                prescription =>
+                    prescription.current &&
+                    prescription.prescriptionStatus === 'ACTIVE'
+            );
+
+            document.getElementById('prescriptionForm').reset();
+
+            if (activePrescription) {
+                currentPrescriptionId = activePrescription.prescriptionId;
+                createButton.disabled = true;
+
+                if (activePrescription.items.length === 1) {
+                    const item = activePrescription.items[0];
+
+                    document.getElementById('medicationId').value = item.medicationId;
+                    document.getElementById('dosage').value = item.dosage;
+                    document.getElementById('frequency').value = item.frequency;
+                    document.getElementById('durationDays').value = item.durationDays;
+                    document.getElementById('prescribedQuantity').value =
+                        item.prescribedQuantity;
+                    document.getElementById('instructions').value = item.instructions;
+
+                    amendButton.disabled = false;
+                } else {
+                    const warning = document.createElement('p');
+                    warning.textContent =
+                        'This prescription contains multiple medicines. Amendment is disabled here to avoid removing existing items.';
+                    historyContainer.appendChild(warning);
+                }
+            }
+
+        } catch (error) {
+            historyContainer.textContent =
+                'Unable to load prescription history: ' + error.message;
+        }
+    }
 
     loadTestTypes();
     loadMedications();
