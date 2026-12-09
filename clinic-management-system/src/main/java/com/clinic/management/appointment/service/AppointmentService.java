@@ -860,7 +860,11 @@ public class AppointmentService {
                 .findAllByDoctorAndAppointmentDateAndStatusInOrderByStartTimeAsc(
                         doctor,
                         appointmentDate,
-                        OCCUPYING_STATUSES
+                        List.of(
+                                AppointmentStatus.CONFIRMED,
+                                AppointmentStatus.AWAITING_TEST_RESULTS,
+                                AppointmentStatus.COMPLETED
+                        )
                 )
                 .stream()
                 .map(this::toAppointmentResponse)
