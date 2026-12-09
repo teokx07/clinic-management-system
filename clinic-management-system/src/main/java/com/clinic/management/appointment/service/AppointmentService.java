@@ -55,10 +55,11 @@ public class AppointmentService {
     private static final int MINIMUM_BOOKING_LEAD_MINUTES = 10;
     private static final int APPOINTMENT_MODIFICATION_CUTOFF_HOURS = 24;
 
-    private static final List<AppointmentStatus> OCCUPYING_STATUSES =
+    private static final List<AppointmentStatus> DOCTOR_APPOINTMENT_STATUSES =
             List.of(
                     AppointmentStatus.CONFIRMED,
-                    AppointmentStatus.AWAITING_TEST_RESULTS
+                    AppointmentStatus.AWAITING_TEST_RESULTS,
+                    AppointmentStatus.EXPIRED
             );
 
     private final ApplicationEventPublisher eventPublisher;
@@ -596,16 +597,18 @@ public class AppointmentService {
     ) {
         AppointmentStatus oldStatus = appointment.getStatus();
 
-        if (oldStatus == AppointmentStatus.CONFIRMED
+        if (oldStatus == AppointmentStatus.EXPIRED
                 && newStatus == AppointmentStatus.NO_SHOW) {
 
-            LocalDateTime appointmentStart = appointment.getAppointmentDate()
-                    .atTime(appointment.getStartTime());
+            LocalTime endTime = calculateEndTime(
+                    appointment.getStartTime(),
+                    appointment.getVisitType()
+            );
 
-            boolean appointmentHasStarted =
-                    !LocalDateTime.now().isBefore(appointmentStart);
+            LocalDateTime appointmentEnd =
+                    appointment.getAppointmentDate().atTime(endTime);
 
-            return appointmentHasStarted
+            return !LocalDateTime.now().isBefore(appointmentEnd)
                     && (role == UserRole.DOCTOR
                     || role == UserRole.RECEPTIONIST);
         }
@@ -833,7 +836,7 @@ public class AppointmentService {
                 .toList();
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public List<AppointmentResponse> getDoctorAppointments(
             Long doctorId,
             LocalDate appointmentDate,
@@ -856,13 +859,53 @@ public class AppointmentService {
             );
         }
 
-        return appointmentRepository
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Appointment> appointments = appointmentRepository
                 .findAllByDoctorAndAppointmentDateAndStatusInOrderByStartTimeAsc(
                         doctor,
                         appointmentDate,
-                        OCCUPYING_STATUSES
-                )
-                .stream()
+                        DOCTOR_APPOINTMENT_STATUSES
+                );
+
+        for (Appointment appointment : appointments) {
+            if (appointment.getStatus() == AppointmentStatus.CONFIRMED) {
+
+                LocalTime endTime = calculateEndTime(
+                        appointment.getStartTime(),
+                        appointment.getVisitType()
+                );
+
+                LocalDateTime appointmentEnd =
+                        appointment.getAppointmentDate().atTime(endTime);
+
+                if (!now.isBefore(appointmentEnd)) {
+                    AppointmentStatus oldStatus = appointment.getStatus();
+
+                    appointment.setStatus(AppointmentStatus.EXPIRED);
+
+                    Appointment savedAppointment =
+                            appointmentRepository.save(appointment);
+
+                    recordHistory(
+                            savedAppointment,
+                            AppointmentHistoryAction.STATUS_CHANGED,
+                            appointment.getVisitType(),
+                            appointment.getVisitType(),
+                            appointment.getAppointmentDate(),
+                            appointment.getStartTime(),
+                            appointment.getAppointmentDate(),
+                            appointment.getStartTime(),
+                            oldStatus,
+                            AppointmentStatus.EXPIRED,
+                            "Automatically expired after the scheduled end time.",
+                            actor
+                    );
+                }
+            }
+        }
+
+        return appointments.stream()
                 .map(this::toAppointmentResponse)
                 .toList();
     }
@@ -1028,7 +1071,7 @@ public class AppointmentService {
                         .findAllByDoctorAndAppointmentDateAndStatusIn(
                                 doctor,
                                 date,
-                                OCCUPYING_STATUSES
+                                DOCTOR_APPOINTMENT_STATUSES
                         );
 
         for (Appointment existing : existingAppointments) {

@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Controller
@@ -90,6 +91,8 @@ public class DoctorController {
         model.addAttribute("doctor", doctor);
         model.addAttribute("appointments", appointments);
         model.addAttribute("appointmentDate", LocalDate.now());
+        model.addAttribute("today", LocalDate.now());
+        model.addAttribute("now", LocalDateTime.now());
         return "doctor/appointments";
     }
 }

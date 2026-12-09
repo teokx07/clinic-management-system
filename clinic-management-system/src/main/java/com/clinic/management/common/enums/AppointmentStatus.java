@@ -5,5 +5,6 @@ public enum AppointmentStatus {
     CANCELLED,
     NO_SHOW,
     AWAITING_TEST_RESULTS,
-    COMPLETED
+    COMPLETED,
+    EXPIRED
 }

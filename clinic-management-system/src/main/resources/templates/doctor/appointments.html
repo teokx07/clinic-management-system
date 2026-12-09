@@ -74,18 +74,26 @@
                             <td><span class="badge badge-green" th:text="${appointment.status}"></span></td>
                             <td>
                                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                                    <a th:href="@{/doctor/medical-records}"
+
+                                    <!-- Consult: only on the appointment date and before its end time -->
+                                    <a th:if="${appointment.status.name() == 'CONFIRMED'
+                    and appointment.appointmentDate.equals(today)
+                    and now.isBefore(appointment.appointmentDate.atTime(appointment.endTime))}"
+                                       th:href="@{/doctor/medical-records}"
                                        class="btn btn-outline btn-sm">
                                         Consult
                                     </a>
 
-                                    <button type="button"
+                                    <!-- No-Show: only after the appointment has expired -->
+                                    <button th:if="${appointment.status.name() == 'EXPIRED'}"
+                                            type="button"
                                             class="btn btn-outline btn-sm"
                                             onclick="openNoShowModal(this)"
                                             th:data-appointment-id="${appointment.appointmentId}"
                                             th:data-endpoint="@{/api/doctor/appointments/{id}/no-show(id=${appointment.appointmentId})}">
                                         No-Show
                                     </button>
+
                                 </div>
                             </td>
                         </tr>
