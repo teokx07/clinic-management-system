@@ -3,43 +3,88 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Doctor Appointments</title></head>
+    <title>Doctor Appointments | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main>
-    <h1>My appointments</h1>
-    <p>Welcome, <span th:text="${doctor.fullName}">Doctor</span></p>
-    <p><a th:href="@{/doctor/dashboard}">Back to dashboard</a> | <a th:href="@{/doctor/clinical-workspace}">Clinical
-        workspace</a></p>
-    <p th:if="${#lists.isEmpty(appointments)}">No confirmed appointments for today.</p>
-    <table th:if="${!#lists.isEmpty(appointments)}">
-        <thead>
-        <tr>
-            <th>ID</th>
-            <th>Patient</th>
-            <th>Date</th>
-            <th>Time</th>
-            <th>Visit type</th>
-            <th>Appointment type</th>
-            <th>Reason</th>
-            <th>Status</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="appointment : ${appointments}">
-            <td th:text="${appointment.appointmentId}"></td>
-            <td th:text="${appointment.patientName}"></td>
-            <td th:text="${appointment.appointmentDate}"></td>
-            <td th:text="${appointment.startTime}"></td>
-            <td th:text="${appointment.visitType}"></td>
-            <td th:text="${appointment.appointmentType}"></td>
-            <td th:text="${appointment.reason}"></td>
-            <td th:text="${appointment.status}"></td>
-        </tr>
-        </tbody>
-    </table>
-    <form th:action="@{/logout}" method="post">
-        <button type="submit">Logout</button>
-    </form>
-</main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/doctor-sidebar :: doctorSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Doctor Portal</span>
+            </div>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${doctor.fullName}">Doctor</strong>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">My Appointments</h1>
+                    <p class="page-subtitle">Confirmed patient appointments and consultation schedule.</p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a th:href="@{/doctor/clinical-workspace}" class="btn btn-primary">Clinical Workspace</a>
+                    <a th:href="@{/doctor/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+                </div>
+            </div>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Appointment Schedule</h2>
+                </div>
+
+                <div th:if="${#lists.isEmpty(appointments)}" class="alert alert-info" style="margin-bottom:0;">
+                    No confirmed appointments for today.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(appointments)}" class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Visit Type</th>
+                            <th>Appointment Type</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="appointment : ${appointments}">
+                            <td style="font-weight:600; font-variant-numeric:tabular-nums;"
+                                th:text="${appointment.appointmentId}"></td>
+                            <td style="font-weight:600; color:var(--blue-900);"
+                                th:text="${appointment.patientName}"></td>
+                            <td style="font-variant-numeric:tabular-nums;"
+                                th:text="${appointment.appointmentDate}"></td>
+                            <td style="font-variant-numeric:tabular-nums;" th:text="${appointment.startTime}"></td>
+                            <td><span class="badge badge-blue" th:text="${appointment.visitType}"></span></td>
+                            <td th:text="${appointment.appointmentType}"></td>
+                            <td th:text="${appointment.reason}"></td>
+                            <td><span class="badge badge-green" th:text="${appointment.status}"></span></td>
+                            <td>
+                                <a th:href="@{/doctor/clinical-workspace}" class="btn btn-outline btn-sm">Consult</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

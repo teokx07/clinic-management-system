@@ -3,17 +3,31 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Error</title>
+    <title>Error | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
+<body class="auth-page">
 
-<h1 th:text="${status} + ' - Error'">Error</h1>
+<div class="auth-container">
+    <main class="auth-card" style="text-align:center;">
+        <a th:href="@{/}"
+           style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px; color:var(--blue-900); margin-bottom:18px;">
+            <span style="width:32px; height:32px; border-radius:8px; background:var(--blue-600); color:#fff; display:grid; place-items:center;">&#10010;</span>
+            <span>Clinic123</span>
+        </a>
 
-<p th:text="${message}">
-    Something went wrong. Please try again later.
-</p>
+        <div style="width:56px; height:56px; border-radius:50%; background:var(--danger-bg); border:1px solid var(--danger-bdr); color:var(--danger-txt); display:grid; place-items:center; font-size:26px; font-weight:700; margin:0 auto 14px;">
+            !
+        </div>
 
-<a th:href="@{/}">Return to Homepage</a>
+        <h1 class="page-title" style="font-size:24px; margin-bottom:10px;" th:text="${status} + ' - Error'">Error</h1>
+        <p class="page-subtitle" style="margin-bottom:24px;" th:text="${message}">
+            Something went wrong. Please try again later.
+        </p>
+
+        <a th:href="@{/}" class="btn btn-primary" style="width:100%;">Return to Homepage</a>
+    </main>
+</div>
 
 </body>
 </html>

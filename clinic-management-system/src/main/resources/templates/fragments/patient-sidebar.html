@@ -1,64 +1,61 @@
-
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-<aside th:fragment="patientSidebar" class="patient-sidebar">
+<aside th:fragment="patientSidebar" class="sidebar patient-sidebar" aria-label="Patient Portal Sidebar">
 
     <div class="sidebar-header">
-        <h2>Clinic123</h2>
-        <p>Patient Portal</p>
+        <a th:href="@{/patient/dashboard}" class="sidebar-brand">
+            <span class="sidebar-brand-badge" aria-hidden="true">&#10010;</span>
+            <span>Clinic123</span>
+        </a>
     </div>
 
-    <nav aria-label="Patient navigation">
-        <ul>
-            <li>
-                <a th:href="@{/patient/dashboard}">
-                    Dashboard
-                </a>
-            </li>
+    <div class="sidebar-role">Patient Portal</div>
 
-            <li>
-                <a th:href="@{/patient/appointments}">
-                    Appointments
-                </a>
-            </li>
+    <nav class="sidebar-nav" aria-label="Patient navigation">
+        <a th:href="@{/patient/dashboard}" class="sidebar-link">
+            <span aria-hidden="true">&#9635;</span>
+            <span>Dashboard</span>
+        </a>
 
-            <li>
-                <a th:href="@{/patient/medical-records}">
-                    Medical Records
-                </a>
-            </li>
+        <a th:href="@{/patient/appointments}" class="sidebar-link">
+            <span aria-hidden="true">&#128197;</span>
+            <span>Appointments</span>
+        </a>
 
-            <li>
-                <a th:href="@{/patient/prescriptions}">
-                    Prescriptions
-                </a>
-            </li>
+        <a th:href="@{/patient/medical-records}" class="sidebar-link">
+            <span aria-hidden="true">&#128203;</span>
+            <span>Medical Records</span>
+        </a>
 
-            <li>
-                <a th:href="@{/patient/bills}">
-                    Billing
-                </a>
-            </li>
+        <a th:href="@{/patient/prescriptions}" class="sidebar-link">
+            <span aria-hidden="true">&#128138;</span>
+            <span>Prescriptions</span>
+        </a>
 
-            <li>
-                <a th:href="@{/patient/notifications}">
-                    Notifications
-                </a>
-            </li>
+        <a th:href="@{/patient/bills}" class="sidebar-link">
+            <span aria-hidden="true">&#128179;</span>
+            <span>Billing</span>
+        </a>
 
-            <li>
-                <a th:href="@{/patient/profile}">
-                    My Profile
-                </a>
-            </li>
-        </ul>
+        <a th:href="@{/patient/notifications}" class="sidebar-link">
+            <span aria-hidden="true">&#128276;</span>
+            <span>Notifications</span>
+        </a>
+
+        <a th:href="@{/patient/profile}" class="sidebar-link">
+            <span aria-hidden="true">&#128100;</span>
+            <span>My Profile</span>
+        </a>
     </nav>
 
     <div class="sidebar-footer">
         <form th:action="@{/logout}" method="post">
-            <button type="submit">Sign Out</button>
+            <button type="submit" class="btn-signout">
+                <span aria-hidden="true">&#8594;</span>
+                <span>Sign Out</span>
+            </button>
         </form>
     </div>
 

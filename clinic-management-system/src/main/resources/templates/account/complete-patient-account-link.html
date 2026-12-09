@@ -2,18 +2,64 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Complete Patient Account Link</title></head>
-<body>
-<main><h1>Complete patient account linking</h1>
-    <p th:if="${errorMessage}" th:text="${errorMessage}"></p>
-    <p th:if="${successMessage}" th:text="${successMessage}"></p>
-    <form th:if="${token != null}" th:action="@{/link-patient-account/complete}" method="post"><input type="hidden"
-                                                                                                      name="token"
-                                                                                                      th:value="${token}"><label>Password
-        <input type="password" name="password" required minlength="8"></label><label>Confirm password <input
-            type="password" name="confirmPassword" required minlength="8"></label>
-        <button type="submit">Link account</button>
-    </form>
-    <a th:href="@{/login/patient}">Patient login</a></main>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Complete Patient Account Link | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="auth-page">
+
+<div class="auth-container">
+    <main class="auth-card">
+        <div style="text-align:center; margin-bottom:24px;">
+            <a th:href="@{/}"
+               style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px; color:var(--blue-900); margin-bottom:14px;">
+                <span style="width:32px; height:32px; border-radius:8px; background:var(--blue-600); color:#fff; display:grid; place-items:center;">&#10010;</span>
+                <span>Clinic123</span>
+            </a>
+            <h1 class="page-title" style="font-size:24px;">Complete Account Linking</h1>
+            <p class="page-subtitle">Set a password to activate online portal access for your clinic profile.</p>
+        </div>
+
+        <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+        <div th:if="${successMessage}" class="alert alert-success" role="alert" th:text="${successMessage}"></div>
+
+        <form th:if="${token != null}" th:action="@{/link-patient-account/complete}" method="post">
+            <input type="hidden" name="token" th:value="${token}">
+
+            <div class="form-group">
+                <label class="form-label" for="password">Password <span style="color:#DC2626;">*</span></label>
+                <input type="password"
+                       id="password"
+                       name="password"
+                       class="form-control"
+                       autocomplete="new-password"
+                       minlength="8"
+                       required>
+                <small style="color:var(--text-muted); font-size:12px;">Minimum 8 characters.</small>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="confirmPassword">Confirm Password <span
+                        style="color:#DC2626;">*</span></label>
+                <input type="password"
+                       id="confirmPassword"
+                       name="confirmPassword"
+                       class="form-control"
+                       autocomplete="new-password"
+                       minlength="8"
+                       required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+                Link Account
+            </button>
+        </form>
+
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); text-align:center; font-size:13.5px;">
+            <a th:href="@{/login/patient}" style="font-weight:600;">Patient Login</a>
+        </div>
+    </main>
+</div>
+
 </body>
 </html>

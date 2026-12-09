@@ -3,135 +3,175 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patient Registration</title>
+    <title>Patient Registration | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
+<body class="auth-page">
 
-<h1>Create Patient Account</h1>
-<p>Register to access the clinic management system.</p>
-<p>Fields marked with <span style="color:red;">*</span> are required.</p>
+<div class="auth-container">
+    <main class="auth-card auth-card-wide">
+        <div style="text-align:center; margin-bottom:24px;">
+            <a th:href="@{/}"
+               style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px; color:var(--blue-900); margin-bottom:14px;">
+                <span style="width:32px; height:32px; border-radius:8px; background:var(--blue-600); color:#fff; display:grid; place-items:center;">&#10010;</span>
+                <span>Clinic123</span>
+            </a>
+            <h1 class="page-title" style="font-size:24px;">Create Patient Account</h1>
+            <p class="page-subtitle">Register to access the clinic management system. Fields marked with <span
+                    style="color:#DC2626; font-weight:700;">*</span> are required.</p>
+        </div>
 
-<form th:action="@{/register}"
-      th:object="${registrationRequest}"
-      method="post">
+        <form th:action="@{/register}"
+              th:object="${registrationRequest}"
+              method="post">
 
-    <div>
-        <label for="fullName">Full Name <span style="color:red;">*</span></label>
-        <input type="text" id="fullName"
-               th:field="*{fullName}"
-               maxlength="150"
-               autocomplete="name"
-               required>
-        <small th:if="${#fields.hasErrors('fullName')}"
-               th:errors="*{fullName}"></small>
-    </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="fullName">Full Name <span style="color:#DC2626;">*</span></label>
+                    <input type="text" id="fullName"
+                           class="form-control"
+                           th:field="*{fullName}"
+                           maxlength="150"
+                           autocomplete="name"
+                           required>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('fullName')}"
+                           th:errors="*{fullName}"></small>
+                </div>
 
-    <div>
-        <label for="email">Email <span style="color:red;">*</span></label>
-        <input type="email" id="email"
-               th:field="*{email}"
-               maxlength="150"
-               autocomplete="email"
-               required>
-        <small th:if="${#fields.hasErrors('email')}"
-               th:errors="*{email}"></small>
-    </div>
+                <div class="form-group">
+                    <label class="form-label" for="email">Email Address <span style="color:#DC2626;">*</span></label>
+                    <input type="email" id="email"
+                           class="form-control"
+                           th:field="*{email}"
+                           maxlength="150"
+                           autocomplete="email"
+                           required>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('email')}"
+                           th:errors="*{email}"></small>
+                </div>
+            </div>
 
-    <div>
-        <label for="phone">Phone Number <span style="color:red;">*</span></label>
-        <input type="tel" id="phone"
-               th:field="*{phone}"
-               placeholder="0123456789"
-               pattern="[0-9]{10,11}"
-               minlength="10"
-               maxlength="11"
-               title="Enter a Malaysian phone number containing exactly 10 or 11 digits."
-               autocomplete="tel"
-               required>
-        <small>Enter 10 or 11 digits without +60, spaces, or hyphens.</small>
-        <small th:if="${#fields.hasErrors('phone')}"
-               th:errors="*{phone}"></small>
-    </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="phone">Phone Number <span style="color:#DC2626;">*</span></label>
+                    <input type="tel" id="phone"
+                           class="form-control"
+                           th:field="*{phone}"
+                           placeholder="0123456789"
+                           pattern="[0-9]{10,11}"
+                           minlength="10"
+                           maxlength="11"
+                           title="Enter a Malaysian phone number containing exactly 10 or 11 digits."
+                           autocomplete="tel"
+                           required>
+                    <small style="color:var(--text-muted); font-size:12px;">Enter 10 or 11 digits without +60, spaces,
+                        or hyphens.</small>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('phone')}"
+                           th:errors="*{phone}"></small>
+                </div>
 
-    <div>
-        <label for="dateOfBirth">Date of Birth <span style="color:red;">*</span></label>
-        <input type="date" id="dateOfBirth"
-               th:field="*{dateOfBirth}"
-               th:attr="max=${#temporals.format(#temporals.createNow().minusDays(1), 'yyyy-MM-dd')}"
-               required>
-        <small th:if="${#fields.hasErrors('dateOfBirth')}"
-               th:errors="*{dateOfBirth}"></small>
-    </div>
+                <div class="form-group">
+                    <label class="form-label" for="dateOfBirth">Date of Birth <span
+                            style="color:#DC2626;">*</span></label>
+                    <input type="date" id="dateOfBirth"
+                           class="form-control"
+                           th:field="*{dateOfBirth}"
+                           th:attr="max=${#temporals.format(#temporals.createNow().minusDays(1), 'yyyy-MM-dd')}"
+                           required>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('dateOfBirth')}"
+                           th:errors="*{dateOfBirth}"></small>
+                </div>
+            </div>
 
-    <div>
-        <label for="gender">Gender <span style="color:red;">*</span></label>
-        <select id="gender" th:field="*{gender}" required>
-            <option value="">Select Gender</option>
-            <option value="MALE">Male</option>
-            <option value="FEMALE">Female</option>
-            <option value="OTHER">Other</option>
-            <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
-        </select>
-        <small th:if="${#fields.hasErrors('gender')}"
-               th:errors="*{gender}"></small>
-    </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="gender">Gender <span style="color:#DC2626;">*</span></label>
+                    <select id="gender" class="form-control" th:field="*{gender}" required>
+                        <option value="">Select Gender</option>
+                        <option value="MALE">Male</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="OTHER">Other</option>
+                        <option value="PREFER_NOT_TO_SAY">Prefer not to say</option>
+                    </select>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('gender')}"
+                           th:errors="*{gender}"></small>
+                </div>
 
-    <div>
-        <label for="address">Address</label>
-        <textarea id="address"
-                  th:field="*{address}"
-                  maxlength="255"></textarea>
-        <small>Optional</small>
-        <small th:if="${#fields.hasErrors('address')}"
-               th:errors="*{address}"></small>
-    </div>
+                <div class="form-group">
+                    <label class="form-label" for="address">Address <span
+                            style="color:var(--text-muted); font-weight:400;">(Optional)</span></label>
+                    <textarea id="address"
+                              class="form-control"
+                              rows="2"
+                              th:field="*{address}"
+                              maxlength="255"></textarea>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('address')}"
+                           th:errors="*{address}"></small>
+                </div>
+            </div>
 
-    <hr>
+            <div style="background:var(--blue-50); border:1px solid var(--blue-100); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:18px;">
+                <div style="font-size:13.5px; font-weight:700; color:var(--blue-900); margin-bottom:6px;">Notification
+                    Preferences
+                </div>
+                <label for="emailNotification"
+                       style="display:flex; align-items:center; gap:9px; font-size:14px; color:var(--text-main); cursor:pointer;">
+                    <input type="checkbox" id="emailNotification" th:field="*{emailNotification}"
+                           style="width:16px; height:16px; accent-color:var(--blue-600);">
+                    <span>Receive appointment reminders and clinic updates via email</span>
+                </label>
+            </div>
 
-    <h3>Notification Preferences</h3>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="password">Password <span style="color:#DC2626;">*</span></label>
+                    <input type="password"
+                           id="password"
+                           class="form-control"
+                           th:field="*{password}"
+                           autocomplete="new-password"
+                           minlength="8"
+                           maxlength="72"
+                           required>
+                    <small style="color:var(--text-muted); font-size:12px;">Must contain between 8 and 72
+                        characters.</small>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('password')}"
+                           th:errors="*{password}"></small>
+                </div>
 
-    <div>
-        <input type="checkbox" id="emailNotification"
-               th:field="*{emailNotification}">
-        <label for="emailNotification">Email Notifications</label>
-    </div>
+                <div class="form-group">
+                    <label class="form-label" for="confirmPassword">Confirm Password <span
+                            style="color:#DC2626;">*</span></label>
+                    <input type="password"
+                           id="confirmPassword"
+                           class="form-control"
+                           th:field="*{confirmPassword}"
+                           autocomplete="new-password"
+                           maxlength="72"
+                           required>
+                    <small style="color:#DC2626; font-size:12.5px;"
+                           th:if="${#fields.hasErrors('confirmPassword')}"
+                           th:errors="*{confirmPassword}"></small>
+                </div>
+            </div>
 
-    <hr>
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">Create Patient Account
+            </button>
+        </form>
 
-    <div>
-        <label for="password">Password <span style="color:red;">*</span></label>
-        <input type="password"
-               id="password"
-               th:field="*{password}"
-               autocomplete="new-password"
-               minlength="8"
-               maxlength="72"
-               required>
-        <small>Password must contain between 8 and 72 characters.</small>
-        <small th:if="${#fields.hasErrors('password')}"
-               th:errors="*{password}"></small>
-    </div>
-
-    <div>
-        <label for="confirmPassword">Confirm Password <span style="color:red;">*</span></label>
-        <input type="password"
-               id="confirmPassword"
-               th:field="*{confirmPassword}"
-               autocomplete="new-password"
-               maxlength="72"
-               required>
-        <small th:if="${#fields.hasErrors('confirmPassword')}"
-               th:errors="*{confirmPassword}"></small>
-    </div>
-
-    <button type="submit">Register</button>
-
-</form>
-
-<p>
-    Already have an account?
-    <a th:href="@{/login/patient}">Login here</a>
-</p>
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); text-align:center; font-size:14px; color:var(--text-secondary);">
+            Already have an account?
+            <a th:href="@{/login/patient}" style="font-weight:600;">Login here</a>
+        </div>
+    </main>
+</div>
 
 </body>
 </html>

@@ -2,38 +2,89 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>My Prescriptions</title></head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Prescriptions | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main><h1>My current prescriptions</h1>
-    <p th:if="${#lists.isEmpty(prescriptions)}">No current prescriptions available.</p>
-    <section th:each="prescription : ${prescriptions}"><h2>Prescription #<span
-            th:text="${prescription.prescriptionId}"></span></h2>
-        <p>Doctor: <span th:text="${prescription.doctorName}"></span></p>
-        <p>Created: <span th:text="${prescription.createdAt}"></span></p>
-        <p>Status: <span th:text="${prescription.prescriptionStatus}"></span></p>
-        <table th:if="${!#lists.isEmpty(prescription.items)}">
-            <thead>
-            <tr>
-                <th>Medicine</th>
-                <th>Dosage</th>
-                <th>Frequency</th>
-                <th>Duration</th>
-                <th>Prescribed</th>
-                <th>Dispensing status</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="item : ${prescription.items}">
-                <td th:text="${item.medicationName}"></td>
-                <td th:text="${item.dosage}"></td>
-                <td th:text="${item.frequency}"></td>
-                <td th:text="${item.durationDays}"></td>
-                <td th:text="${item.prescribedQuantity}"></td>
-                <td th:text="${item.dispensingStatus}"></td>
-            </tr>
-            </tbody>
-        </table>
-    </section>
-    <a th:href="@{/patient/dashboard}">Back to dashboard</a></main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <a th:href="@{/patient/dashboard}" class="btn btn-outline btn-sm">Dashboard</a>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">My Current Prescriptions</h1>
+                    <p class="page-subtitle">Prescribed medications, dosage schedules, and pharmacy dispensing
+                        status.</p>
+                </div>
+                <a th:href="@{/patient/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(prescriptions)}" class="card">
+                <div class="alert alert-info" style="margin-bottom:0;">
+                    No current prescriptions available.
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(prescriptions)}" style="display:flex; flex-direction:column; gap:20px;">
+                <section th:each="prescription : ${prescriptions}" class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title">Prescription #<span th:text="${prescription.prescriptionId}"></span>
+                            </h2>
+                            <p style="font-size:13px; color:var(--text-secondary); margin-top:2px;">
+                                Prescribed by <strong style="color:var(--blue-900);"
+                                                      th:text="${prescription.doctorName}"></strong>
+                                &middot; <span th:text="${prescription.createdAt}"></span>
+                            </p>
+                        </div>
+                        <span class="badge badge-blue" th:text="${prescription.prescriptionStatus}"></span>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(prescription.items)}" class="table-responsive">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Medicine</th>
+                                <th>Dosage</th>
+                                <th>Frequency</th>
+                                <th>Duration</th>
+                                <th>Prescribed Qty</th>
+                                <th>Dispensing Status</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${prescription.items}">
+                                <td style="font-weight:600; color:var(--blue-900);"
+                                    th:text="${item.medicationName}"></td>
+                                <td th:text="${item.dosage}"></td>
+                                <td th:text="${item.frequency}"></td>
+                                <td style="font-variant-numeric:tabular-nums;" th:text="${item.durationDays}"></td>
+                                <td style="font-variant-numeric:tabular-nums;"
+                                    th:text="${item.prescribedQuantity}"></td>
+                                <td><span class="badge badge-info" th:text="${item.dispensingStatus}"></span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

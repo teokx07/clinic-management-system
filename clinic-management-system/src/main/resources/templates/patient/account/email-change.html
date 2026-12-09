@@ -2,15 +2,67 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Change Email</title></head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Change Email | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main><h1>Change email address</h1>
-    <p th:if="${successMessage}" th:text="${successMessage}"></p>
-    <p th:if="${message}" th:text="${message}"></p>
-    <form th:action="@{/patient/account/email-change}" th:object="${emailChangeRequest}" method="post"><label>New email
-        <input type="email" th:field="*{newEmail}" required></label>
-        <button type="submit">Send verification link</button>
-    </form>
-    <a th:href="@{/patient/profile}">Back to profile</a></main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <a th:href="@{/patient/profile}" class="btn btn-outline btn-sm">My Profile</a>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Change Email Address</h1>
+                    <p class="page-subtitle">Enter your new email address to receive a verification link.</p>
+                </div>
+                <a th:href="@{/patient/profile}" class="btn btn-outline">Back to Profile</a>
+            </div>
+
+            <section class="card" style="max-width:540px;">
+                <div class="card-header">
+                    <h2 class="card-title">Update Email</h2>
+                </div>
+
+                <div th:if="${successMessage}" class="alert alert-success" data-auto-dismiss role="alert"
+                     th:text="${successMessage}"></div>
+                <div th:if="${message}" class="alert alert-info" role="alert" th:text="${message}"></div>
+
+                <form th:action="@{/patient/account/email-change}" th:object="${emailChangeRequest}" method="post">
+                    <div class="form-group">
+                        <label class="form-label" for="newEmail">New Email Address <span style="color:#DC2626;">*</span></label>
+                        <input type="email"
+                               id="newEmail"
+                               class="form-control"
+                               th:field="*{newEmail}"
+                               placeholder="new.email@example.com"
+                               autocomplete="email"
+                               required>
+                    </div>
+
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                        <button type="submit" class="btn btn-primary">Send Verification Link</button>
+                        <a th:href="@{/patient/profile}" class="btn btn-outline">Cancel</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>
+

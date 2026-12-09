@@ -2,14 +2,50 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Link Patient Profile</title></head>
-<body>
-<main><h1>Link existing patient profile</h1>
-    <p th:if="${successMessage}" th:text="${successMessage}"></p>
-    <form th:action="@{/link-patient-account}" th:object="${patientAccountLinkingRequest}" method="post"><label>Email
-        <input type="email" th:field="*{email}" required></label>
-        <button type="submit">Send verification link</button>
-    </form>
-    <a th:href="@{/login/patient}">Back to login</a></main>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Patient Profile | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="auth-page">
+
+<div class="auth-container">
+    <main class="auth-card">
+        <div style="text-align:center; margin-bottom:24px;">
+            <a th:href="@{/}"
+               style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px; color:var(--blue-900); margin-bottom:14px;">
+                <span style="width:32px; height:32px; border-radius:8px; background:var(--blue-600); color:#fff; display:grid; place-items:center;">&#10010;</span>
+                <span>Clinic123</span>
+            </a>
+            <h1 class="page-title" style="font-size:24px;">Link Existing Patient Profile</h1>
+            <p class="page-subtitle">Already visited our clinic as a walk-in patient? Enter your registered email to
+                connect your online account.</p>
+        </div>
+
+        <div th:if="${successMessage}" class="alert alert-success" role="alert" th:text="${successMessage}"></div>
+
+        <form th:action="@{/link-patient-account}" th:object="${patientAccountLinkingRequest}" method="post">
+            <div class="form-group">
+                <label class="form-label" for="email">Registered Email Address <span
+                        style="color:#DC2626;">*</span></label>
+                <input type="email"
+                       id="email"
+                       class="form-control"
+                       th:field="*{email}"
+                       placeholder="you@example.com"
+                       autocomplete="email"
+                       required>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+                Send Verification Link
+            </button>
+        </form>
+
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); text-align:center; font-size:13.5px;">
+            <a th:href="@{/login/patient}" style="font-weight:600;">Back to Login</a>
+        </div>
+    </main>
+</div>
+
 </body>
 </html>

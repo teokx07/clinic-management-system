@@ -3,85 +3,108 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pay Bill</title>
+    <title>Pay Bill | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 
-<main>
-    <h1>Pay Bill</h1>
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
 
-    <p>
-        <strong>Payment Simulation</strong>
-    </p>
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <a th:href="@{/patient/bills}" class="btn btn-outline btn-sm">My Bills</a>
+        </header>
 
-    <p>
-        This is a simulated payment process for demonstration purposes.
-        No actual money will be transferred.
-    </p>
-
-    <section>
-        <h2>Bill Information</h2>
-
-        <p>
-            Bill Number:
-            <span th:text="${bill.billNumber}"></span>
-        </p>
-
-        <p>
-            Total Amount:
-            RM <span th:text="${bill.totalAmount}"></span>
-        </p>
-
-        <p>
-            Paid Amount:
-            RM <span th:text="${bill.paidAmount}"></span>
-        </p>
-
-        <p>
-            Outstanding Balance:
-            RM <span th:text="${bill.outstandingBalance}"></span>
-        </p>
-    </section>
-
-    <section th:if="${bill.outstandingBalance > 0}">
-        <h2>Payment Details</h2>
-
-        <form
-                th:action="@{/patient/bills/{id}/pay(id=${bill.billId})}"
-                th:object="${paymentRequest}"
-                method="post">
-
-            <div>
-                <label for="paymentMethod">Payment Method</label>
-
-                <select
-                        id="paymentMethod"
-                        th:field="*{paymentMethod}"
-                        required>
-
-                    <option value="">Select payment method</option>
-                    <option value="BANK">Bank Transfer</option>
-                    <option value="E_WALLET">E-Wallet</option>
-                    <option value="CARD">Card</option>
-                </select>
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Pay Bill</h1>
+                    <p class="page-subtitle">Complete your clinic invoice payment securely.</p>
+                </div>
+                <a th:href="@{/patient/bills}" class="btn btn-outline">Back to Bills</a>
             </div>
 
-            <button type="submit">
-                Submit Simulated Payment
-            </button>
+            <div style="max-width:680px;">
+                <div class="alert alert-info" role="status">
+                    <div>
+                        <strong>Payment Simulation:</strong> This is a simulated payment process for demonstration
+                        purposes. No actual money will be transferred.
+                    </div>
+                </div>
 
-        </form>
-    </section>
+                <section class="card" style="margin-bottom:24px;">
+                    <div class="card-header">
+                        <h2 class="card-title">Bill Information</h2>
+                        <span class="badge badge-blue" th:text="${bill.billNumber}"></span>
+                    </div>
 
-    <section th:if="${bill.outstandingBalance <= 0}">
-        <p>This bill has already been fully paid.</p>
-    </section>
+                    <div class="form-grid" style="font-size:14px;">
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block;">Bill Number</span>
+                            <strong style="color:var(--blue-900);" th:text="${bill.billNumber}"></strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block;">Total Amount</span>
+                            <strong style="font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.totalAmount}"></span></strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block;">Paid Amount</span>
+                            <strong style="color:var(--success-txt); font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.paidAmount}"></span></strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block;">Outstanding Balance</span>
+                            <strong style="color:var(--danger-txt); font-size:16px; font-variant-numeric:tabular-nums;">RM
+                                <span th:text="${bill.outstandingBalance}"></span></strong>
+                        </div>
+                    </div>
+                </section>
 
-    <p>
-        <a th:href="@{/patient/bills}">Back to Bills</a>
-    </p>
+                <section th:if="${bill.outstandingBalance > 0}" class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Payment Details</h2>
+                    </div>
 
-</main>
+                    <form th:action="@{/patient/bills/{id}/pay(id=${bill.billId})}"
+                          th:object="${paymentRequest}"
+                          method="post">
 
+                        <div class="form-group">
+                            <label class="form-label" for="paymentMethod">Payment Method <span
+                                    style="color:#DC2626;">*</span></label>
+                            <select id="paymentMethod" class="form-control" th:field="*{paymentMethod}" required>
+                                <option value="">Select payment method</option>
+                                <option value="BANK">Bank Transfer</option>
+                                <option value="E_WALLET">E-Wallet</option>
+                                <option value="CARD">Card</option>
+                            </select>
+                        </div>
+
+                        <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                            <button type="submit" class="btn btn-primary">Submit Simulated Payment</button>
+                            <a th:href="@{/patient/bills}" class="btn btn-outline">Cancel</a>
+                        </div>
+                    </form>
+                </section>
+
+                <section th:if="${bill.outstandingBalance <= 0}" class="card">
+                    <div class="alert alert-success" style="margin-bottom:0;">
+                        This bill has already been fully paid.
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

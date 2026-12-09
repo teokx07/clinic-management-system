@@ -3,77 +3,92 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Patient Login</title>
+    <title>Patient Login | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
-<body>
+<body class="auth-page">
 
-<h1>Patient Login</h1>
-<p>Sign in to your patient account.</p>
+<div class="auth-container">
+    <main class="auth-card">
+        <div style="text-align:center; margin-bottom:24px;">
+            <a th:href="@{/}"
+               style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px; color:var(--blue-900); margin-bottom:14px;">
+                <span style="width:32px; height:32px; border-radius:8px; background:var(--blue-600); color:#fff; display:grid; place-items:center;">&#10010;</span>
+                <span>Clinic123</span>
+            </a>
+            <h1 class="page-title" style="font-size:24px;">Patient Login</h1>
+            <p class="page-subtitle">Sign in to manage appointments, prescriptions, and bills.</p>
+        </div>
 
-<p th:if="${param.role}" style="color: red;">
-    This account does not belong to the Patient role.
-    Please use the correct login page.
-</p>
+        <div th:if="${param.role}" class="alert alert-danger" role="alert">
+            This account does not belong to the Patient role. Please use the correct login page.
+        </div>
 
-<p th:if="${param.error}" style="color: red;">
-    Invalid email or password.
-</p>
+        <div th:if="${param.error}" class="alert alert-danger" role="alert">
+            Invalid email or password.
+        </div>
 
-<div th:if="${param.unverified}">
-    <p style="color: red;">
-        Your account has not been verified yet.
-    </p>
+        <div th:if="${param.unverified}" class="alert alert-warning" role="alert"
+             style="flex-direction:column; align-items:flex-start;">
+            <span>Your account has not been verified yet.</span>
+            <form th:action="@{/resend-verification/authorized}" method="post" style="width:100%;">
+                <button type="submit" class="btn btn-outline btn-sm" style="width:100%;">
+                    Resend Verification Email
+                </button>
+            </form>
+        </div>
 
-    <form th:action="@{/resend-verification/authorized}" method="post">
-        <button type="submit">
-            Resend Verification Email
-        </button>
-    </form>
+        <form th:action="@{/login}" method="post">
+            <input type="hidden" name="expectedRole" value="PATIENT">
+
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="you@example.com"
+                        autocomplete="email"
+                        required
+                >
+            </div>
+
+            <div class="form-group">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <label class="form-label" for="password">Password</label>
+                    <a th:href="@{/forgot-password(role='PATIENT')}" style="font-size:13px; font-weight:600;">
+                        Forgot Password?
+                    </a>
+                </div>
+                <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        autocomplete="current-password"
+                        required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+                Sign In
+            </button>
+        </form>
+
+        <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border); text-align:center; font-size:14px; color:var(--text-secondary);">
+            <p style="margin-bottom:12px;">
+                New patient? <a th:href="@{/register}" style="font-weight:600;">Create an account</a>
+            </p>
+            <p style="font-size:13px; color:var(--text-muted);">
+                Staff portals:
+                <a th:href="@{/login/doctor}" style="font-weight:600;">Doctor Login</a>
+                &middot;
+                <a th:href="@{/login/receptionist}" style="font-weight:600;">Receptionist Login</a>
+            </p>
+        </div>
+    </main>
 </div>
-
-<form th:action="@{/login}" method="post">
-
-    <input type="hidden" name="expectedRole" value="PATIENT">
-
-    <div>
-        <label for="email">Email</label>
-        <input
-                type="email"
-                id="email"
-                name="email"
-                required
-        >
-    </div>
-
-    <div>
-        <label for="password">Password</label>
-        <input
-                type="password"
-                id="password"
-                name="password"
-                required
-        >
-    </div>
-
-    <button type="submit">Login</button>
-
-</form>
-
-<p>
-    <a th:href="@{/forgot-password(role='PATIENT')}">
-        Forgot Password?
-    </a>
-</p>
-
-<p>
-    <a th:href="@{/register}">Create an account</a>
-</p>
-
-<p>
-    <a th:href="@{/login/doctor}">Doctor Login</a>
-    |
-    <a th:href="@{/login/receptionist}">Receptionist Login</a>
-</p>
 
 </body>
 </html>

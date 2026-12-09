@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside th:fragment="receptionistSidebar" class="sidebar receptionist-sidebar" aria-label="Receptionist Portal Sidebar">
+
+    <div class="sidebar-header">
+        <a th:href="@{/receptionist/dashboard}" class="sidebar-brand">
+            <span class="sidebar-brand-badge" aria-hidden="true">&#10010;</span>
+            <span>Clinic123</span>
+        </a>
+    </div>
+
+    <div class="sidebar-role">Receptionist Desk</div>
+
+    <nav class="sidebar-nav" aria-label="Receptionist navigation">
+        <a th:href="@{/receptionist/dashboard}" class="sidebar-link">
+            <span aria-hidden="true">&#9635;</span>
+            <span>Dashboard</span>
+        </a>
+
+        <a th:href="@{/receptionist/appointments}" class="sidebar-link">
+            <span aria-hidden="true">&#128197;</span>
+            <span>Appointments</span>
+        </a>
+
+        <a th:href="@{/receptionist/patients}" class="sidebar-link">
+            <span aria-hidden="true">&#128101;</span>
+            <span>Patients &amp; Walk-ins</span>
+        </a>
+
+        <a th:href="@{/receptionist/clinical-tests}" class="sidebar-link">
+            <span aria-hidden="true">&#129514;</span>
+            <span>Clinical Tests</span>
+        </a>
+
+        <a th:href="@{/receptionist/inventory}" class="sidebar-link">
+            <span aria-hidden="true">&#128230;</span>
+            <span>Medicine Inventory</span>
+        </a>
+
+        <a th:href="@{/receptionist/dispensing}" class="sidebar-link">
+            <span aria-hidden="true">&#128138;</span>
+            <span>Medication Dispensing</span>
+        </a>
+
+        <a th:href="@{/receptionist/dispensing-history}" class="sidebar-link">
+            <span aria-hidden="true">&#128203;</span>
+            <span>Dispensing History</span>
+        </a>
+
+        <a th:href="@{/receptionist/billing}" class="sidebar-link">
+            <span aria-hidden="true">&#128179;</span>
+            <span>Billing</span>
+        </a>
+
+        <a th:href="@{/receptionist/profile}" class="sidebar-link">
+            <span aria-hidden="true">&#128100;</span>
+            <span>My Profile</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn-signout">
+                <span aria-hidden="true">&#8594;</span>
+                <span>Sign Out</span>
+            </button>
+        </form>
+    </div>
+
+</aside>
+
+</body>
+</html>

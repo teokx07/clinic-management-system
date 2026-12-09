@@ -2,13 +2,48 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Resend Verification</title></head>
-<body>
-<main><h1>Resend verification email</h1>
-    <form th:action="@{/resend-verification}" method="post"><label>Email <input type="email" name="email"
-                                                                                required></label>
-        <button type="submit">Resend email</button>
-    </form>
-    <a th:href="@{/login/patient}">Back to login</a></main>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resend Verification | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="auth-page">
+
+<div class="auth-container">
+    <main class="auth-card">
+        <div style="text-align:center; margin-bottom:24px;">
+            <a th:href="@{/}"
+               style="display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:18px; color:var(--blue-900); margin-bottom:14px;">
+                <span style="width:32px; height:32px; border-radius:8px; background:var(--blue-600); color:#fff; display:grid; place-items:center;">&#10010;</span>
+                <span>Clinic123</span>
+            </a>
+            <h1 class="page-title" style="font-size:24px;">Resend Verification Email</h1>
+            <p class="page-subtitle">Enter your email address to receive a new verification link.</p>
+        </div>
+
+        <form th:action="@{/resend-verification}" method="post">
+            <div class="form-group">
+                <label class="form-label" for="email">Email Address</label>
+                <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="you@example.com"
+                        autocomplete="email"
+                        required
+                >
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width:100%; margin-top:6px;">
+                Resend Email
+            </button>
+        </form>
+
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); text-align:center; font-size:13.5px;">
+            <a th:href="@{/login/patient}" style="font-weight:600;">Back to Login</a>
+        </div>
+    </main>
+</div>
+
 </body>
 </html>

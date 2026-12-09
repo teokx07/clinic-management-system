@@ -3,42 +3,99 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Doctor Dashboard</title></head>
+    <title>Doctor Dashboard | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main>
-    <h1>Doctor Dashboard</h1>
-    <p>Welcome, <strong th:text="${doctor.fullName}">Doctor</strong></p>
-    <p>Today's appointments: <strong th:text="${todayAppointmentCount}">0</strong></p>
-    <h2>Today's appointments</h2>
-    <p th:if="${#lists.isEmpty(todayAppointments)}">No appointments scheduled for today.</p>
-    <table th:if="${!#lists.isEmpty(todayAppointments)}">
-        <thead>
-        <tr>
-            <th>Appointment</th>
-            <th>Patient</th>
-            <th>Time</th>
-            <th>Visit</th>
-            <th>Reason</th>
-            <th>Status</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="appointment : ${todayAppointments}">
-            <td th:text="${appointment.appointmentId}"></td>
-            <td th:text="${appointment.patientName}"></td>
-            <td th:text="${appointment.startTime}"></td>
-            <td th:text="${appointment.visitType}"></td>
-            <td th:text="${appointment.reason}"></td>
-            <td th:text="${appointment.status}"></td>
-        </tr>
-        </tbody>
-    </table>
-    <p><a th:href="@{/doctor/appointments}">View appointments</a></p>
-    <p><a th:href="@{/doctor/clinical-workspace}">Clinical workspace</a></p>
-    <p><a th:href="@{/doctor/profile}">My profile</a></p>
-    <form th:action="@{/logout}" method="post">
-        <button type="submit">Logout</button>
-    </form>
-</main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/doctor-sidebar :: doctorSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Doctor Portal</span>
+            </div>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${doctor.fullName}">Doctor</strong>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Doctor Dashboard</h1>
+                    <p class="page-subtitle">Overview of your clinical schedule and patient consultations today.</p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a th:href="@{/doctor/clinical-workspace}" class="btn btn-primary">Open Clinical Workspace</a>
+                    <a th:href="@{/doctor/appointments}" class="btn btn-outline">All Appointments</a>
+                </div>
+            </div>
+
+            <section class="kpi-grid" aria-label="Key clinical metrics">
+                <div class="kpi-card">
+                    <div class="kpi-label">Today's Appointments</div>
+                    <div class="kpi-value" th:text="${todayAppointmentCount}">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Attending Physician</div>
+                    <div class="kpi-value" style="font-size:20px; padding-top:4px;" th:text="${doctor.fullName}">
+                        Doctor
+                    </div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Today's Appointments</h2>
+                    <a th:href="@{/doctor/appointments}" class="btn btn-secondary btn-sm">View Full Schedule</a>
+                </div>
+
+                <div th:if="${#lists.isEmpty(todayAppointments)}" class="alert alert-info" style="margin-bottom:0;">
+                    No appointments scheduled for today.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(todayAppointments)}" class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Appointment</th>
+                            <th>Patient</th>
+                            <th>Time</th>
+                            <th>Visit</th>
+                            <th>Reason</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="appointment : ${todayAppointments}">
+                            <td style="font-weight:600; font-variant-numeric:tabular-nums;"
+                                th:text="${appointment.appointmentId}"></td>
+                            <td style="font-weight:600; color:var(--blue-900);"
+                                th:text="${appointment.patientName}"></td>
+                            <td style="font-variant-numeric:tabular-nums;" th:text="${appointment.startTime}"></td>
+                            <td><span class="badge badge-blue" th:text="${appointment.visitType}"></span></td>
+                            <td th:text="${appointment.reason}"></td>
+                            <td>
+                                <span class="badge badge-info" th:text="${appointment.status}"></span>
+                            </td>
+                            <td>
+                                <a th:href="@{/doctor/clinical-workspace}" class="btn btn-outline btn-sm">Consult</a>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

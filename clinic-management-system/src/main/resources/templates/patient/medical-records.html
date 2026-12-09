@@ -2,17 +2,80 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>My Medical Records</title></head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Medical Records | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main><h1>My finalized medical records</h1>
-    <p th:if="${#lists.isEmpty(medicalRecords)}">No finalized medical records are available.</p>
-    <section th:each="record : ${medicalRecords}"><h2>Record #<span th:text="${record.medicalRecordId}"></span></h2>
-        <p>Date: <span th:text="${record.createdAt}"></span></p>
-        <p>Doctor: <span th:text="${record.doctorName}"></span></p>
-        <p>Symptoms: <span th:text="${record.symptoms}"></span></p>
-        <p>Diagnosis: <span th:text="${record.diagnosis}"></span></p>
-        <p>Treatment: <span th:text="${record.treatmentPlan}"></span></p>
-        <p>Doctor notes: <span th:text="${record.doctorNotes}"></span></p></section>
-    <a th:href="@{/patient/dashboard}">Back to dashboard</a></main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <a th:href="@{/patient/dashboard}" class="btn btn-outline btn-sm">Dashboard</a>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">My Finalized Medical Records</h1>
+                    <p class="page-subtitle">Clinical consultation notes, diagnoses, and treatment plans from your
+                        visits.</p>
+                </div>
+                <a th:href="@{/patient/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
+
+            <div th:if="${#lists.isEmpty(medicalRecords)}" class="card">
+                <div class="alert alert-info" style="margin-bottom:0;">
+                    No finalized medical records are available.
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(medicalRecords)}" style="display:flex; flex-direction:column; gap:18px;">
+                <section th:each="record : ${medicalRecords}" class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Record #<span th:text="${record.medicalRecordId}"></span></h2>
+                        <span class="badge badge-blue" th:text="${record.createdAt}"></span>
+                    </div>
+
+                    <div class="form-grid" style="font-size:14px; margin-bottom:14px;">
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block; margin-bottom:2px;">Attending Doctor</span>
+                            <strong style="color:var(--blue-900);" th:text="${record.doctorName}"></strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block; margin-bottom:2px;">Diagnosis</span>
+                            <strong style="color:var(--text-main);" th:text="${record.diagnosis}"></strong>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; gap:12px; font-size:14px; padding-top:12px; border-top:1px solid var(--border);">
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block; margin-bottom:2px;">Symptoms</span>
+                            <p th:text="${record.symptoms}"></p>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block; margin-bottom:2px;">Treatment Plan</span>
+                            <p th:text="${record.treatmentPlan}"></p>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12.5px; display:block; margin-bottom:2px;">Doctor Notes</span>
+                            <p th:text="${record.doctorNotes}"></p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

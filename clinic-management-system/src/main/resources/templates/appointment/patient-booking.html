@@ -3,40 +3,116 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Book Appointment</title></head>
+    <title>Book Appointment | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main>
-    <h1>Book an appointment</h1>
-    <p th:if="${#fields.hasGlobalErrors()}" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
-    <form th:action="@{/patient/appointments/book}" th:object="${appointmentRequest}" method="post">
-        <label>Branch <select id="branchId" required>
-            <option value="">Select branch</option>
-            <option th:each="branch : ${branches}" th:value="${branch.branchId}"
-                    th:text="${branch.branchName}"></option>
-        </select></label>
-        <label>Doctor <select th:field="*{doctorId}" id="doctorId" required>
-            <option value="">Select doctor</option>
-        </select></label>
-        <label>Date <input th:field="*{appointmentDate}" id="appointmentDate" type="date" required></label>
-        <label>Visit type <select th:field="*{visitType}" id="visitType" required>
-            <option th:each="type : ${visitTypes}" th:value="${type}"
-                    th:text="${type == T(com.clinic.management.common.enums.AppointmentVisitType).STANDARD ? 'Standard (15 minutes)' : 'Long (30 minutes)'}"></option>
-        </select></label>
-        <label>Available start time <select th:field="*{startTime}" id="startTime" required>
-            <option value="">Select date, doctor and visit type first</option>
-        </select></label>
-        <input type="hidden" th:field="*{appointmentType}" value="SCHEDULED">
-        <label>
-            Reason for visit
-            <textarea th:field="*{reason}"
-                      maxlength="500"
-                      required
-                      placeholder="Please describe why you need an appointment"></textarea>
-        </label>
-        <button type="submit">Confirm booking</button>
-    </form>
-    <p><a th:href="@{/patient/appointments}">Back</a></p>
-</main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <a th:href="@{/patient/appointments}" class="btn btn-outline btn-sm">My Appointments</a>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Book an Appointment</h1>
+                    <p class="page-subtitle">Choose your preferred clinic branch, doctor, date, and available time
+                        slot.</p>
+                </div>
+                <a th:href="@{/patient/appointments}" class="btn btn-outline">Back to Appointments</a>
+            </div>
+
+            <section class="card" style="max-width:760px;">
+                <div class="card-header">
+                    <h2 class="card-title">Appointment Details</h2>
+                </div>
+
+                <div th:if="${#fields.hasGlobalErrors()}" class="alert alert-danger" role="alert"
+                     style="flex-direction:column; align-items:flex-start;">
+                    <p th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+                </div>
+
+                <form th:action="@{/patient/appointments/book}" th:object="${appointmentRequest}" method="post">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="branchId">Clinic Branch <span style="color:#DC2626;">*</span></label>
+                            <select id="branchId" class="form-control" required>
+                                <option value="">Select branch</option>
+                                <option th:each="branch : ${branches}" th:value="${branch.branchId}"
+                                        th:text="${branch.branchName}"></option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="doctorId">Doctor <span
+                                    style="color:#DC2626;">*</span></label>
+                            <select th:field="*{doctorId}" id="doctorId" class="form-control" required>
+                                <option value="">Select doctor</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="appointmentDate">Appointment Date <span
+                                    style="color:#DC2626;">*</span></label>
+                            <input th:field="*{appointmentDate}" id="appointmentDate" class="form-control" type="date"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label class="form-label" for="visitType">Visit Type <span
+                                    style="color:#DC2626;">*</span></label>
+                            <select th:field="*{visitType}" id="visitType" class="form-control" required>
+                                <option th:each="type : ${visitTypes}" th:value="${type}"
+                                        th:text="${type == T(com.clinic.management.common.enums.AppointmentVisitType).STANDARD ? 'Standard (15 minutes)' : 'Long (30 minutes)'}"></option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="startTime">Available Start Time <span
+                                style="color:#DC2626;">*</span></label>
+                        <select th:field="*{startTime}" id="startTime" class="form-control" required>
+                            <option value="">Select date, doctor and visit type first</option>
+                        </select>
+                    </div>
+
+                    <input type="hidden" th:field="*{appointmentType}" value="SCHEDULED">
+
+                    <div class="form-group">
+                        <label class="form-label" for="reason">Reason for Visit <span
+                                style="color:#DC2626;">*</span></label>
+                        <textarea th:field="*{reason}"
+                                  id="reason"
+                                  class="form-control"
+                                  rows="4"
+                                  maxlength="500"
+                                  required
+                                  placeholder="Please describe why you need an appointment"></textarea>
+                    </div>
+
+                    <div style="display:flex; gap:12px; flex-wrap:wrap; margin-top:8px;">
+                        <button type="submit" class="btn btn-primary">Confirm Booking</button>
+                        <a th:href="@{/patient/appointments}" class="btn btn-outline">Cancel</a>
+                    </div>
+                </form>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 <script>
     const branch = document.getElementById('branchId'), doctor = document.getElementById('doctorId'),
         date = document.getElementById('appointmentDate'), visit = document.getElementById('visitType'),
@@ -82,3 +158,4 @@
 </script>
 </body>
 </html>
+

@@ -3,68 +3,161 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Bills</title></head>
+    <title>My Bills | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main><h1>My bills</h1>
-    <p th:if="${successMessage}" th:text="${successMessage}"></p>
-    <p th:if="${errorMessage}" th:text="${errorMessage}"></p>
-    <p th:if="${infoMessage}" th:text="${infoMessage}"></p>
-    <p th:if="${#lists.isEmpty(bills)}">No bills available.</p>
-    <section th:each="bill : ${bills}"><h2 th:text="${bill.billNumber}"></h2>
-        <p>Appointment: <span th:text="${bill.appointmentId}"></span></p>
-        <p>Branch: <span th:text="${bill.branchName}"></span></p>
-        <p>Total: RM <span th:text="${bill.totalAmount}"></span></p>
-        <p>Paid: RM <span th:text="${bill.paidAmount}"></span></p>
-        <p>Outstanding: RM <span th:text="${bill.outstandingBalance}"></span></p>
-        <p>Status: <span th:text="${bill.paymentStatus}"></span></p>
-        <table th:if="${!#lists.isEmpty(bill.items)}">
-            <thead>
-            <tr>
-                <th>Description</th>
-                <th>Quantity</th>
-                <th>Unit price</th>
-                <th>Subtotal</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="item : ${bill.items}">
-                <td th:text="${item.description}"></td>
-                <td th:text="${item.quantity}"></td>
-                <td th:text="${item.unitPrice}"></td>
-                <td th:text="${item.subtotal}"></td>
-            </tr>
-            </tbody>
-        </table>
-        <a th:if="${bill.paymentStatus.name() != 'PAID'}" th:href="@{/patient/bills/{id}/payment(id=${bill.billId})}">Pay
-            bill</a>
-    </section>
-    <h2>Payment history</h2>
-    <p th:if="${#lists.isEmpty(payments)}">No payment history.</p>
-    <table th:if="${!#lists.isEmpty(payments)}">
-        <thead>
-        <tr>
-            <th>Receipt</th>
-            <th>Bill</th>
-            <th>Method</th>
-            <th>Amount</th>
-            <th>Status</th>
-            <th>Date</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="payment : ${payments}">
-            <td><a th:if="${payment.paymentStatus.name() == 'SUCCESS'}"
-                   th:href="@{/patient/payments/{id}/receipt(id=${payment.paymentId})}"
-                   th:text="${payment.receiptNumber}"></a><span th:unless="${payment.paymentStatus.name() == 'SUCCESS'}"
-                                                                th:text="${payment.paymentReference}"></span></td>
-            <td th:text="${payment.billNumber}"></td>
-            <td th:text="${payment.paymentMethod}"></td>
-            <td th:text="${payment.amount}"></td>
-            <td th:text="${payment.paymentStatus}"></td>
-            <td th:text="${payment.createdAt}"></td>
-        </tr>
-        </tbody>
-    </table>
-    <p><a th:href="@{/patient/dashboard}">Back to dashboard</a></p></main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <a th:href="@{/patient/dashboard}" class="btn btn-outline btn-sm">Dashboard</a>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">My Bills &amp; Payments</h1>
+                    <p class="page-subtitle">View itemized invoices, settle outstanding balances, and download payment
+                        receipts.</p>
+                </div>
+                <a th:href="@{/patient/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success" data-auto-dismiss role="alert"
+                 th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+            <div th:if="${infoMessage}" class="alert alert-info" role="alert" th:text="${infoMessage}"></div>
+
+            <div th:if="${#lists.isEmpty(bills)}" class="card" style="margin-bottom:24px;">
+                <div class="alert alert-info" style="margin-bottom:0;">
+                    No bills available.
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(bills)}"
+                 style="display:flex; flex-direction:column; gap:20px; margin-bottom:28px;">
+                <section th:each="bill : ${bills}" class="card">
+                    <div class="card-header">
+                        <div>
+                            <h2 class="card-title" th:text="${bill.billNumber}"></h2>
+                            <p style="font-size:13px; color:var(--text-secondary); margin-top:2px;">
+                                Appointment #<span th:text="${bill.appointmentId}"></span> &middot; <span
+                                    th:text="${bill.branchName}"></span>
+                            </p>
+                        </div>
+                        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                            <span class="badge"
+                                  th:classappend="${bill.paymentStatus.name() == 'PAID' ? 'badge-green' : 'badge-warning'}"
+                                  th:text="${bill.paymentStatus}"></span>
+                            <a th:if="${bill.paymentStatus.name() != 'PAID'}"
+                               th:href="@{/patient/bills/{id}/payment(id=${bill.billId})}"
+                               class="btn btn-primary btn-sm">Pay Bill</a>
+                        </div>
+                    </div>
+
+                    <div class="form-grid"
+                         style="background:var(--bg-subtle); border:1px solid var(--border); border-radius:var(--radius-sm); padding:14px 16px; margin-bottom:16px; font-size:14px;">
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12px; display:block;">Total Amount</span>
+                            <strong style="color:var(--blue-900); font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.totalAmount}"></span></strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12px; display:block;">Paid Amount</span>
+                            <strong style="color:var(--success-txt); font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.paidAmount}"></span></strong>
+                        </div>
+                        <div>
+                            <span style="color:var(--text-muted); font-size:12px; display:block;">Outstanding Balance</span>
+                            <strong style="color:var(--danger-txt); font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.outstandingBalance}"></span></strong>
+                        </div>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(bill.items)}" class="table-responsive">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Description</th>
+                                <th>Quantity</th>
+                                <th>Unit Price</th>
+                                <th>Subtotal</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${bill.items}">
+                                <td style="font-weight:500;" th:text="${item.description}"></td>
+                                <td style="font-variant-numeric:tabular-nums;" th:text="${item.quantity}"></td>
+                                <td style="font-variant-numeric:tabular-nums;">RM <span
+                                        th:text="${item.unitPrice}"></span></td>
+                                <td style="font-weight:600; font-variant-numeric:tabular-nums;">RM <span
+                                        th:text="${item.subtotal}"></span></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Payment History -->
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Payment History</h2>
+                </div>
+
+                <div th:if="${#lists.isEmpty(payments)}" class="alert alert-info" style="margin-bottom:0;">
+                    No payment history.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(payments)}" class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Receipt / Reference</th>
+                            <th>Bill</th>
+                            <th>Method</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="payment : ${payments}">
+                            <td style="font-weight:600;">
+                                <a th:if="${payment.paymentStatus.name() == 'SUCCESS'}"
+                                   th:href="@{/patient/payments/{id}/receipt(id=${payment.paymentId})}"
+                                   th:text="${payment.receiptNumber}"></a>
+                                <span th:unless="${payment.paymentStatus.name() == 'SUCCESS'}"
+                                      th:text="${payment.paymentReference}"></span>
+                            </td>
+                            <td th:text="${payment.billNumber}"></td>
+                            <td><span class="badge badge-blue" th:text="${payment.paymentMethod}"></span></td>
+                            <td style="font-weight:600; font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${payment.amount}"></span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${payment.paymentStatus.name() == 'SUCCESS' ? 'badge-green' : 'badge-warning'}"
+                                      th:text="${payment.paymentStatus}"></span>
+                            </td>
+                            <td style="font-variant-numeric:tabular-nums;" th:text="${payment.createdAt}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

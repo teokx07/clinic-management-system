@@ -2,71 +2,138 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
-    <title>Branch Billing</title>
+    <title>Branch Billing | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
-<main>
-    <h1>Branch bills</h1>
 
-    <p id="message"></p>
+<div class="app-shell">
+    <div th:replace="~{fragments/receptionist-sidebar :: receptionistSidebar}"></div>
 
-    <form id="billForm">
-        <label>
-            Completed appointment ID
-            <input type="number" name="appointmentId" min="1" required>
-        </label>
-        <button type="submit">Generate bill</button>
-    </form>
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Receptionist Portal</span>
+            </div>
+            <a th:href="@{/receptionist/dashboard}" class="btn btn-outline btn-sm">Dashboard</a>
+        </header>
 
-    <table>
-        <thead>
-        <tr>
-            <th>Bill</th>
-            <th>Patient</th>
-            <th>Appointment</th>
-            <th>Total</th>
-            <th>Paid</th>
-            <th>Outstanding</th>
-            <th>Status</th>
-            <th>Action</th>
-        </tr>
-        </thead>
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Branch Billing</h1>
+                    <p class="page-subtitle">Generate invoices for completed appointments and record walk-in cash
+                        payments.</p>
+                </div>
+                <a th:href="@{/receptionist/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+            </div>
 
-        <tbody>
-        <tr th:each="bill : ${bills}">
-            <td th:text="${bill.billNumber}"></td>
-            <td th:text="${bill.patientName}"></td>
-            <td th:text="${bill.appointmentId}"></td>
-            <td th:text="${bill.totalAmount}"></td>
-            <td th:text="${bill.paidAmount}"></td>
-            <td th:text="${bill.outstandingBalance}"></td>
-            <td th:text="${bill.paymentStatus}"></td>
+            <div id="message" class="alert alert-info" role="status" aria-live="polite" style="display:none;"></div>
 
-            <td>
-                <form th:if="${bill.paymentStatus.name() != 'PAID'}"
-                      class="cashPaymentForm"
-                      th:attr="data-id=${bill.billId}">
+            <!-- Generate Bill Form -->
+            <section class="card" style="margin-bottom:24px;">
+                <div class="card-header">
+                    <h2 class="card-title">Generate Invoice</h2>
+                </div>
 
-                    <button type="submit">
-                        Record Full Cash Payment
-                    </button>
+                <form id="billForm" style="display:flex; align-items:flex-end; gap:14px; flex-wrap:wrap;">
+                    <div class="form-group" style="margin-bottom:0; min-width:250px;">
+                        <label class="form-label" for="appointmentId">Completed Appointment ID <span
+                                style="color:#DC2626;">*</span></label>
+                        <input type="number"
+                               id="appointmentId"
+                               name="appointmentId"
+                               class="form-control"
+                               min="1"
+                               placeholder="e.g. 104"
+                               required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Generate Bill</button>
                 </form>
-            </td>
-        </tr>
-        </tbody>
-    </table>
+            </section>
 
-    <a th:href="@{/receptionist/dashboard}">Dashboard</a>
-</main>
+            <!-- Bills Table -->
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Branch Bills</h2>
+                    <span class="badge badge-blue" th:text="${#lists.size(bills)} + ' bill(s)'"></span>
+                </div>
 
+                <div class="table-responsive">
+                    <table>
+                        <thead>
+                        <tr>
+                            <th>Bill</th>
+                            <th>Patient</th>
+                            <th>Appointment</th>
+                            <th>Total</th>
+                            <th>Paid</th>
+                            <th>Outstanding</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="bill : ${bills}">
+                            <td style="font-weight:600; color:var(--blue-900);" th:text="${bill.billNumber}"></td>
+                            <td style="font-weight:500;" th:text="${bill.patientName}"></td>
+                            <td style="font-variant-numeric:tabular-nums;" th:text="${bill.appointmentId}"></td>
+                            <td style="font-weight:600; font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.totalAmount}"></span></td>
+                            <td style="color:var(--success-txt); font-variant-numeric:tabular-nums;">RM <span
+                                    th:text="${bill.paidAmount}"></span></td>
+                            <td style="color:var(--danger-txt); font-weight:600; font-variant-numeric:tabular-nums;">RM
+                                <span th:text="${bill.outstandingBalance}"></span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${bill.paymentStatus.name() == 'PAID' ? 'badge-green' : 'badge-warning'}"
+                                      th:text="${bill.paymentStatus}"></span>
+                            </td>
+                            <td>
+                                <form th:if="${bill.paymentStatus.name() != 'PAID'}"
+                                      class="cashPaymentForm"
+                                      th:attr="data-id=${bill.billId}">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        Record Full Cash Payment
+                                    </button>
+                                </form>
+                                <span th:if="${bill.paymentStatus.name() == 'PAID'}"
+                                      style="font-size:13px; color:var(--text-muted);">Settled</span>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(bills)}">
+                            <td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">
+                                No branch bills found.
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 <script>
     function csrfHeaders() {
         const token = document.querySelector('meta[name="_csrf"]')?.content;
         const header = document.querySelector('meta[name="_csrf_header"]')?.content;
 
         return token && header ? {[header]: token} : {};
+    }
+
+    function showStatus(text, type = 'info') {
+        const message = document.getElementById('message');
+        message.className = 'alert alert-' + type;
+        message.textContent = text;
+        message.style.display = text ? 'flex' : 'none';
     }
 
     document.querySelectorAll('.cashPaymentForm').forEach(form => {
@@ -87,13 +154,11 @@
                 body: JSON.stringify(payload)
             });
 
-            document.getElementById('message').textContent =
-                r.ok
-                    ? 'Full cash payment recorded.'
-                    : 'Unable to record payment: ' + await r.text();
-
             if (r.ok) {
+                showStatus('Full cash payment recorded.', 'success');
                 location.reload();
+            } else {
+                showStatus('Unable to record payment: ' + await r.text(), 'danger');
             }
         });
     });
@@ -114,13 +179,11 @@
             body: JSON.stringify({appointmentId})
         });
 
-        document.getElementById('message').textContent =
-            r.ok
-                ? 'Bill generated.'
-                : 'Unable to generate bill: ' + await r.text();
-
         if (r.ok) {
+            showStatus('Bill generated.', 'success');
             location.reload();
+        } else {
+            showStatus('Unable to generate bill: ' + await r.text(), 'danger');
         }
     });
 </script>

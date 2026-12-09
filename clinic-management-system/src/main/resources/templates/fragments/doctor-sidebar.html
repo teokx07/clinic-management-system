@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<aside th:fragment="doctorSidebar" class="sidebar doctor-sidebar" aria-label="Doctor Portal Sidebar">
+
+    <div class="sidebar-header">
+        <a th:href="@{/doctor/dashboard}" class="sidebar-brand">
+            <span class="sidebar-brand-badge" aria-hidden="true">&#10010;</span>
+            <span>Clinic123</span>
+        </a>
+    </div>
+
+    <div class="sidebar-role">Doctor Portal</div>
+
+    <nav class="sidebar-nav" aria-label="Doctor navigation">
+        <a th:href="@{/doctor/dashboard}" class="sidebar-link">
+            <span aria-hidden="true">&#9635;</span>
+            <span>Dashboard</span>
+        </a>
+
+        <a th:href="@{/doctor/appointments}" class="sidebar-link">
+            <span aria-hidden="true">&#128197;</span>
+            <span>Appointments</span>
+        </a>
+
+        <a th:href="@{/doctor/clinical-workspace}" class="sidebar-link">
+            <span aria-hidden="true">&#129658;</span>
+            <span>Clinical Workspace</span>
+        </a>
+
+        <a th:href="@{/doctor/profile}" class="sidebar-link">
+            <span aria-hidden="true">&#128100;</span>
+            <span>My Profile</span>
+        </a>
+    </nav>
+
+    <div class="sidebar-footer">
+        <form th:action="@{/logout}" method="post">
+            <button type="submit" class="btn-signout">
+                <span aria-hidden="true">&#8594;</span>
+                <span>Sign Out</span>
+            </button>
+        </form>
+    </div>
+
+</aside>
+
+</body>
+</html>

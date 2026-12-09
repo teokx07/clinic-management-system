@@ -3,49 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Receptionist Dashboard</title>
+    <title>Receptionist Dashboard | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
 </head>
 <body>
 
-<h1>Receptionist Dashboard</h1>
+<div class="app-shell">
+    <div th:replace="~{fragments/receptionist-sidebar :: receptionistSidebar}"></div>
 
-<p>
-    Welcome,
-    <strong th:text="${receptionist.fullName}">Receptionist Name</strong>!
-</p>
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Receptionist Portal</span>
+            </div>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome, <strong style="color:var(--blue-900);" th:text="${receptionist.fullName}">Receptionist
+                Name</strong>
+            </div>
+        </header>
 
-<hr>
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">Receptionist Dashboard</h1>
+                    <p class="page-subtitle">Front-desk clinic operations, patient intake, dispensing, and billing
+                        summary.</p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <a th:href="@{/receptionist/appointments}" class="btn btn-primary">Manage Appointments</a>
+                    <a th:href="@{/receptionist/patients}" class="btn btn-outline">Patients &amp; Walk-ins</a>
+                </div>
+            </div>
 
-<h2>Dashboard Summary</h2>
+            <section class="kpi-grid" aria-label="Clinic front-desk summary">
+                <div class="kpi-card">
+                    <div class="kpi-label">Today's Appointments</div>
+                    <div class="kpi-value" th:text="${todayAppointmentCount}">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Registered Patients</div>
+                    <div class="kpi-value" th:text="${totalRegisteredPatients}">0</div>
+                </div>
+            </section>
 
-<p>
-    Today's Appointments:
-    <strong th:text="${todayAppointmentCount}">0</strong>
-</p>
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Quick Front-Desk Actions</h2>
+                </div>
+                <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px;">
+                    <a th:href="@{/receptionist/appointments}" class="btn btn-secondary"
+                       style="justify-content:flex-start;">&#128197; Appointments Schedule</a>
+                    <a th:href="@{/receptionist/patients}" class="btn btn-secondary"
+                       style="justify-content:flex-start;">&#128101; Patients &amp; Walk-ins</a>
+                    <a th:href="@{/receptionist/clinical-tests}" class="btn btn-secondary"
+                       style="justify-content:flex-start;">&#129514; Clinical Tests</a>
+                    <a th:href="@{/receptionist/inventory}" class="btn btn-secondary"
+                       style="justify-content:flex-start;">&#128230; Medicine Inventory</a>
+                    <a th:href="@{/receptionist/dispensing}" class="btn btn-secondary"
+                       style="justify-content:flex-start;">&#128138; Medication Dispensing</a>
+                    <a th:href="@{/receptionist/dispensing-history}" class="btn btn-secondary"
+                       style="justify-content:flex-start;">&#128203; Dispensing History</a>
+                    <a th:href="@{/receptionist/billing}" class="btn btn-secondary" style="justify-content:flex-start;">&#128179;
+                        Billing &amp; Invoices</a>
+                    <a th:href="@{/receptionist/profile}" class="btn btn-outline" style="justify-content:flex-start;">&#128100;
+                        My Profile</a>
+                </div>
+            </section>
+        </main>
+    </div>
+</div>
 
-<p>
-    Total Registered Patients:
-    <strong th:text="${totalRegisteredPatients}">0</strong>
-</p>
-
-<hr>
-
-<h2>Account</h2>
-
-<nav>
-    <a th:href="@{/receptionist/profile}">My Profile</a> |
-    <a th:href="@{/receptionist/appointments}">Appointments</a> |
-    <a th:href="@{/receptionist/patients}">Patients and walk-ins</a> |
-    <a th:href="@{/receptionist/clinical-tests}">Clinical tests</a> |
-    <a th:href="@{/receptionist/inventory}">Medicine inventory</a> |
-    <a th:href="@{/receptionist/dispensing}">Medication dispensing</a> |
-    <a th:href="@{/receptionist/dispensing-history}">Dispensing history</a> |
-    <a th:href="@{/receptionist/billing}">Billing</a>
-</nav>
-
-<form th:action="@{/logout}" method="post">
-    <button type="submit">Logout</button>
-</form>
-
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>

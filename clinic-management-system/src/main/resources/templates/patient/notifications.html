@@ -2,26 +2,88 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>My Notifications</title></head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Notifications | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
 <body>
-<main><h1>My notifications</h1>
-    <p>Unread: <span th:text="${unreadCount}"></span></p>
-    <p th:if="${successMessage}" th:text="${successMessage}"></p>
-    <p th:if="${errorMessage}" th:text="${errorMessage}"></p>
-    <p th:if="${#lists.isEmpty(notifications)}">No notifications.</p>
-    <article th:each="notification : ${notifications}"><h2 th:text="${notification.title}"></h2>
-        <p th:text="${notification.message}"></p>
-        <p>Type: <span th:text="${notification.notificationType}"></span></p>
-        <p th:text="${notification.createdAt}"></p>
-        <p th:text="${notification.read ? 'Read' : 'Unread'}"></p>
-        <form th:if="${!notification.read}"
-              th:action="@{/patient/notifications/{id}/read(id=${notification.notificationId})}" method="post">
-            <button type="submit">Mark as read</button>
-        </form>
-    </article>
-    <form th:action="@{/patient/notifications/read-all}" method="post">
-        <button type="submit">Mark all as read</button>
-    </form>
-    <a th:href="@{/patient/dashboard}">Back to dashboard</a></main>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/patient-sidebar :: patientSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn" data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">Patient Portal</span>
+            </div>
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Unread: <span class="badge badge-blue" th:text="${unreadCount}">0</span>
+            </div>
+        </header>
+
+        <main class="content-container">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">My Notifications</h1>
+                    <p class="page-subtitle">
+                        Appointment alerts, prescription updates, and clinic reminders.
+                        Unread: <strong style="color:var(--blue-900);" th:text="${unreadCount}">0</strong>
+                    </p>
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <form th:if="${!#lists.isEmpty(notifications)}" th:action="@{/patient/notifications/read-all}"
+                          method="post">
+                        <button type="submit" class="btn btn-primary">Mark All as Read</button>
+                    </form>
+                    <a th:href="@{/patient/dashboard}" class="btn btn-outline">Back to Dashboard</a>
+                </div>
+            </div>
+
+            <div th:if="${successMessage}" class="alert alert-success" data-auto-dismiss role="alert"
+                 th:text="${successMessage}"></div>
+            <div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}"></div>
+
+            <div th:if="${#lists.isEmpty(notifications)}" class="card">
+                <div class="alert alert-info" style="margin-bottom:0;">
+                    No notifications available at the moment.
+                </div>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(notifications)}" style="display:flex; flex-direction:column; gap:14px;">
+                <article th:each="notification : ${notifications}"
+                         class="card"
+                         th:style="${!notification.read ? 'border-left: 4px solid var(--blue-600); background: #F8FBFF;' : ''}">
+                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+                        <div style="flex:1; min-width:240px;">
+                            <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+                                <h2 style="font-size:16px; font-weight:700; color:var(--blue-900);"
+                                    th:text="${notification.title}"></h2>
+                                <span class="badge"
+                                      th:classappend="${!notification.read ? 'badge-blue' : 'badge-info'}"
+                                      th:text="${notification.read ? 'Read' : 'Unread'}"></span>
+                                <span class="badge badge-info" th:text="${notification.notificationType}"></span>
+                            </div>
+                            <p style="font-size:14px; color:var(--text-main); margin-bottom:8px;"
+                               th:text="${notification.message}"></p>
+                            <small style="color:var(--text-muted); font-size:12.5px;"
+                                   th:text="${notification.createdAt}"></small>
+                        </div>
+
+                        <form th:if="${!notification.read}"
+                              th:action="@{/patient/notifications/{id}/read(id=${notification.notificationId})}"
+                              method="post">
+                            <button type="submit" class="btn btn-secondary btn-sm">Mark as Read</button>
+                        </form>
+                    </div>
+                </article>
+            </div>
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
 </body>
 </html>
