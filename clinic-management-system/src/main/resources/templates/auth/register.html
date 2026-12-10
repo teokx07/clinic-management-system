@@ -8,7 +8,7 @@
 </head>
 <body class="auth-page">
 
-<div class="auth-container">
+<div class="auth-container" style="flex-direction:column; align-items:center; gap:16px;">
     <main class="auth-card auth-card-wide">
         <div style="text-align:center; margin-bottom:24px;">
             <a th:href="@{/}"
@@ -166,11 +166,30 @@
             </button>
         </form>
 
-        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); text-align:center; font-size:14px; color:var(--text-secondary);">
-            Already have an account?
-            <a th:href="@{/login/patient}" style="font-weight:600;">Login here</a>
+
+        <div style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border); text-align:center; font-size:14px;">
+            Already have an online account?
+            <a th:href="@{/login/patient}" style="font-weight:600;">
+                Login here
+            </a>
         </div>
+
     </main>
+
+    <!-- Existing Patient Account Linking -->
+    <div style="width:100%; max-width:680px; margin-top:0; text-align:center; font-size:13px; color:var(--text-secondary);">
+        Have an existing clinic patient record?
+        <a th:href="@{/link-patient-account}"
+           style="
+           font-weight:600;
+           color:var(--blue-700);
+           text-decoration:none;
+           white-space:nowrap;
+       ">
+            Link it here &rarr;
+        </a>
+    </div>
+
 </div>
 
 </body>

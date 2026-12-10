@@ -8,7 +8,8 @@
 </head>
 <body class="auth-page">
 
-<div class="auth-container">
+<div class="auth-container"
+     style="flex-direction:column; gap:16px;">
     <main class="auth-card">
         <div style="text-align:center; margin-bottom:24px;">
             <a th:href="@{/}"
@@ -76,10 +77,16 @@
             </button>
         </form>
 
+
         <div style="margin-top:22px; padding-top:18px; border-top:1px solid var(--border); text-align:center; font-size:14px; color:var(--text-secondary);">
+
             <p style="margin-bottom:12px;">
-                New patient? <a th:href="@{/register}" style="font-weight:600;">Create an account</a>
+                New patient?
+                <a th:href="@{/register}" style="font-weight:600;">
+                    Create an account
+                </a>
             </p>
+
             <p style="font-size:13px; color:var(--text-muted);">
                 Staff portals:
                 <a th:href="@{/login/doctor}" style="font-weight:600;">Doctor Login</a>
@@ -88,6 +95,50 @@
             </p>
         </div>
     </main>
+
+    <!-- Existing Patient Account Linking Box -->
+    <div style="
+        width:100%;
+        max-width:460px;
+        background:var(--blue-50);
+        border:1px solid var(--blue-100);
+        border-radius:var(--radius-lg);
+        padding:20px 24px;
+        text-align:center;
+    ">
+
+        <p style="
+            font-weight:600;
+            color:var(--blue-900);
+            margin-bottom:6px;
+        ">
+            Already registered at our clinic?
+        </p>
+
+        <p style="
+            font-size:13px;
+            color:var(--text-secondary);
+            margin-bottom:14px;
+        ">
+            Have patient record but have not owned
+            an online account? Link here.
+        </p>
+
+        <a th:href="@{/link-patient-account}"
+           class="btn btn-outline"
+           style="
+               width:100%;
+               display:flex;
+               align-items:center;
+               justify-content:center;
+               gap:8px;
+           ">
+            Link Existing Patient Account
+            <span aria-hidden="true">&rarr;</span>
+        </a>
+
+    </div>
+
 </div>
 
 </body>
