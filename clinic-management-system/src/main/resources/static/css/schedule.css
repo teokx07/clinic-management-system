@@ -1,0 +1,277 @@
+/* =========================================
+   DOCTOR SCHEDULE PAGE
+   ========================================= */
+
+/* Topbar */
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.portal-title {
+    font-weight: 600;
+    color: var(--blue-900);
+}
+
+.topbar-welcome {
+    font-size: 14px;
+    color: var(--text-secondary);
+}
+
+.topbar-welcome strong {
+    color: var(--blue-900);
+}
+
+/* Working Hours Card */
+.schedule-card {
+    width: 100%;
+}
+
+.schedule-card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.schedule-card-header .card-title {
+    margin: 0;
+}
+
+.schedule-empty {
+    margin-bottom: 0;
+}
+
+/* Schedule List */
+.schedule-list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.schedule-item {
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-surface);
+}
+
+.schedule-item-details {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.schedule-day h3 {
+    margin-bottom: 6px;
+    color: var(--blue-900);
+    font-size: 16px;
+}
+
+.schedule-time {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-secondary);
+    font-size: 14px;
+}
+
+.schedule-effective {
+    margin-top: 12px;
+    margin-bottom: 14px;
+    color: var(--text-secondary);
+    font-size: 13px;
+}
+
+/* Schedule Action Buttons */
+.schedule-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.schedule-actions form {
+    margin: 0;
+}
+
+/* =========================================
+   FLOATING MODAL
+   ========================================= */
+
+.schedule-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+
+    width: 100%;
+    height: 100%;
+
+    padding: 16px;
+    box-sizing: border-box;
+
+    background: rgba(15, 23, 42, 0.55);
+
+    align-items: center;
+    justify-content: center;
+}
+
+.schedule-modal.is-open {
+    display: flex;
+}
+
+.schedule-modal-content {
+    position: relative;
+
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+
+    overflow-y: auto;
+
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+
+    padding: 24px;
+
+    box-shadow: var(--shadow-md);
+
+    animation: scheduleModalAppear 180ms ease-out;
+}
+
+@keyframes scheduleModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* Modal Header */
+.schedule-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+
+    border-bottom: 1px solid var(--border);
+}
+
+.schedule-modal-header h2 {
+    color: var(--blue-900);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.schedule-modal-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 34px;
+    height: 34px;
+
+    border: none;
+    border-radius: var(--radius-sm);
+
+    background: var(--bg-subtle);
+    color: var(--text-secondary);
+
+    font-size: 26px;
+    line-height: 1;
+
+    cursor: pointer;
+}
+
+.schedule-modal-close:hover {
+    background: var(--border);
+    color: var(--blue-900);
+}
+
+/* Modal Body */
+.schedule-modal-body {
+    display: flex;
+    flex-direction: column;
+}
+
+.schedule-hint {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+/* Modal Footer */
+.schedule-modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 10px;
+
+    padding-top: 18px;
+    margin-top: 8px;
+
+    border-top: 1px solid var(--border);
+}
+
+/* Prevent background scrolling while modal is open */
+body.schedule-modal-open {
+    overflow: hidden;
+}
+
+/* =========================================
+   RESPONSIVE
+   ========================================= */
+
+@media (max-width: 600px) {
+
+    .schedule-card {
+        padding: 16px;
+    }
+
+    .schedule-card-header {
+        align-items: stretch;
+    }
+
+    .schedule-card-header .btn {
+        width: 100%;
+    }
+
+    .schedule-item {
+        padding: 14px;
+    }
+
+    .schedule-item-details {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .schedule-actions {
+        width: 100%;
+    }
+
+    .schedule-modal-content {
+        padding: 18px;
+        max-height: 92vh;
+    }
+
+    .schedule-modal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
+    }
+
+    .schedule-modal-footer .btn {
+        width: 100%;
+    }
+}
