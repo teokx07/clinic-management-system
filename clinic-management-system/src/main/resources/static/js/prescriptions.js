@@ -13,7 +13,11 @@
         const method = (options.method || "GET").toUpperCase(), headers = {...(options.headers || {})};
         if (method !== "GET") Object.assign(headers, csrf());
         const response = await fetch(url, {...options, headers});
-        if (!response.ok) throw new Error((await response.text()) || `Request failed (${response.status})`);
+        if (!response.ok) {
+            const errorBody = await response.json().catch(() => null);
+            const message = errorBody?.message || `Request failed (${response.status})`;
+            throw new Error(message);
+        }
         return response.status === 204 ? null : response.json();
     }
 
