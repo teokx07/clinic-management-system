@@ -4,7 +4,7 @@ import com.clinic.management.receptionist.workspace.common.BusinessRuleException
 import com.clinic.management.receptionist.workspace.common.FormErrors;
 import com.clinic.management.receptionist.workspace.dto.BranchForm;
 import com.clinic.management.receptionist.workspace.dto.HoursForm;
-import com.clinic.management.receptionist.workspace.entity.ClinicBranch;
+import com.clinic.management.branch.entity.Branch;
 import com.clinic.management.receptionist.workspace.service.RcptBranchService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -22,7 +22,7 @@ import java.util.Map;
 
 /**
  * Clinic Branch Management. Receptionist: view branches, update branch details,
- * view and update operating hours. No create / delete, and the branch code cannot be changed.
+ * view and update operating hours. No create / delete.
  */
 @Controller
 @RequestMapping("/receptionist/branches")
@@ -59,9 +59,8 @@ public class BranchController {
 
     @GetMapping("/{id:\\d+}/edit")
     public String editForm(@PathVariable("id") Long id, Model model) {
-        ClinicBranch branch = branchService.get(id);
+        Branch branch = branchService.get(id);
         BranchForm form = new BranchForm();
-        form.setBranchCode(branch.getBranchCode());
         form.setBranchName(branch.getBranchName());
         form.setPhone(branch.getPhone());
         form.setEmail(branch.getEmail());
@@ -69,8 +68,9 @@ public class BranchController {
         form.setCity(branch.getCity());
         form.setState(branch.getState());
         form.setPostcode(branch.getPostcode());
+        form.setConsultationFee(branch.getConsultationFee());
         model.addAttribute("form", form);
-        return formView(model, id, branch.getBranchCode());
+        return formView(model, id);
     }
 
     @PostMapping("/{id:\\d+}")
@@ -79,10 +79,7 @@ public class BranchController {
                          BindingResult result,
                          Model model,
                          RedirectAttributes redirectAttributes) {
-        // The code cannot be changed: whatever was posted is replaced by the stored code
-        // (and the service never writes the code anyway).
-        ClinicBranch existing = branchService.get(id);
-        form.setBranchCode(existing.getBranchCode());
+        branchService.get(id);
         if (!result.hasErrors()) {
             try {
                 branchService.update(id, form);
@@ -92,7 +89,7 @@ public class BranchController {
                 FormErrors.reject(result, ex);
             }
         }
-        return formView(model, id, existing.getBranchCode());
+        return formView(model, id);
     }
 
     // ---------- operating hours ----------
@@ -131,10 +128,9 @@ public class BranchController {
 
     // ---------- helpers ----------
 
-    private String formView(Model model, Long branchId, String branchCode) {
+    private String formView(Model model, Long branchId) {
         model.addAttribute("creating", false);
         model.addAttribute("branchId", branchId);
-        model.addAttribute("branchCode", branchCode);
         model.addAttribute("states", RcptBranchService.MALAYSIAN_STATES);
         return "receptionist/branch/form";
     }

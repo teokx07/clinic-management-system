@@ -15,14 +15,15 @@
     <div class="card mb-4">
         <div class="card-body">
             <dl class="row mb-0">
-                <dt class="col-sm-4">Branch ID</dt><dd class="col-sm-8" th:text="${branch.id}">1</dd>
-                <dt class="col-sm-4">Branch code</dt><dd class="col-sm-8" th:text="${branch.branchCode}">BR001</dd>
+                <dt class="col-sm-4">Branch ID</dt><dd class="col-sm-8" th:text="${branch.branchId}">1</dd>
                 <dt class="col-sm-4">Branch name</dt><dd class="col-sm-8" th:text="${branch.branchName}">name</dd>
                 <dt class="col-sm-4">Phone</dt><dd class="col-sm-8" th:text="${branch.phone}">phone</dd>
                 <dt class="col-sm-4">Email</dt><dd class="col-sm-8" th:text="${branch.email}">email</dd>
                 <dt class="col-sm-4">Address</dt>
                 <dd class="col-sm-8"
                     th:text="${branch.address} + ', ' + ${branch.postcode} + ' ' + ${branch.city} + ', ' + ${branch.state}">address</dd>
+                <dt class="col-sm-4">Consultation fee</dt>
+                <dd class="col-sm-8" th:text="'RM ' + ${#numbers.formatDecimal(branch.consultationFee, 1, 'COMMA', 2, 'POINT')}">RM 0.00</dd>
                 <dt class="col-sm-4">Status</dt>
                 <dd class="col-sm-8">
                     <span class="badge" th:classappend="${branch.active} ? 'bg-success' : 'bg-secondary'"
@@ -31,14 +32,14 @@
             </dl>
         </div>
         <div class="card-footer bg-white d-flex gap-2">
-            <a class="btn btn-primary" th:href="@{/receptionist/branches/{id}/edit(id=${branch.id})}">Edit Details</a>
+            <a class="btn btn-primary" th:href="@{/receptionist/branches/{id}/edit(id=${branch.branchId})}">Edit Details</a>
         </div>
     </div>
 
     <div class="card">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <strong>Operating Hours</strong>
-            <a class="btn btn-sm btn-primary" th:href="@{/receptionist/branches/{id}/hours(id=${branch.id})}">Update Hours</a>
+            <a class="btn btn-sm btn-primary" th:href="@{/receptionist/branches/{id}/hours(id=${branch.branchId})}">Update Hours</a>
         </div>
         <div class="table-responsive">
             <table class="table mb-0">

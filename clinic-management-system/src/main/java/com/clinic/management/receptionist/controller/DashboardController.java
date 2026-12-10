@@ -4,7 +4,9 @@ import com.clinic.management.appointment.repository.AppointmentRepository;
 import com.clinic.management.billing.repository.BillRepository;
 import com.clinic.management.common.enums.BillStatus;
 import com.clinic.management.receptionist.workspace.entity.RescheduleStatus;
-import com.clinic.management.receptionist.workspace.repository.MedicalInventoryRepository;
+import com.clinic.management.medication.service.MedicationInventoryService;
+import com.clinic.management.security.CustomUserDetails;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.clinic.management.receptionist.workspace.repository.RescheduleRequestRepository;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,10 +20,10 @@ public class DashboardController {
     private final AppointmentRepository appointments;
     private final BillRepository bills;
     private final RescheduleRequestRepository reschedules;
-    private final MedicalInventoryRepository inventory;
+    private final MedicationInventoryService inventory;
 
     public DashboardController(AppointmentRepository appointments, BillRepository bills,
-                               RescheduleRequestRepository reschedules, MedicalInventoryRepository inventory) {
+                               RescheduleRequestRepository reschedules, MedicationInventoryService inventory) {
         this.appointments = appointments;
         this.bills = bills;
         this.reschedules = reschedules;
@@ -29,7 +31,7 @@ public class DashboardController {
     }
 
     @GetMapping({"/receptionist", "/receptionist/dashboard"})
-    public String dashboard(Model model) {
+    public String dashboard(@AuthenticationPrincipal CustomUserDetails user, Model model) {
         LocalDate today = LocalDate.now();
         model.addAttribute("today", today);
         model.addAttribute("todayAppointments",
@@ -39,7 +41,7 @@ public class DashboardController {
         model.addAttribute("unpaidBills",
                 bills.countByPaymentStatus(BillStatus.UNPAID));
         model.addAttribute("lowStock",
-                inventory.search("", 0, 1, "", 1, 0, today, today.plusDays(30)).size());
+                inventory.getLowStockInventory(user.getUserAccount()).size());
         return "receptionist/dashboard";
     }
 }

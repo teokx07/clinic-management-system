@@ -22,9 +22,9 @@
                 <div class="invalid-feedback" th:errors="*{phone}"></div>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="specialization">Specialization</label>
-                <input type="text" class="form-control" th:field="*{specialization}" th:errorclass="is-invalid" >
-                <div class="invalid-feedback" th:errors="*{specialization}"></div>
+                <label class="form-label" for="specialisation">Specialisation (optional)</label>
+                <input type="text" class="form-control" th:field="*{specialisation}" th:errorclass="is-invalid" >
+                <div class="invalid-feedback" th:errors="*{specialisation}"></div>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="qualification">Qualification</label>
@@ -32,14 +32,9 @@
                 <div class="invalid-feedback" th:errors="*{qualification}"></div>
             </div>
             <div class="col-md-6">
-                <label class="form-label" for="consultationFee">Consultation fee (RM)</label>
-                <input type="number" class="form-control" th:field="*{consultationFee}" th:errorclass="is-invalid" step="0.01" min="0">
-                <div class="invalid-feedback" th:errors="*{consultationFee}"></div>
-            </div>
-            <div class="col-md-6">
                 <label class="form-label" for="branchId">Assigned clinic branch</label>
                 <select class="form-select" th:field="*{branchId}" th:errorclass="is-invalid">
-<option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName} + (${b.active} ? '' : ' (inactive)')"></option>
+<option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.branchName()}"></option>
                 </select>
                 <div class="invalid-feedback" th:errors="*{branchId}"></div>
             </div>

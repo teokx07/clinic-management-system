@@ -1,62 +1,75 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{receptionist/fragments/common :: head('Inventory Item')}"></head>
+<head th:replace="~{receptionist/fragments/common :: head('Stock')}"></head>
 <body class="app">
 <nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
 <div class="container py-4">
     <div th:replace="~{receptionist/fragments/common :: flash}"></div>
-    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0"><span th:text="${itemId == null} ? 'Add inventory item' : 'Edit item #' + ${itemId}"></span></h1><div class="d-flex gap-2"></div></div>
+    <h1 class="h3 mb-3" th:text="${itemId == null} ? 'Add stock' : 'Update stock of batch #' + ${itemId}"></h1>
     <div class="card"><div class="card-body">
     <form th:object="${form}" th:action="${itemId == null} ? @{/receptionist/inventory} : @{/receptionist/inventory/{id}(id=${itemId})}" method="post" novalidate>
         <input type="hidden" name="_csrf" th:value="${csrfToken}">
         <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
         <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label" for="itemName">Item name</label>
-                <input type="text" class="form-control" th:field="*{itemName}" th:errorclass="is-invalid" >
-                <div class="invalid-feedback" th:errors="*{itemName}"></div>
-            </div>
-            <div class="col-md-6">
-                <label class="form-label" for="itemCategory">Category</label>
-                <input type="text" class="form-control" th:field="*{itemCategory}" th:errorclass="is-invalid" >
-                <div class="invalid-feedback" th:errors="*{itemCategory}"></div>
+            <!-- ADD: choose a medicine or create a new one -->
+            <th:block th:if="${itemId == null}">
+                <div class="col-md-6">
+                    <label class="form-label" for="medicationId">Medicine</label>
+                    <select class="form-select" th:field="*{medicationId}" th:errorclass="is-invalid">
+                        <option value="">Select medicine...</option>
+                        <option th:each="m : ${medications}" th:value="${m.medicationId()}" th:text="${m.medicationName() + ' (' + m.unit() + ')'}"></option>
+                    </select>
+                    <div class="invalid-feedback" th:errors="*{medicationId}"></div>
+                </div>
+                <div class="col-md-6 d-flex align-items-end">
+                    <div class="form-check"><input class="form-check-input" type="checkbox" th:field="*{newMedication}" onchange="document.getElementById('newMed').style.display=this.checked?'flex':'none'">
+                        <label class="form-check-label" for="newMedication1">New medicine (not in the list)</label></div>
+                </div>
+                <div class="row g-3 m-0 p-0" id="newMed" th:style="${form.newMedication} ? 'display:flex' : 'display:none'">
+                    <div class="col-md-4"><label class="form-label" for="medicationName">Medicine name</label>
+                        <input type="text" class="form-control" th:field="*{medicationName}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{medicationName}"></div></div>
+                    <div class="col-md-3"><label class="form-label" for="unit">Unit (box, bottle, tablet...)</label>
+                        <input type="text" class="form-control" th:field="*{unit}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{unit}"></div></div>
+                    <div class="col-md-3"><label class="form-label" for="standardPrice">Price per unit (RM)</label>
+                        <input type="number" step="0.01" min="0" class="form-control" th:field="*{standardPrice}" th:errorclass="is-invalid">
+                        <div class="invalid-feedback" th:errors="*{standardPrice}"></div></div>
+                    <div class="col-md-12"><label class="form-label" for="description">Description (optional)</label>
+                        <textarea class="form-control" rows="2" th:field="*{description}" th:errorclass="is-invalid"></textarea></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="batchNumber">Batch number</label>
+                    <input type="text" class="form-control" th:field="*{batchNumber}" th:errorclass="is-invalid">
+                    <div class="invalid-feedback" th:errors="*{batchNumber}"></div>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="expiryDate">Expiry date</label>
+                    <input type="date" class="form-control" th:field="*{expiryDate}" th:errorclass="is-invalid">
+                    <div class="invalid-feedback" th:errors="*{expiryDate}"></div>
+                </div>
+            </th:block>
+            <!-- EDIT: show what the batch is -->
+            <th:block th:if="${itemId != null}">
+                <div class="col-12"><div class="alert alert-light border mb-0">
+                    <strong th:text="${item.medicationName}"></strong> &middot; batch <span th:text="${item.batchNumber}"></span>
+                    &middot; expires <span th:text="${item.expiryDate}"></span> &middot; now <strong th:text="${item.quantityAvailable}"></strong> <span th:text="${item.medicationUnit}"></span>
+                </div></div>
+            </th:block>
+            <div class="col-md-4">
+                <label class="form-label" for="quantityAvailable" th:text="${itemId == null} ? 'Quantity received' : 'Counted quantity'"></label>
+                <input type="number" class="form-control" th:field="*{quantityAvailable}" th:errorclass="is-invalid" min="0">
+                <div class="invalid-feedback" th:errors="*{quantityAvailable}"></div>
             </div>
             <div class="col-md-4">
-                <label class="form-label" for="branchId">Branch</label>
-                <select class="form-select" th:field="*{branchId}" th:errorclass="is-invalid">
-<option value="">Select branch...</option><option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}"></option>
-                </select>
-                <div class="invalid-feedback" th:errors="*{branchId}"></div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="unit">Unit (box, bottle, piece...)</label>
-                <input type="text" class="form-control" th:field="*{unit}" th:errorclass="is-invalid" >
-                <div class="invalid-feedback" th:errors="*{unit}"></div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="unitCost">Unit cost (RM)</label>
-                <input type="number" class="form-control" th:field="*{unitCost}" th:errorclass="is-invalid" step="0.01" min="0">
-                <div class="invalid-feedback" th:errors="*{unitCost}"></div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="quantityInStock">Quantity in stock</label>
-                <input type="number" class="form-control" th:field="*{quantityInStock}" th:errorclass="is-invalid" min="0">
-                <div class="invalid-feedback" th:errors="*{quantityInStock}"></div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="reorderLevel">Reorder level</label>
-                <input type="number" class="form-control" th:field="*{reorderLevel}" th:errorclass="is-invalid" min="0">
-                <div class="invalid-feedback" th:errors="*{reorderLevel}"></div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label" for="expiryDate">Expiry date (optional)</label>
-                <input type="date" class="form-control" th:field="*{expiryDate}" th:errorclass="is-invalid" >
-                <div class="invalid-feedback" th:errors="*{expiryDate}"></div>
+                <label class="form-label" for="lowStockThreshold">Low stock at (alert level)</label>
+                <input type="number" class="form-control" th:field="*{lowStockThreshold}" th:errorclass="is-invalid" min="0">
+                <div class="invalid-feedback" th:errors="*{lowStockThreshold}"></div>
             </div>
             <div class="col-md-12">
-                <label class="form-label" for="description">Description (optional)</label>
-                <textarea class="form-control" rows="3" th:field="*{description}" th:errorclass="is-invalid"></textarea>
-                <div class="invalid-feedback" th:errors="*{description}"></div>
+                <label class="form-label" for="reason">Reason (optional)</label>
+                <input type="text" class="form-control" th:field="*{reason}" th:errorclass="is-invalid" maxlength="255" placeholder="e.g. Delivery received, stock count correction">
+                <div class="invalid-feedback" th:errors="*{reason}"></div>
             </div>
         </div>
         <div class="mt-4 d-flex gap-2">
@@ -65,7 +78,6 @@
         </div>
     </form>
     </div></div>
-
 </div>
 <script th:replace="~{receptionist/fragments/common :: scripts}"></script>
 </body>

@@ -9,11 +9,11 @@
     <form class="card card-body mb-3" method="get" th:action="@{/receptionist/doctors}">
         <div class="row g-2 align-items-end">
             <div class="col-md-4"><label class="form-label" for="keyword">Search</label>
-                <input type="text" class="form-control" id="keyword" name="keyword" th:value="${keyword}" placeholder="Name, specialization or ID"></div>
+                <input type="text" class="form-control" id="keyword" name="keyword" th:value="${keyword}" placeholder="Name, specialisation or ID"></div>
             <div class="col-md-3"><label class="form-label" for="branchId">Branch</label>
                 <select class="form-select" id="branchId" name="branchId">
 <option value="">All branches</option>
-<option th:each="b : ${branches}" th:value="${b.id}" th:text="${b.branchName}" th:selected="${branchId != null and branchId == b.id}"></option>
+<option th:each="b : ${branches}" th:value="${b.id()}" th:text="${b.branchName()}" th:selected="${branchId != null and branchId == b.id()}"></option>
                 </select></div>
             <div class="col-md-2"><label class="form-label" for="status">Status</label>
                 <select class="form-select" id="status" name="status">
@@ -27,21 +27,21 @@
     </form>
     <div class="card"><div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>ID</th><th>Name</th><th>Specialization</th><th>Branch</th><th>Fee</th><th>Status</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Name</th><th>Specialisation</th><th>Branch</th><th>Email</th><th>Status</th><th></th></tr></thead>
             <tbody>
             <tr th:each="d : ${doctors}">
-                <td th:text="${d.id}">1</td><td th:text="${d.fullName}">name</td><td th:text="${d.specialization}">spec</td>
-                <td th:text="${d.branchId}">1</td>
-                <td th:text="${d.consultationFee != null} ? 'RM ' + ${#numbers.formatDecimal(d.consultationFee,1,'COMMA',2,'POINT')} : '-'">fee</td>
-                <td><span class="badge" th:classappend="${d.active} ? 'bg-success' : 'bg-secondary'" th:text="${d.active} ? 'Active' : 'Inactive'">Active</span></td>
-                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/doctors/{id}(id=${d.id})}">View</a>
-                <a class="btn btn-sm btn-outline-secondary" th:href="@{/receptionist/doctors/{id}/edit(id=${d.id})}">Edit</a></td>
+                <td th:text="${d.doctorId()}">1</td><td th:text="${d.fullName()}">name</td><td th:text="${d.specialisation() != null} ? ${d.specialisation()} : '-'">spec</td>
+                <td th:text="${d.branchName()}">branch</td>
+                <td th:text="${d.email()}">email</td>
+                <td><span class="badge" th:classappend="${d.active()} ? 'bg-success' : 'bg-secondary'" th:text="${d.active()} ? 'Active' : 'Inactive'">Active</span></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/doctors/{id}(id=${d.doctorId()})}">View</a>
+                <a class="btn btn-sm btn-outline-secondary" th:href="@{/receptionist/doctors/{id}/edit(id=${d.doctorId()})}">Edit</a></td>
             </tr>
             <tr th:if="${#lists.isEmpty(doctors)}"><td colspan="7" class="text-center text-muted py-4">Nothing found.</td></tr>
             </tbody>
         </table>
     </div></div>
-    <p class="text-muted small mt-2">Doctor accounts are created in MySQL Workbench; doctors manage their own schedules.</p>
+    <p class="text-muted small mt-2">Doctors are shared with the booking and doctor pages: deactivating a doctor here stops new bookings. Doctor accounts are created by the admin; doctors manage their own schedules.</p>
 
 </div>
 <script th:replace="~{receptionist/fragments/common :: scripts}"></script>

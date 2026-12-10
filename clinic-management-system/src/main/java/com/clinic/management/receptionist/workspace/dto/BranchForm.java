@@ -1,16 +1,26 @@
 package com.clinic.management.receptionist.workspace.dto;
 
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
+import java.math.BigDecimal;
+
 public class BranchForm {
 
-    // Display only: the branch code cannot be changed, so it is not validated and never saved.
-    private String branchCode;
+    @NotNull(message = "Consultation fee is required.")
+    @DecimalMin(value = "0.00", message = "Consultation fee cannot be negative.")
+    @DecimalMax(value = "99999999.99", message = "Consultation fee is too large.")
+    @Digits(integer = 8, fraction = 2, message = "Consultation fee may have at most 2 decimal places.")
+    private BigDecimal consultationFee;
+
 
     @NotBlank(message = "Branch name is required.")
-    @Size(max = 150, message = "Branch name must not exceed 150 characters.")
+    @Size(max = 100, message = "Branch name must not exceed 100 characters.")
     private String branchName;
 
     @NotBlank(message = "Phone number is required.")
@@ -19,7 +29,7 @@ public class BranchForm {
     private String phone;
 
     @NotBlank(message = "Email is required.")
-    @Size(max = 150, message = "Email must not exceed 150 characters.")
+    @Size(max = 254, message = "Email must not exceed 254 characters.")
     @Pattern(regexp = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", message = "Enter a valid email address.")
     private String email;
 
@@ -38,8 +48,8 @@ public class BranchForm {
     @Pattern(regexp = "^\\d{5}$", message = "Postcode must be exactly 5 digits.")
     private String postcode;
 
-    public String getBranchCode() { return branchCode; }
-    public void setBranchCode(String branchCode) { this.branchCode = branchCode; }
+    public BigDecimal getConsultationFee() { return consultationFee; }
+    public void setConsultationFee(BigDecimal consultationFee) { this.consultationFee = consultationFee; }
     public String getBranchName() { return branchName; }
     public void setBranchName(String branchName) { this.branchName = branchName; }
     public String getPhone() { return phone; }

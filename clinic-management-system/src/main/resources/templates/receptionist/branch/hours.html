@@ -6,9 +6,9 @@
 
 <div class="container py-4" style="max-width: 900px;">
     <h1 class="h3 mb-1">Operating Hours</h1>
-    <p class="text-muted" th:text="${branch.branchName} + ' (' + ${branch.branchCode} + ')'">Branch</p>
+    <p class="text-muted" th:text="${branch.branchName} + ' (' + ${branch.city} + ')'">Branch</p>
 
-    <form th:action="@{/receptionist/branches/{id}/hours(id=${branch.id})}" th:object="${form}" method="post" novalidate>
+    <form th:action="@{/receptionist/branches/{id}/hours(id=${branch.branchId})}" th:object="${form}" method="post" novalidate>
         <input type="hidden" name="_csrf" th:value="${csrfToken}">
         <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
 
@@ -79,7 +79,7 @@
 
         <div class="mt-4 d-flex gap-2">
             <button type="submit" class="btn btn-primary">Save Hours</button>
-            <a class="btn btn-outline-secondary" th:href="@{/receptionist/branches/{id}(id=${branch.id})}">Cancel</a>
+            <a class="btn btn-outline-secondary" th:href="@{/receptionist/branches/{id}(id=${branch.branchId})}">Cancel</a>
         </div>
     </form>
 </div>

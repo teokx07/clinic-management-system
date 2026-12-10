@@ -3,7 +3,7 @@ package com.clinic.management.receptionist.workspace.controller;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.common.FormErrors;
 import com.clinic.management.receptionist.workspace.dto.DoctorForm;
-import com.clinic.management.receptionist.workspace.entity.RcptDoctor;
+import com.clinic.management.doctor.dto.DoctorResponse;
 import com.clinic.management.receptionist.workspace.service.RcptBranchService;
 import com.clinic.management.receptionist.workspace.service.RcptDoctorService;
 import jakarta.validation.Valid;
@@ -13,7 +13,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-/** Receptionist - Doctor Management. There is deliberately no "create doctor" and no schedule editing. */
+/** Receptionist - Doctor Management. Doctors are created with their login account by the admin; receptionists view, update and (de)activate. Schedules are read-only. */
 @Controller
 @RequestMapping("/receptionist/doctors")
 public class RcptDoctorController {
@@ -41,9 +41,8 @@ public class RcptDoctorController {
 
     @GetMapping("/{id:\\d+}")
     public String view(@PathVariable("id") Long id, Model model) {
-        RcptDoctor d = doctorService.get(id);
+        DoctorResponse d = doctorService.get(id);
         model.addAttribute("doctor", d);
-        model.addAttribute("branchName", doctorService.branchName(d.getBranchId()));
         model.addAttribute("schedules", doctorService.schedules(id));
         model.addAttribute("upcoming", doctorService.upcomingAppointments(id));
         return "receptionist/doctors/view";
@@ -96,7 +95,7 @@ public class RcptDoctorController {
 
     private String formView(Model model, Long id) {
         model.addAttribute("doctorId", id);
-        model.addAttribute("branches", branchService.findAllForSelect());
+        model.addAttribute("branches", branchService.findActiveForSelect());
         return "receptionist/doctors/form";
     }
 }

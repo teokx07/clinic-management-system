@@ -15,14 +15,6 @@
                 <div th:replace="~{receptionist/fragments/common :: globalErrors}"></div>
 
                 <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="form-label" for="branchCode">Branch code</label>
-                        <input type="text" class="form-control" id="branchCode" th:field="*{branchCode}"
-                               th:readonly="${!creating}" placeholder="BR001"
-                               th:classappend="${#fields.hasErrors('branchCode')} ? 'is-invalid'">
-                        <div class="form-text" th:unless="${creating}">The code cannot be changed.</div>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('branchCode')}" th:errors="*{branchCode}"></div>
-                    </div>
                     <div class="col-md-8">
                         <label class="form-label" for="branchName">Branch name</label>
                         <input type="text" class="form-control" id="branchName" th:field="*{branchName}"
@@ -67,6 +59,13 @@
                         <input type="text" class="form-control" id="postcode" th:field="*{postcode}" placeholder="50450"
                                th:classappend="${#fields.hasErrors('postcode')} ? 'is-invalid'">
                         <div class="invalid-feedback" th:if="${#fields.hasErrors('postcode')}" th:errors="*{postcode}"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="consultationFee">Consultation fee (RM)</label>
+                        <input type="number" class="form-control" id="consultationFee" th:field="*{consultationFee}"
+                               step="0.01" min="0"
+                               th:classappend="${#fields.hasErrors('consultationFee')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:if="${#fields.hasErrors('consultationFee')}" th:errors="*{consultationFee}"></div>
                     </div>
                 </div>
 
