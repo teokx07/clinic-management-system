@@ -83,7 +83,12 @@
                                 th:text="${appointment.doctorName}"></td>
                             <td th:text="${appointment.branchName}"></td>
                             <td><span class="badge badge-blue" th:text="${appointment.visitType}"></span></td>
-                            <td><span class="badge badge-info" th:text="${appointment.status}"></span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${appointment.status.name() == 'CONFIRMED' or appointment.status.name() == 'COMPLETED' ? 'badge-success' : (appointment.status.name() == 'AWAITING_TEST_RESULTS' ? 'badge-warning' : 'badge-danger')}"
+                                      th:text="${appointment.status}">
+                                </span>
+                            </td>
                         </tr>
                         </tbody>
                     </table>

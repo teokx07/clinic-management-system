@@ -78,8 +78,9 @@
                             <td><span class="badge badge-blue" th:text="${appointment.visitType}"></span></td>
                             <td>
                                 <span class="badge"
-                                      th:classappend="${appointment.status.name() == 'CONFIRMED' ? 'badge-green' : 'badge-info'}"
-                                      th:text="${appointment.status}"></span>
+                                      th:classappend="${appointment.status.name() == 'CONFIRMED' or appointment.status.name() == 'COMPLETED' ? 'badge-success' : (appointment.status.name() == 'AWAITING_TEST_RESULTS' ? 'badge-warning' : 'badge-danger')}"
+                                      th:text="${appointment.status}">
+                                </span>
                             </td>
                             <td th:text="${appointment.reason}"></td>
                             <td>
@@ -132,7 +133,12 @@
                             <td style="font-weight:600; color:var(--blue-900);"
                                 th:text="${appointment.doctorName}"></td>
                             <td><span class="badge badge-blue" th:text="${appointment.visitType}"></span></td>
-                            <td><span class="badge badge-info" th:text="${appointment.status}"></span></td>
+                            <td>
+                                <span class="badge"
+                                      th:classappend="${appointment.status.name() == 'CONFIRMED' or appointment.status.name() == 'COMPLETED' ? 'badge-success' : (appointment.status.name() == 'AWAITING_TEST_RESULTS' ? 'badge-warning' : 'badge-danger')}"
+                                      th:text="${appointment.status}">
+</span>
+                            </td>
                         </tr>
                         </tbody>
                     </table>
