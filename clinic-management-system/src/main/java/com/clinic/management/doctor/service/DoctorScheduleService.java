@@ -252,19 +252,18 @@ public class DoctorScheduleService {
 
         for (Appointment appointment : appointments) {
 
-            LocalDateTime appointmentStart =
-                    appointment.getAppointmentDate()
-                            .atTime(appointment.getStartTime());
-
-            if (!appointmentStart.isAfter(now)) {
-                continue;
-            }
-
             LocalTime appointmentEnd = appointment.getStartTime()
                     .plusMinutes(switch (appointment.getVisitType()) {
                         case STANDARD -> AppointmentDurations.STANDARD_DURATION_MINUTES;
                         case LONG -> AppointmentDurations.LONG_DURATION_MINUTES;
                     });
+
+            LocalDateTime appointmentEndDateTime =
+                    appointment.getAppointmentDate().atTime(appointmentEnd);
+
+            if (!appointmentEndDateTime.isAfter(now)) {
+                continue;
+            }
 
             boolean wasCovered = isWithinSchedule(
                     appointment,
