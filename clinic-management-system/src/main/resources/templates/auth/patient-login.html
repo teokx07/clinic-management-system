@@ -97,29 +97,21 @@
     </main>
 
     <!-- Existing Patient Account Linking Box -->
-    <div style="
-        width:100%;
-        max-width:460px;
-        background:var(--blue-50);
-        border:1px solid var(--blue-100);
-        border-radius:var(--radius-lg);
-        padding:20px 24px;
-        text-align:center;
-    ">
+    <div class="auth-linking-card">
 
         <p style="
-            font-weight:600;
-            color:var(--blue-900);
-            margin-bottom:6px;
-        ">
+        font-weight:600;
+        color:var(--blue-900);
+        margin-bottom:6px;
+    ">
             Already registered at our clinic?
         </p>
 
         <p style="
-            font-size:13px;
-            color:var(--text-secondary);
-            margin-bottom:14px;
-        ">
+        font-size:13px;
+        color:var(--text-secondary);
+        margin-bottom:14px;
+    ">
             Have patient record but have not owned
             an online account? Link here.
         </p>
@@ -127,12 +119,12 @@
         <a th:href="@{/link-patient-account}"
            class="btn btn-outline"
            style="
-               width:100%;
-               display:flex;
-               align-items:center;
-               justify-content:center;
-               gap:8px;
-           ">
+           width:100%;
+           display:flex;
+           align-items:center;
+           justify-content:center;
+           gap:8px;
+       ">
             Link Existing Patient Account
             <span aria-hidden="true">&rarr;</span>
         </a>
