@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const doctorModal = document.getElementById('noShowModal');
     const receptionistModal = document.getElementById('appointmentActionModal');
     const patientCancelModal = document.getElementById('patientCancelModal');
+    const patientRescheduleModal = document.getElementById('patientRescheduleModal');
 
     let selectedAction = null;
     let selectedAppointmentId = null;
@@ -279,92 +280,109 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-   // ==================================================
-   // Patient Appointment Cancellation
-   // ==================================================
+    // ==================================================
+    // Patient Appointment Modals
+    // ==================================================
 
-       if (patientCancelModal) {
-           const reasonInput = document.getElementById('patientCancelReason');
-           const errorElement = document.getElementById('patientCancelError');
-           const confirmButton = document.getElementById('confirmPatientCancel');
+    const patientCancelForm = document.getElementById('patientCancelForm');
+    const patientRescheduleForm = document.getElementById('patientRescheduleForm');
 
-           window.openPatientCancelModal = (button) => {
-               selectedAppointmentId = button.dataset.appointmentId;
-               selectedEndpoint = button.dataset.endpoint;
+    // Add CSRF fields because these forms submit normal POST requests.
+    function addCsrfField(form) {
+        if (!form || !csrfToken || !csrfHeader) return;
 
-               if (!selectedAppointmentId || !selectedEndpoint) {
-                   return;
-               }
+        const csrfParameter = document.querySelector(
+            'meta[name="_csrf_parameter"]'
+        )?.content || '_csrf';
 
-               reasonInput.value = '';
-               errorElement.textContent = '';
-               errorElement.style.display = 'none';
+        let csrfInput = form.querySelector('input[name="' + csrfParameter + '"]');
 
-               confirmButton.disabled = false;
-               confirmButton.textContent = 'Confirm Cancellation';
+        if (!csrfInput) {
+            csrfInput = document.createElement('input');
+            csrfInput.type = 'hidden';
+            csrfInput.name = csrfParameter;
+            form.appendChild(csrfInput);
+        }
 
-               patientCancelModal.style.display = 'flex';
-               document.body.style.overflow = 'hidden';
+        csrfInput.value = csrfToken;
+    }
 
-               reasonInput.focus();
-           };
+    addCsrfField(patientCancelForm);
+    addCsrfField(patientRescheduleForm);
 
-           window.closePatientCancelModal = () => {
-               if (isSubmitting) return;
+    // Patient cancellation modal
+    if (patientCancelModal && patientCancelForm) {
+        const reasonInput = document.getElementById('patientCancelReason');
 
-               patientCancelModal.style.display = 'none';
-               document.body.style.overflow = '';
+        window.openPatientCancelModal = (button) => {
+            const endpoint = button.dataset.endpoint;
 
-               selectedAppointmentId = null;
-               selectedEndpoint = null;
+            if (!endpoint) return;
 
-               reasonInput.value = '';
-               errorElement.textContent = '';
-               errorElement.style.display = 'none';
-           };
+            patientCancelForm.action = endpoint;
+            patientCancelForm.reset();
 
-           window.confirmPatientCancel = async () => {
-               if (isSubmitting) return;
+            addCsrfField(patientCancelForm);
 
-               const reason = reasonInput.value.trim();
+            patientCancelModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
 
-               if (!reason) {
-                   showError(errorElement, 'Please provide a cancellation reason.');
-                   reasonInput.focus();
-                   return;
-               }
+            reasonInput.focus();
+        };
 
-               if (!selectedEndpoint) {
-                   showError(errorElement, 'No appointment has been selected.');
-                   return;
-               }
+        window.closePatientCancelModal = () => {
+            patientCancelModal.style.display = 'none';
+            document.body.style.overflow = '';
+            patientCancelForm.reset();
+        };
 
-               isSubmitting = true;
-               confirmButton.disabled = true;
-               confirmButton.textContent = 'Processing...';
+        patientCancelModal.addEventListener('click', (event) => {
+            if (event.target === patientCancelModal) {
+                window.closePatientCancelModal();
+            }
+        });
+    }
 
-               try {
-                   await submitAction(
-                       selectedEndpoint,
-                       'cancel',
-                       reason
-                   );
-               } catch (error) {
-                   showError(errorElement, error.message);
+    // Patient reschedule modal
+    if (patientRescheduleModal && patientRescheduleForm) {
+        const dateInput = document.getElementById('patientRescheduleDate');
 
-                   confirmButton.disabled = false;
-                   confirmButton.textContent = 'Confirm Cancellation';
-               } finally {
-                   isSubmitting = false;
-               }
-           };
+        window.openPatientRescheduleModal = (button) => {
+            const endpoint = button.dataset.endpoint;
 
-           patientCancelModal.addEventListener('click', (event) => {
-               if (event.target === patientCancelModal) {
-                   window.closePatientCancelModal();
-               }
-           });
-       }
+            if (!endpoint) return;
+
+            patientRescheduleForm.action = endpoint;
+            patientRescheduleForm.reset();
+
+            addCsrfField(patientRescheduleForm);
+
+            // Do not allow selecting a date before today.
+            const today = new Date();
+            const localToday = new Date(
+                today.getTime() - today.getTimezoneOffset() * 60000
+            ).toISOString().split('T')[0];
+
+            dateInput.min = localToday;
+
+            patientRescheduleModal.style.display = 'flex';
+            document.body.style.overflow = 'hidden';
+
+            dateInput.focus();
+        };
+
+        window.closePatientRescheduleModal = () => {
+            patientRescheduleModal.style.display = 'none';
+            document.body.style.overflow = '';
+            patientRescheduleForm.reset();
+        };
+
+        patientRescheduleModal.addEventListener('click', (event) => {
+            if (event.target === patientRescheduleModal) {
+                window.closePatientRescheduleModal();
+            }
+        });
+    }
 
     // ==================================================
     // Close Modals with Escape
@@ -384,7 +402,11 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (patientCancelModal?.style.display === 'flex') {
-                    window.closePatientCancelModal();
+            window.closePatientCancelModal();
+        }
+
+        if (patientRescheduleModal?.style.display === 'flex') {
+            window.closePatientRescheduleModal();
         }
     });
 

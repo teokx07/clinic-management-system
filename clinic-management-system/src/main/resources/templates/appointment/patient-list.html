@@ -8,6 +8,7 @@
     <link rel="stylesheet" th:href="@{/css/appointment-actions.css}">
     <meta name="_csrf" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:content="${_csrf.headerName}">
+    <meta name="_csrf_parameter" th:content="${_csrf.parameterName}">
 </head>
 <body>
 
@@ -85,75 +86,23 @@
                             <td th:text="${appointment.reason}"></td>
                             <td>
                                 <div th:if="${appointment.status.name() == 'CONFIRMED'}"
-                                     style="display:flex; flex-direction:column; gap:10px;">
+                                     style="display:flex; flex-direction:column; gap:8px; min-width:120px;">
 
-                                    <!-- Reschedule Form -->
-                                    <details>
-                                        <summary class="btn btn-outline btn-sm"
-                                                 style="cursor:pointer; text-align:center;">
-                                            Reschedule
-                                        </summary>
+                                    <button type="button"
+                                            class="btn btn-outline btn-sm"
+                                            th:attr="data-appointment-id=${appointment.appointmentId},
+                                            data-endpoint=@{/patient/appointments/{id}/reschedule(id=${appointment.appointmentId})}"
+                                            onclick="openPatientRescheduleModal(this)">
+                                        Reschedule
+                                    </button>
 
-                                        <form th:action="@{/patient/appointments/{id}/reschedule(id=${appointment.appointmentId})}"
-                                              method="post"
-                                              style="display:flex; flex-direction:column; gap:8px; min-width:210px; margin-top:10px;">
-
-                                            <label class="form-label">New Date</label>
-                                            <input type="date"
-                                                   name="appointmentDate"
-                                                   class="form-control"
-                                                   th:value="${appointment.appointmentDate}"
-                                                   required>
-
-                                            <label class="form-label">New Start Time</label>
-                                            <input type="time"
-                                                   name="startTime"
-                                                   class="form-control"
-                                                   th:value="${appointment.startTime}"
-                                                   step="900"
-                                                   required>
-
-                                            <label class="form-label">Visit Type</label>
-                                            <select name="visitType"
-                                                    class="form-control"
-                                                    required>
-                                                <option th:each="type : ${visitTypes}"
-                                                        th:value="${type}"
-                                                        th:text="${type}"
-                                                        th:selected="${type == appointment.visitType}">
-                                                </option>
-                                            </select>
-
-                                            <label class="form-label">Reason (Optional)</label>
-                                            <input type="text"
-                                                   name="reason"
-                                                   class="form-control"
-                                                   maxlength="500"
-                                                   placeholder="Reason for rescheduling">
-
-                                            <button type="submit" class="btn btn-primary btn-sm">
-                                                Confirm Reschedule
-                                            </button>
-                                        </form>
-                                    </details>
-
-                                    <!-- Cancellation Form -->
-                                    <form th:action="@{/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}"
-                                          method="post"
-                                          style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-
-                                        <input name="reason"
-                                               class="form-control"
-                                               style="min-width:150px; padding:6px 10px; font-size:13px;"
-                                               placeholder="Cancellation reason"
-                                               aria-label="Cancellation reason"
-                                               maxlength="500"
-                                               required>
-
-                                        <button type="submit" class="btn btn-danger btn-sm">
-                                            Cancel
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                            class="btn btn-danger btn-sm"
+                                            th:attr="data-appointment-id=${appointment.appointmentId},
+                                            data-endpoint=@{/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}"
+                                            onclick="openPatientCancelModal(this)">
+                                        Cancel
+                                    </button>
 
                                 </div>
                             </td>
@@ -208,6 +157,7 @@
 </div>
 
 <!-- Patient Appointment Cancellation Modal -->
+<!-- Patient Appointment Cancellation Modal -->
 <div id="patientCancelModal"
      class="modal-overlay"
      style="display:none;">
@@ -228,42 +178,136 @@
             </button>
         </div>
 
-        <div class="modal-body">
-            <p>Please provide a reason for cancelling this appointment.</p>
+        <form id="patientCancelForm" method="post">
 
-            <div class="form-group">
-                <label for="patientCancelReason" class="form-label">
-                    Reason <span style="color:var(--danger-txt);">*</span>
-                </label>
+            <div class="modal-body">
+                <p>Please provide a reason for cancelling this appointment.</p>
 
-                <textarea id="patientCancelReason"
-                          class="form-control"
-                          rows="4"
-                          maxlength="500"
-                          required
-                          placeholder="Enter the reason..."></textarea>
+                <div class="form-group">
+                    <label for="patientCancelReason" class="form-label">
+                        Reason <span style="color:var(--danger-txt);">*</span>
+                    </label>
+
+                    <textarea id="patientCancelReason"
+                              name="reason"
+                              class="form-control"
+                              rows="4"
+                              maxlength="500"
+                              required
+                              placeholder="Enter the reason..."></textarea>
+                </div>
+
+                <p id="patientCancelError"
+                   style="display:none; color:var(--danger-txt);">
+                </p>
             </div>
 
-            <p id="patientCancelError"
-               style="display:none; color:var(--danger-txt);">
-            </p>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline"
+                        onclick="closePatientCancelModal()">
+                    Back
+                </button>
+
+                <button type="submit"
+                        id="confirmPatientCancel"
+                        class="btn btn-danger">
+                    Confirm Cancellation
+                </button>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<!-- Patient Appointment Reschedule Modal -->
+<div id="patientRescheduleModal"
+     class="modal-overlay"
+     style="display:none;">
+
+    <div class="modal-content"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="patientRescheduleTitle">
+
+        <div class="modal-header">
+            <h2 id="patientRescheduleTitle">Request Appointment Reschedule</h2>
+
+            <button type="button"
+                    class="modal-close"
+                    onclick="closePatientRescheduleModal()"
+                    aria-label="Close">
+                &times;
+            </button>
         </div>
 
-        <div class="modal-footer">
-            <button type="button"
-                    class="btn btn-outline"
-                    onclick="closePatientCancelModal()">
-                Back
-            </button>
+        <form id="patientRescheduleForm" method="post">
 
-            <button type="button"
-                    id="confirmPatientCancel"
-                    class="btn btn-danger"
-                    onclick="confirmPatientCancel()">
-                Confirm Cancellation
-            </button>
-        </div>
+            <div class="modal-body">
+                <p>Choose your preferred new appointment date and time.</p>
 
+                <div class="form-group">
+                    <label for="patientRescheduleDate" class="form-label">New Date</label>
+                    <input type="date"
+                           id="patientRescheduleDate"
+                           name="appointmentDate"
+                           class="form-control"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="patientRescheduleTime" class="form-label">New Start Time</label>
+                    <input type="time"
+                           id="patientRescheduleTime"
+                           name="startTime"
+                           class="form-control"
+                           step="900"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="patientRescheduleVisitType" class="form-label">Visit Type</label>
+                    <select id="patientRescheduleVisitType"
+                            name="visitType"
+                            class="form-control"
+                            required>
+                        <option th:each="type : ${visitTypes}"
+                                th:value="${type}"
+                                th:text="${type}">
+                        </option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="patientRescheduleReason" class="form-label">Reason (Optional)</label>
+                    <textarea id="patientRescheduleReason"
+                              name="reason"
+                              class="form-control"
+                              rows="3"
+                              maxlength="500"
+                              placeholder="Reason for rescheduling"></textarea>
+                </div>
+
+                <p id="patientRescheduleError"
+                   style="display:none; color:var(--danger-txt);">
+                </p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline"
+                        onclick="closePatientRescheduleModal()">
+                    Back
+                </button>
+
+                <button type="submit"
+                        id="confirmPatientReschedule"
+                        class="btn btn-primary">
+                    Submit Reschedule Request
+                </button>
+            </div>
+
+        </form>
     </div>
 </div>
 
