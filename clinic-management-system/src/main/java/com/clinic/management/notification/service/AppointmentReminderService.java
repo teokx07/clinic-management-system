@@ -3,8 +3,8 @@ package com.clinic.management.notification.service;
 
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.appointment.service.AppointmentDurations;
 import com.clinic.management.common.enums.AppointmentStatus;
-import com.clinic.management.common.enums.AppointmentVisitType;
 import com.clinic.management.notification.event.AppointmentReminderEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -48,10 +48,12 @@ public class AppointmentReminderService {
 
         for (Appointment appointment : appointments) {
 
-            LocalTime endTime = appointment.getStartTime().plusMinutes(
-                    appointment.getVisitType()
-                            == AppointmentVisitType.LONG ? 30 : 15
-            );
+            int duration = switch (appointment.getVisitType()) {
+                case STANDARD -> AppointmentDurations.STANDARD_DURATION_MINUTES;
+                case LONG -> AppointmentDurations.LONG_DURATION_MINUTES;
+            };
+
+            LocalTime endTime = appointment.getStartTime().plusMinutes(duration);
 
             eventPublisher.publishEvent(
                     new AppointmentReminderEvent(
