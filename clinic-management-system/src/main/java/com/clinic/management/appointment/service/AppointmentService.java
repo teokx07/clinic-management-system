@@ -910,6 +910,42 @@ public class AppointmentService {
                 .toList();
     }
 
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> getDoctorCompletedAppointments(
+            Long doctorId,
+            LocalDate appointmentDate,
+            UserAccount actor
+    ) {
+        validateActorAccount(actor, UserRole.DOCTOR);
+
+        Doctor doctor = doctorRepository
+                .findByUserAccountUserAccountId(actor.getUserAccountId())
+                .filter(Doctor::isActive)
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "No active Doctor profile is linked to this account."
+                        )
+                );
+
+        if (!doctor.getDoctorId().equals(doctorId)) {
+            throw new AccessDeniedException(
+                    "Doctors can only view their own appointments."
+            );
+        }
+
+        List<Appointment> appointments = appointmentRepository
+                .findAllByDoctorAndAppointmentDateAndStatusInOrderByStartTimeAsc(
+                        doctor,
+                        appointmentDate,
+                        List.of(AppointmentStatus.COMPLETED)
+                );
+
+        return appointments.stream()
+                .map(this::toAppointmentResponse)
+                .toList();
+    }
+
     @Transactional(readOnly = true)
     public List<AppointmentResponse> getBranchAppointments(
             LocalDate appointmentDate,

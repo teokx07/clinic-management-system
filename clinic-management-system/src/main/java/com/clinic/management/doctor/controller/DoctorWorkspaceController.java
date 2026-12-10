@@ -67,13 +67,11 @@ public class DoctorWorkspaceController {
         model.addAttribute("today", today);
 
         model.addAttribute("appointments",
-                appointmentService.getDoctorAppointments(
-                                doctor.doctorId(),
-                                today,
-                                userDetails.getUserAccount()
-                        ).stream()
-                        .filter(a -> a.status() == AppointmentStatus.COMPLETED)
-                        .toList()
+                appointmentService.getDoctorCompletedAppointments(
+                        doctor.doctorId(),
+                        today,
+                        userDetails.getUserAccount()
+                )
         );
 
         return "doctor/prescriptions";
