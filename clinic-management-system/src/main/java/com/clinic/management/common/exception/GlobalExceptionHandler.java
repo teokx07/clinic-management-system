@@ -107,6 +107,7 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(status, message, request);
     }
 
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public Object handleDataIntegrityViolation(
             DataIntegrityViolationException ex,
@@ -116,11 +117,34 @@ public class GlobalExceptionHandler {
                 request.getMethod(),
                 request.getRequestURI());
 
+        Throwable cause = org.springframework.core.NestedExceptionUtils
+                .getMostSpecificCause(ex);
+
+        String causeMessage = cause.getMessage() != null
+                ? cause.getMessage().toLowerCase()
+                : "";
+
+        String message = getDataIntegrityErrorMessage(causeMessage);
+
         return buildErrorResponse(
                 HttpStatus.CONFLICT,
-                "The request conflicts with existing data.",
+                message,
                 request
         );
+    }
+
+    private String getDataIntegrityErrorMessage(String causeMessage) {
+        if (causeMessage.contains("uq_patients_phone")) {
+            return "This phone number is already registered.";
+        } else if (causeMessage.contains("uq_patients_email")) {
+            return "This email address is already registered.";
+        } else if (causeMessage.contains("uq_medications_name_unit")) {
+            return "A medication with this name and unit already exists.";
+        } else if (causeMessage.contains("uq_bills_appointment")) {
+            return "A bill already exists for this appointment.";
+        }
+
+        return "The request conflicts with existing data.";
     }
 
     @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
