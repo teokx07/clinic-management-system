@@ -64,6 +64,13 @@ public interface AppointmentRepository
             List<AppointmentStatus> statuses
     );
 
+    List<Appointment> findAllByDoctorAndAppointmentDateBetweenAndStatusOrderByAppointmentDateAscStartTimeAsc(
+            Doctor doctor,
+            LocalDate fromDate,
+            LocalDate toDate,
+            AppointmentStatus status
+    );
+
     boolean existsByPatientPatientIdAndDoctorDoctorId(
             Long patientId,
             Long doctorId

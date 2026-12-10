@@ -120,7 +120,7 @@
                 })
             });
             notify(`Prescription #${result.prescriptionId} saved. Check dispensing status in the prescription record.`, "success");
-            e.currentTarget.reset();
+            $("prescriptionForm").reset();
             $("prescriptionItems").replaceChildren();
             addItem();
         } catch (err) {

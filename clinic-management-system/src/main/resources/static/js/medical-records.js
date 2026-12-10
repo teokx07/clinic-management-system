@@ -90,8 +90,7 @@
         }
     }
 
-    appointment.addEventListener("change", () => {
-
+    appointment.addEventListener("change", async () => {
         const selectedOption = appointment.selectedOptions[0];
         const patientName = selectedOption?.dataset.patientName;
 
@@ -100,12 +99,50 @@
             : "Medical Records";
 
         medicalRecordId = null;
-
         $("medicalRecordId").textContent = "Not created";
-
         $("recordForm").reset();
 
-        loadOrderedTests();
+        $("orderedTests").textContent = "Loading test requests…";
+
+        if (!appointment.value) {
+            $("orderedTests").textContent = "Choose an appointment to load tests.";
+            return;
+        }
+
+        try {
+            const records = await api(
+                `/api/doctor/medical-records/appointments/${appointment.value}/versions`
+            );
+
+            const draft = records.find(record =>
+                record.current && record.recordStatus === "DRAFT"
+            );
+
+            if (draft) {
+                medicalRecordId = draft.medicalRecordId;
+
+                $("recordForm").elements.namedItem("symptoms").value =
+                    draft.symptoms || "";
+
+                $("recordForm").elements.namedItem("diagnosis").value =
+                    draft.diagnosis || "";
+
+                $("recordForm").elements.namedItem("treatmentPlan").value =
+                    draft.treatmentPlan || "";
+
+                $("recordForm").elements.namedItem("doctorNotes").value =
+                    draft.doctorNotes || "";
+
+                $("medicalRecordId").textContent = `#${medicalRecordId}`;
+
+                notify("Existing draft loaded. You can continue editing it.", "success");
+            }
+
+        } catch (e) {
+            notify(`Could not load the existing medical record: ${e.message}`, "error");
+        }
+
+        await loadOrderedTests();
     });
 
     $("recordForm").addEventListener("submit", async event => {

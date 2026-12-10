@@ -1,5 +1,9 @@
 package com.clinic.management.doctor.service;
 
+import com.clinic.management.appointment.repository.AppointmentRepository;
+import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.common.enums.AppointmentStatus;
+import com.clinic.management.common.enums.ClinicDayOfWeek;
 import com.clinic.management.doctor.dto.DoctorScheduleRequest;
 import com.clinic.management.doctor.dto.DoctorScheduleResponse;
 import com.clinic.management.doctor.entity.Doctor;
@@ -9,6 +13,9 @@ import com.clinic.management.doctor.repository.DoctorScheduleRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -18,13 +25,16 @@ public class DoctorScheduleService {
 
     private final DoctorScheduleRepository doctorScheduleRepository;
     private final DoctorRepository doctorRepository;
+    private final AppointmentRepository appointmentRepository;
 
     public DoctorScheduleService(
             DoctorScheduleRepository doctorScheduleRepository,
-            DoctorRepository doctorRepository
+            DoctorRepository doctorRepository,
+            AppointmentRepository appointmentRepository
     ) {
         this.doctorScheduleRepository = doctorScheduleRepository;
         this.doctorRepository = doctorRepository;
+        this.appointmentRepository = appointmentRepository;
     }
 
     public DoctorScheduleResponse createSchedule(DoctorScheduleRequest request) {
@@ -83,6 +93,7 @@ public class DoctorScheduleService {
         }
 
         validateNoOverlap(request, scheduleId);
+        validateNoAppointmentConflicts(schedule, request);
 
         schedule.setDayOfWeek(request.dayOfWeek());
         schedule.setStartTime(request.startTime());
@@ -102,6 +113,7 @@ public class DoctorScheduleService {
             );
         }
 
+        validateNoAppointmentConflicts(schedule, null);
         schedule.setActive(false);
         doctorScheduleRepository.save(schedule);
     }
@@ -206,6 +218,134 @@ public class DoctorScheduleService {
     public void reactivateMySchedule(Long doctorId, Long scheduleId) {
         findOwnedSchedule(doctorId, scheduleId);
         reactivateSchedule(scheduleId);
+    }
+
+    // ==================== APPOINTMENT CONFLICT VALIDATION ====================
+    private void validateNoAppointmentConflicts(
+            DoctorSchedule schedule,
+            DoctorScheduleRequest replacementRequest
+    ) {
+        LocalDate fromDate = schedule.getEffectiveFrom();
+
+        // MySQL DATE supports dates up to 9999-12-31.
+        LocalDate toDate = schedule.getEffectiveUntil() != null
+                ? schedule.getEffectiveUntil()
+                : LocalDate.of(9999, 12, 31);
+
+        List<Appointment> appointments =
+                appointmentRepository
+                        .findAllByDoctorAndAppointmentDateBetweenAndStatusOrderByAppointmentDateAscStartTimeAsc(
+                                schedule.getDoctor(),
+                                fromDate,
+                                toDate,
+                                AppointmentStatus.CONFIRMED
+                        );
+
+        List<DoctorSchedule> otherSchedules =
+                doctorScheduleRepository
+                        .findAllByDoctorDoctorIdAndActiveTrue(
+                                schedule.getDoctor().getDoctorId()
+                        );
+
+        LocalDateTime now = LocalDateTime.now();
+
+        for (Appointment appointment : appointments) {
+
+            LocalDateTime appointmentStart =
+                    appointment.getAppointmentDate()
+                            .atTime(appointment.getStartTime());
+
+            if (!appointmentStart.isAfter(now)) {
+                continue;
+            }
+
+            LocalTime appointmentEnd = appointment.getStartTime()
+                    .plusMinutes(
+                            appointment.getVisitType().name().equals("LONG")
+                                    ? 30
+                                    : 15
+                    );
+
+            boolean wasCovered = isWithinSchedule(
+                    appointment,
+                    schedule.getDayOfWeek(),
+                    schedule.getStartTime(),
+                    schedule.getEndTime(),
+                    schedule.getEffectiveFrom(),
+                    schedule.getEffectiveUntil(),
+                    appointmentEnd
+            );
+
+            if (!wasCovered) {
+                continue;
+            }
+
+            boolean stillCovered = replacementRequest != null
+                    && isWithinSchedule(
+                    appointment,
+                    replacementRequest.dayOfWeek(),
+                    replacementRequest.startTime(),
+                    replacementRequest.endTime(),
+                    replacementRequest.effectiveFrom(),
+                    replacementRequest.effectiveUntil(),
+                    appointmentEnd
+            );
+
+            if (!stillCovered) {
+                for (DoctorSchedule other : otherSchedules) {
+
+                    if (other.getDoctorScheduleId()
+                            .equals(schedule.getDoctorScheduleId())) {
+                        continue;
+                    }
+
+                    if (isWithinSchedule(
+                            appointment,
+                            other.getDayOfWeek(),
+                            other.getStartTime(),
+                            other.getEndTime(),
+                            other.getEffectiveFrom(),
+                            other.getEffectiveUntil(),
+                            appointmentEnd
+                    )) {
+                        stillCovered = true;
+                        break;
+                    }
+                }
+            }
+
+            if (!stillCovered) {
+                throw new IllegalArgumentException(
+                        "This schedule cannot be changed because it would leave an existing confirmed appointment outside your working hours."
+                );
+            }
+        }
+    }
+
+    private boolean isWithinSchedule(
+            Appointment appointment,
+            ClinicDayOfWeek scheduleDay,
+            LocalTime scheduleStart,
+            LocalTime scheduleEnd,
+            LocalDate effectiveFrom,
+            LocalDate effectiveUntil,
+            LocalTime appointmentEnd
+    ) {
+        LocalDate appointmentDate = appointment.getAppointmentDate();
+
+        boolean correctDay = appointmentDate.getDayOfWeek().name()
+                .equals(scheduleDay.name());
+
+        boolean withinEffectiveDates =
+                !appointmentDate.isBefore(effectiveFrom)
+                        && (effectiveUntil == null
+                        || !appointmentDate.isAfter(effectiveUntil));
+
+        boolean withinWorkingHours =
+                !appointment.getStartTime().isBefore(scheduleStart)
+                        && !appointmentEnd.isAfter(scheduleEnd);
+
+        return correctDay && withinEffectiveDates && withinWorkingHours;
     }
 
     // ==================== OWNERSHIP VALIDATION ====================
