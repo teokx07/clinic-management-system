@@ -1,6 +1,7 @@
 package com.clinic.management.doctor.controller;
 
 import com.clinic.management.appointment.service.AppointmentService;
+import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.doctor.dto.DoctorResponse;
 import com.clinic.management.doctor.service.DoctorService;
 import com.clinic.management.security.CustomUserDetails;
@@ -40,10 +41,13 @@ public class DoctorWorkspaceController {
 
         model.addAttribute("appointments",
                 appointmentService.getDoctorAppointments(
-                        doctor.doctorId(),
-                        today,
-                        userDetails.getUserAccount()
-                )
+                                doctor.doctorId(),
+                                today,
+                                userDetails.getUserAccount()
+                        ).stream()
+                        .filter(a -> a.status() == AppointmentStatus.CONFIRMED
+                                || a.status() == AppointmentStatus.AWAITING_TEST_RESULTS)
+                        .toList()
         );
 
         return "doctor/medical-records";
@@ -64,10 +68,12 @@ public class DoctorWorkspaceController {
 
         model.addAttribute("appointments",
                 appointmentService.getDoctorAppointments(
-                        doctor.doctorId(),
-                        today,
-                        userDetails.getUserAccount()
-                )
+                                doctor.doctorId(),
+                                today,
+                                userDetails.getUserAccount()
+                        ).stream()
+                        .filter(a -> a.status() == AppointmentStatus.COMPLETED)
+                        .toList()
         );
 
         return "doctor/prescriptions";

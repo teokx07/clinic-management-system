@@ -105,9 +105,7 @@ public class MedicalRecordService {
 
         if (appointment.getStatus() != AppointmentStatus.CONFIRMED
                 && appointment.getStatus()
-                != AppointmentStatus.AWAITING_TEST_RESULTS
-                && appointment.getStatus()
-                != AppointmentStatus.COMPLETED) {
+                != AppointmentStatus.AWAITING_TEST_RESULTS) {
             throw new IllegalStateException(
                     "A medical record cannot be created for this appointment status."
             );

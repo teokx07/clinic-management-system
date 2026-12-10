@@ -5,6 +5,7 @@ import com.clinic.management.account.entity.UserAccount;
 import com.clinic.management.appointment.entity.Appointment;
 import com.clinic.management.appointment.repository.AppointmentRepository;
 import com.clinic.management.billing.repository.BillRepository;
+import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.MedicalRecordStatus;
 import com.clinic.management.common.enums.MedicationDecision;
 import com.clinic.management.common.enums.PrescriptionStatus;
@@ -115,6 +116,12 @@ public class PrescriptionService {
                 .equals(doctor.getDoctorId())) {
             throw new EntityNotFoundException(
                     "Appointment not found or not assigned to this doctor"
+            );
+        }
+
+        if (appointment.getStatus() != AppointmentStatus.COMPLETED) {
+            throw new IllegalStateException(
+                    "A prescription can only be created for a completed appointment."
             );
         }
 
