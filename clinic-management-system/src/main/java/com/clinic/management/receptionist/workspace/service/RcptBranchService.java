@@ -72,10 +72,10 @@ public class RcptBranchService {
         return branchRepository.findAll().stream()
                 .filter(b -> kw.isEmpty()
                         || String.valueOf(b.getBranchId()).equals(kw)
-                        || b.getBranchName().toLowerCase(Locale.ROOT).contains(kw)
-                        || b.getCity().toLowerCase(Locale.ROOT).contains(kw)
-                        || b.getState().toLowerCase(Locale.ROOT).contains(kw)
-                        || b.getEmail().toLowerCase(Locale.ROOT).contains(kw))
+                        || (b.getBranchName() != null && b.getBranchName().toLowerCase(Locale.ROOT).contains(kw))
+                        || (b.getCity() != null && b.getCity().toLowerCase(Locale.ROOT).contains(kw))
+                        || (b.getState() != null && b.getState().toLowerCase(Locale.ROOT).contains(kw))
+                        || (b.getEmail() != null && b.getEmail().toLowerCase(Locale.ROOT).contains(kw)))
                 .filter(b -> switch (status == null ? "all" : status) {
                     case "active" -> b.isActive();
                     case "inactive" -> !b.isActive();
@@ -128,7 +128,7 @@ public class RcptBranchService {
             if (lower.contains("email")) {
                 throw new BusinessRuleException("email", m);
             }
-            if (lower.contains("name")) {
+            if (lower.contains("branch name") || lower.contains("this name")) {
                 throw new BusinessRuleException("branchName", m);
             }
             throw new BusinessRuleException(m);

@@ -13,6 +13,7 @@ import com.clinic.management.receptionist.workspace.common.BusinessRuleException
 import com.clinic.management.receptionist.workspace.dto.InventoryForm;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -45,8 +46,8 @@ public class InventoryService {
         LocalDate today = LocalDate.now();
         return call(() -> inventoryService.getBranchInventory(actor)).stream()
                 .filter(i -> k.isEmpty()
-                        || i.getMedicationName().toLowerCase(Locale.ROOT).contains(k)
-                        || i.getBatchNumber().toLowerCase(Locale.ROOT).contains(k)
+                        || (i.getMedicationName() != null && i.getMedicationName().toLowerCase(Locale.ROOT).contains(k))
+                        || (i.getBatchNumber() != null && i.getBatchNumber().toLowerCase(Locale.ROOT).contains(k))
                         || String.valueOf(i.getInventoryId()).equals(k))
                 .filter(i -> !lowStock || i.isLowStock())
                 .filter(i -> "expired".equalsIgnoreCase(expiry) ? isExpired(i)
@@ -89,6 +90,8 @@ public class InventoryService {
                 && !i.getExpiryDate().isAfter(LocalDate.now().plusDays(EXPIRY_WARNING_DAYS));
     }
 
+    /** One transaction: if the stock batch fails, a newly created medicine is rolled back too. */
+    @Transactional
     public MedicationInventoryResponse create(UserAccount actor, InventoryForm f) {
         if (f.getBatchNumber() == null || f.getBatchNumber().isBlank()) {
             throw new BusinessRuleException("batchNumber", "Batch number is required.");
