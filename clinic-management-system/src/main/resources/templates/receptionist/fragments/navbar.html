@@ -3,49 +3,97 @@
 <body>
 
 <!--
-  Receptionist shell: top bar + left sidebar with the nine sections of the Receptionist specification.
+  Receptionist shell, same look as the Doctor / Patient portals: dark sidebar + top bar.
   "requestUri" and "loggedInName" are supplied by SecurityModelAdvice.
 -->
 <div th:fragment="navbar" class="no-print">
-    <header class="topbar">
-        <a class="brand-mark" th:href="@{/receptionist/dashboard}">Clinic<span>123</span></a>
-        <span class="branch-label">Reception workspace</span>
-        <span class="who"><span th:text="${loggedInName}">user</span> <small>/ Receptionist</small></span>
-    </header>
-    <aside class="sidebar">
-        <div class="group">RECEPTION</div>
-        <a class="item" th:href="@{/receptionist/dashboard}"
-           th:classappend="${requestUri != null and (requestUri == '/receptionist' or #strings.startsWith(requestUri, '/receptionist/dashboard'))} ? 'active'">Dashboard</a>
-        <a class="item" th:href="@{/receptionist/doctors}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/doctors')} ? 'active'">Doctors</a>
-        <a class="item" th:href="@{/receptionist/patients}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/patients')} ? 'active'">Patients</a>
-        <a class="item" th:href="@{/receptionist/appointments}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/appointments')} ? 'active'">Appointments</a>
-        <a class="item" th:href="@{/receptionist/reschedules}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/reschedules')} ? 'active'">Reschedules</a>
-        <a class="item" th:href="@{/receptionist/clinical-tests}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/clinical-tests')} ? 'active'">Clinical Tests</a>
-        <a class="item" th:href="@{/receptionist/inventory}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/inventory')} ? 'active'">Inventory</a>
-        <a class="item" th:href="@{/receptionist/billing}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/billing') and !#strings.startsWith(requestUri, '/receptionist/billing/payments')} ? 'active'">Billing</a>
-        <a class="item" th:href="@{/receptionist/billing/payments}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/billing/payments')} ? 'active'">Payments</a>
-        <a class="item" th:href="@{/receptionist/branches}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/branches')} ? 'active'">Branches</a>
-        <div class="group">PHARMACY &amp; ACCOUNT</div>
-        <a class="item" th:href="@{/receptionist/dispensing}"
-           th:classappend="${requestUri != null and requestUri == '/receptionist/dispensing'} ? 'active'">Medication Dispensing</a>
-        <a class="item" th:href="@{/receptionist/dispensing-history}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/dispensing-history')} ? 'active'">Dispensing History</a>
-        <a class="item" th:href="@{/receptionist/profile}"
-           th:classappend="${requestUri != null and #strings.startsWith(requestUri, '/receptionist/profile')} ? 'active'">My Profile</a>
-        <form th:action="@{/logout}" method="post">
-            <input type="hidden" name="_csrf" th:value="${csrfToken}">
-            <button type="submit" class="signout">Sign out</button>
-        </form>
+    <aside class="sidebar" id="rcptSidebar" aria-label="Receptionist Portal Sidebar">
+        <div class="sidebar-header">
+            <a th:href="@{/receptionist/dashboard}" class="sidebar-brand">
+                <span class="sidebar-brand-badge" aria-hidden="true">&#10010;</span>
+                <span>Clinic123</span>
+            </a>
+        </div>
+        <div class="sidebar-role">Receptionist Desk</div>
+        <nav class="sidebar-nav" aria-label="Receptionist navigation">
+        <a class="sidebar-link" th:href="@{/receptionist/dashboard}"
+           th:classappend="${requestUri != null and (requestUri == '/receptionist' or #strings.startsWith(requestUri, '/receptionist/dashboard'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#9635;</span><span>Dashboard</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/doctors}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/doctors'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#129657;</span><span>Doctors</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/appointments}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/appointments'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128197;</span><span>Appointments</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/reschedules}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/reschedules'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128260;</span><span>Reschedules</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/patients}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/patients'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128101;</span><span>Patients &amp; Walk-ins</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/clinical-tests}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/clinical-tests'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#129514;</span><span>Clinical Tests</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/inventory}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/inventory'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128230;</span><span>Medicine Inventory</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/dispensing}"
+           th:classappend="${requestUri != null and (requestUri == '/receptionist/dispensing')} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128138;</span><span>Medication Dispensing</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/dispensing-history}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/dispensing-history'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128203;</span><span>Dispensing History</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/billing}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/billing') and !#strings.startsWith(requestUri, '/receptionist/billing/payments'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128179;</span><span>Billing</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/billing/payments}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/billing/payments'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#129534;</span><span>Payments</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/branches}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/branches'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#127973;</span><span>Branches</span>
+        </a>
+        <a class="sidebar-link" th:href="@{/receptionist/profile}"
+           th:classappend="${requestUri != null and (#strings.startsWith(requestUri, '/receptionist/profile'))} ? 'active'">
+            <span class="ico" aria-hidden="true">&#128100;</span><span>My Profile</span>
+        </a>
+        </nav>
+        <div class="sidebar-footer">
+            <form th:action="@{/logout}" method="post">
+                <input type="hidden" name="_csrf" th:value="${csrfToken}">
+                <button type="submit" class="btn-signout"><span aria-hidden="true">&#8594;</span><span>Sign Out</span></button>
+            </form>
+        </div>
     </aside>
+    <div class="sidebar-backdrop" id="rcptBackdrop"></div>
+
+    <header class="topbar">
+        <div class="d-flex align-items-center">
+            <button type="button" class="mobile-menu-btn" id="rcptMenuBtn" aria-label="Open navigation menu">&#9776;</button>
+            <span class="portal">Receptionist Portal</span>
+        </div>
+        <div class="who">Welcome, <strong th:text="${loggedInName}">user</strong></div>
+    </header>
+
+    <script>
+        (function () {
+            var sb = document.getElementById('rcptSidebar'), bd = document.getElementById('rcptBackdrop'), btn = document.getElementById('rcptMenuBtn');
+            function t(o) { sb.classList.toggle('open', o); bd.classList.toggle('open', o); }
+            btn.addEventListener('click', function () { t(!sb.classList.contains('open')); });
+            bd.addEventListener('click', function () { t(false); });
+        })();
+    </script>
 </div>
 
 </body>
