@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>My Schedule | Clinic123</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+
+<div class="app-shell">
+    <div th:replace="~{fragments/doctor-sidebar :: doctorSidebar}"></div>
+
+    <div class="main-wrapper">
+        <header class="topbar">
+            <div style="display:flex; align-items:center; gap:12px;">
+                <button type="button" class="mobile-menu-btn"
+                        data-sidebar-toggle aria-label="Open navigation menu">
+                    &#9776;
+                </button>
+                <span style="font-weight:600; color:var(--blue-900);">
+                    Doctor Portal
+                </span>
+            </div>
+
+            <div style="font-size:14px; color:var(--text-secondary);">
+                Welcome,
+                <strong style="color:var(--blue-900);"
+                        th:text="${doctor.fullName}">Doctor</strong>
+            </div>
+        </header>
+
+        <main class="content-container">
+
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">My Schedule</h1>
+                    <p class="page-subtitle">
+                        Manage your regular working days and consultation hours.
+                    </p>
+                </div>
+
+                <a th:href="@{/doctor/dashboard}" class="btn btn-outline">
+                    Back to Dashboard
+                </a>
+            </div>
+
+            <div th:if="${successMessage}"
+                 class="alert alert-success"
+                 data-auto-dismiss
+                 role="alert"
+                 th:text="${successMessage}">
+            </div>
+
+            <div th:if="${errorMessage}"
+                 class="alert alert-danger"
+                 role="alert"
+                 th:text="${errorMessage}">
+            </div>
+
+            <!-- Add Schedule -->
+            <section class="card" style="margin-bottom:24px;">
+                <div class="card-header">
+                    <h2 class="card-title">Add Working Hours</h2>
+                </div>
+
+                <form th:action="@{/doctor/schedule/create}" method="post">
+
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="dayOfWeek" class="form-label">
+                                Day of Week *
+                            </label>
+                            <select id="dayOfWeek"
+                                    name="dayOfWeek"
+                                    class="form-control"
+                                    required>
+                                <option value="">Select a day</option>
+                                <option th:each="day : ${daysOfWeek}"
+                                        th:value="${day}"
+                                        th:text="${day}">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="startTime" class="form-label">
+                                Start Time *
+                            </label>
+                            <input type="time"
+                                   id="startTime"
+                                   name="startTime"
+                                   class="form-control"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="endTime" class="form-label">
+                                End Time *
+                            </label>
+                            <input type="time"
+                                   id="endTime"
+                                   name="endTime"
+                                   class="form-control"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="effectiveFrom" class="form-label">
+                                Effective From *
+                            </label>
+                            <input type="date"
+                                   id="effectiveFrom"
+                                   name="effectiveFrom"
+                                   class="form-control"
+                                   required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="effectiveUntil" class="form-label">
+                                Effective Until
+                            </label>
+                            <input type="date"
+                                   id="effectiveUntil"
+                                   name="effectiveUntil"
+                                   class="form-control">
+                            <small style="color:var(--text-muted);">
+                                Leave blank if there is no planned end date.
+                            </small>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">
+                        Add Schedule
+                    </button>
+                </form>
+            </section>
+
+            <!-- Existing Schedules -->
+            <section class="card">
+                <div class="card-header">
+                    <h2 class="card-title">My Working Hours</h2>
+                </div>
+
+                <div th:if="${#lists.isEmpty(schedules)}"
+                     class="alert alert-info"
+                     style="margin-bottom:0;">
+                    You haven't added any working hours yet.
+                </div>
+
+                <div th:if="${!#lists.isEmpty(schedules)}"
+                     style="display:flex; flex-direction:column; gap:20px;">
+
+                    <div th:each="schedule : ${schedules}"
+                         style="border:1px solid var(--border-color); border-radius:10px; padding:18px;">
+
+                        <div style="display:flex; justify-content:space-between;
+                                    align-items:center; gap:12px; flex-wrap:wrap;
+                                    margin-bottom:16px;">
+
+                            <div>
+                                <h3 style="margin:0 0 6px; color:var(--blue-900);"
+                                    th:text="${schedule.dayOfWeek}">
+                                    MONDAY
+                                </h3>
+
+                                <span th:if="${schedule.active}"
+                                      class="badge badge-green">Active</span>
+
+                                <span th:unless="${schedule.active}"
+                                      class="badge">Inactive</span>
+                            </div>
+
+                            <div style="font-size:14px; color:var(--text-secondary);">
+                                <strong th:text="${schedule.startTime}">09:00</strong>
+                                –
+                                <strong th:text="${schedule.endTime}">17:00</strong>
+                            </div>
+                        </div>
+
+                        <p style="font-size:13px; color:var(--text-secondary);">
+                            Effective:
+                            <span th:text="${schedule.effectiveFrom}"></span>
+                            –
+                            <span th:if="${schedule.effectiveUntil != null}"
+                                  th:text="${schedule.effectiveUntil}"></span>
+                            <span th:if="${schedule.effectiveUntil == null}">
+                                No end date
+                            </span>
+                        </p>
+
+                        <!-- Edit active schedule -->
+                        <details th:if="${schedule.active}"
+                                 style="margin-top:14px;">
+
+                            <summary style="cursor:pointer; color:var(--blue-900);
+                                            font-weight:600; margin-bottom:14px;">
+                                Edit Working Hours
+                            </summary>
+
+                            <form th:action="@{/doctor/schedule/{id}/update(id=${schedule.scheduleId})}"
+                                  method="post">
+
+                                <div class="form-grid">
+                                    <div class="form-group">
+                                        <label class="form-label">Day of Week</label>
+                                        <select name="dayOfWeek"
+                                                class="form-control"
+                                                required>
+                                            <option th:each="day : ${daysOfWeek}"
+                                                    th:value="${day}"
+                                                    th:text="${day}"
+                                                    th:selected="${day == schedule.dayOfWeek}">
+                                            </option>
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Start Time</label>
+                                        <input type="time"
+                                               name="startTime"
+                                               class="form-control"
+                                               th:value="${schedule.startTime}"
+                                               required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">End Time</label>
+                                        <input type="time"
+                                               name="endTime"
+                                               class="form-control"
+                                               th:value="${schedule.endTime}"
+                                               required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Effective From</label>
+                                        <input type="date"
+                                               name="effectiveFrom"
+                                               class="form-control"
+                                               th:value="${schedule.effectiveFrom}"
+                                               required>
+                                    </div>
+
+                                    <div class="form-group">
+                                        <label class="form-label">Effective Until</label>
+                                        <input type="date"
+                                               name="effectiveUntil"
+                                               class="form-control"
+                                               th:value="${schedule.effectiveUntil}">
+                                    </div>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    Save Changes
+                                </button>
+                            </form>
+                        </details>
+
+                        <!-- Deactivate -->
+                        <form th:if="${schedule.active}"
+                              th:action="@{/doctor/schedule/{id}/deactivate(id=${schedule.scheduleId})}"
+                              method="post"
+                              style="margin-top:12px;">
+
+                            <button type="submit"
+                                    class="btn btn-outline"
+                                    onclick="return confirm('Deactivate this schedule?');">
+                                Deactivate
+                            </button>
+                        </form>
+
+                        <!-- Reactivate -->
+                        <form th:unless="${schedule.active}"
+                              th:action="@{/doctor/schedule/{id}/reactivate(id=${schedule.scheduleId})}"
+                              method="post"
+                              style="margin-top:12px;">
+
+                            <button type="submit" class="btn btn-primary">
+                                Reactivate
+                            </button>
+                        </form>
+
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+</div>
+
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>

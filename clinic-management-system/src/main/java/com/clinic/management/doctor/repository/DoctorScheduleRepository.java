@@ -20,4 +20,8 @@ public interface DoctorScheduleRepository
             Long doctorId,
             ClinicDayOfWeek dayOfWeek
     );
+
+    List<DoctorSchedule> findAllByDoctorDoctorId(
+            Long doctorId
+    );
 }

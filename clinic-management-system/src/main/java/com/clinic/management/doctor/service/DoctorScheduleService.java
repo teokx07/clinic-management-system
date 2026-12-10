@@ -135,6 +135,97 @@ public class DoctorScheduleService {
         doctorScheduleRepository.save(schedule);
     }
 
+    // ==================== DOCTOR SELF-SERVICE ====================
+
+    @Transactional(readOnly = true)
+    public List<DoctorScheduleResponse> getMySchedules(Long doctorId) {
+        findActiveDoctor(doctorId);
+
+        return doctorScheduleRepository
+                .findAllByDoctorDoctorId(doctorId)
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    public DoctorScheduleResponse createMySchedule(
+            Long doctorId,
+            DoctorScheduleRequest request
+    ) {
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Schedule information is required."
+            );
+        }
+
+        DoctorScheduleRequest securedRequest = new DoctorScheduleRequest(
+                doctorId,
+                request.dayOfWeek(),
+                request.startTime(),
+                request.endTime(),
+                request.effectiveFrom(),
+                request.effectiveUntil()
+        );
+
+        return createSchedule(securedRequest);
+    }
+
+    public DoctorScheduleResponse updateMySchedule(
+            Long doctorId,
+            Long scheduleId,
+            DoctorScheduleRequest request
+    ) {
+        DoctorSchedule schedule = findOwnedSchedule(doctorId, scheduleId);
+
+        if (request == null) {
+            throw new IllegalArgumentException(
+                    "Schedule information is required."
+            );
+        }
+
+        DoctorScheduleRequest securedRequest = new DoctorScheduleRequest(
+                doctorId,
+                request.dayOfWeek(),
+                request.startTime(),
+                request.endTime(),
+                request.effectiveFrom(),
+                request.effectiveUntil()
+        );
+
+        return updateSchedule(
+                schedule.getDoctorScheduleId(),
+                securedRequest
+        );
+    }
+
+    public void deactivateMySchedule(Long doctorId, Long scheduleId) {
+        findOwnedSchedule(doctorId, scheduleId);
+        deactivateSchedule(scheduleId);
+    }
+
+    public void reactivateMySchedule(Long doctorId, Long scheduleId) {
+        findOwnedSchedule(doctorId, scheduleId);
+        reactivateSchedule(scheduleId);
+    }
+
+    // ==================== OWNERSHIP VALIDATION ====================
+    private DoctorSchedule findOwnedSchedule(
+            Long doctorId,
+            Long scheduleId
+    ) {
+        findActiveDoctor(doctorId);
+
+        DoctorSchedule schedule = findSchedule(scheduleId);
+
+        if (!schedule.getDoctor().getDoctorId().equals(doctorId)) {
+            throw new IllegalArgumentException(
+                    "You are not authorized to manage this schedule."
+            );
+        }
+
+        return schedule;
+    }
+
     private void validateRequest(DoctorScheduleRequest request) {
         if (request == null) {
             throw new IllegalArgumentException(
