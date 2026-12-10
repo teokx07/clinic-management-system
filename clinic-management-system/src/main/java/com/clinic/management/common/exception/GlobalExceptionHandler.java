@@ -6,6 +6,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -238,6 +240,43 @@ public class GlobalExceptionHandler {
         return buildErrorResponse(
                 HttpStatus.FORBIDDEN,
                 "You do not have permission to perform this action.",
+                request
+        );
+    }
+
+    @ExceptionHandler(PessimisticLockingFailureException.class)
+    public Object handlePessimisticLockingFailure(
+            PessimisticLockingFailureException ex,
+            HttpServletRequest request
+    ) {
+        log.warn(
+                "Database lock conflict while processing request: {} {}",
+                request.getMethod(),
+                request.getRequestURI()
+        );
+
+        return buildErrorResponse(
+                HttpStatus.CONFLICT,
+                "Another request is currently updating this data. Please try again.",
+                request
+        );
+    }
+
+    @ExceptionHandler(TransientDataAccessException.class)
+    public Object handleTransientDataAccessException(
+            TransientDataAccessException ex,
+            HttpServletRequest request
+    ) {
+        log.error(
+                "Temporary database error while processing request: {} {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                ex
+        );
+
+        return buildErrorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "The database is temporarily unavailable. Please try again later.",
                 request
         );
     }
