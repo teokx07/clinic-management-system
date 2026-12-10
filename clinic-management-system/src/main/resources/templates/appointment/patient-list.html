@@ -84,19 +84,78 @@
                             </td>
                             <td th:text="${appointment.reason}"></td>
                             <td>
-                                <form th:if="${appointment.status.name() == 'CONFIRMED'}"
-                                      th:action="@{/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}"
-                                      method="post"
-                                      style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
-                                    <input name="reason"
-                                           class="form-control"
-                                           style="min-width:150px; padding:6px 10px; font-size:13px;"
-                                           placeholder="Cancellation reason"
-                                           aria-label="Cancellation reason"
-                                           maxlength="500"
-                                           required>
-                                    <button type="submit" class="btn btn-danger btn-sm">Cancel</button>
-                                </form>
+                                <div th:if="${appointment.status.name() == 'CONFIRMED'}"
+                                     style="display:flex; flex-direction:column; gap:10px;">
+
+                                    <!-- Reschedule Form -->
+                                    <details>
+                                        <summary class="btn btn-outline btn-sm"
+                                                 style="cursor:pointer; text-align:center;">
+                                            Reschedule
+                                        </summary>
+
+                                        <form th:action="@{/patient/appointments/{id}/reschedule(id=${appointment.appointmentId})}"
+                                              method="post"
+                                              style="display:flex; flex-direction:column; gap:8px; min-width:210px; margin-top:10px;">
+
+                                            <label class="form-label">New Date</label>
+                                            <input type="date"
+                                                   name="appointmentDate"
+                                                   class="form-control"
+                                                   th:value="${appointment.appointmentDate}"
+                                                   required>
+
+                                            <label class="form-label">New Start Time</label>
+                                            <input type="time"
+                                                   name="startTime"
+                                                   class="form-control"
+                                                   th:value="${appointment.startTime}"
+                                                   step="900"
+                                                   required>
+
+                                            <label class="form-label">Visit Type</label>
+                                            <select name="visitType"
+                                                    class="form-control"
+                                                    required>
+                                                <option th:each="type : ${visitTypes}"
+                                                        th:value="${type}"
+                                                        th:text="${type}"
+                                                        th:selected="${type == appointment.visitType}">
+                                                </option>
+                                            </select>
+
+                                            <label class="form-label">Reason (Optional)</label>
+                                            <input type="text"
+                                                   name="reason"
+                                                   class="form-control"
+                                                   maxlength="500"
+                                                   placeholder="Reason for rescheduling">
+
+                                            <button type="submit" class="btn btn-primary btn-sm">
+                                                Confirm Reschedule
+                                            </button>
+                                        </form>
+                                    </details>
+
+                                    <!-- Cancellation Form -->
+                                    <form th:action="@{/patient/appointments/{id}/cancel(id=${appointment.appointmentId})}"
+                                          method="post"
+                                          style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+
+                                        <input name="reason"
+                                               class="form-control"
+                                               style="min-width:150px; padding:6px 10px; font-size:13px;"
+                                               placeholder="Cancellation reason"
+                                               aria-label="Cancellation reason"
+                                               maxlength="500"
+                                               required>
+
+                                        <button type="submit" class="btn btn-danger btn-sm">
+                                            Cancel
+                                        </button>
+                                    </form>
+
+                                </div>
                             </td>
                         </tr>
                         </tbody>

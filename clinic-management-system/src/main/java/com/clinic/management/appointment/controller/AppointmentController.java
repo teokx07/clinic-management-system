@@ -1,5 +1,6 @@
 package com.clinic.management.appointment.controller;
 
+import com.clinic.management.appointment.dto.AppointmentRescheduleRequest;
 import com.clinic.management.appointment.dto.AppointmentBookingRequest;
 import com.clinic.management.appointment.dto.AppointmentResponse;
 import com.clinic.management.appointment.service.AppointmentService;
@@ -28,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -69,6 +71,7 @@ public class AppointmentController {
                 .toList();
 
         model.addAttribute("upcomingAppointments", upcoming);
+        model.addAttribute("visitTypes", AppointmentVisitType.values());
         model.addAttribute("pastAppointments", appointments.stream()
                 .filter(item -> !upcoming.contains(item)).toList());
         model.addAttribute("currentDateTime", now);
@@ -133,6 +136,49 @@ public class AppointmentController {
             model.addAttribute("visitTypes", AppointmentVisitType.values());
             return "appointment/patient-booking";
         }
+    }
+
+    @PostMapping("/patient/appointments/{appointmentId}/reschedule")
+    public String rescheduleAppointment(
+            @PathVariable Long appointmentId,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            LocalDate appointmentDate,
+            @RequestParam
+            @DateTimeFormat(iso = DateTimeFormat.ISO.TIME)
+            LocalTime startTime,
+            @RequestParam AppointmentVisitType visitType,
+            @RequestParam(required = false) String reason,
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            RedirectAttributes redirectAttributes
+    ) {
+        try {
+            getPatient(userDetails);
+
+            appointmentService.rescheduleAppointment(
+                    appointmentId,
+                    new AppointmentRescheduleRequest(
+                            appointmentDate,
+                            startTime,
+                            visitType,
+                            reason
+                    ),
+                    userDetails.getUserAccount()
+            );
+
+            redirectAttributes.addFlashAttribute(
+                    "successMessage",
+                    "Appointment rescheduled successfully."
+            );
+
+        } catch (RuntimeException exception) {
+            redirectAttributes.addFlashAttribute(
+                    "errorMessage",
+                    exception.getMessage()
+            );
+        }
+
+        return "redirect:/patient/appointments";
     }
 
     @PostMapping("/patient/appointments/{appointmentId}/cancel")
