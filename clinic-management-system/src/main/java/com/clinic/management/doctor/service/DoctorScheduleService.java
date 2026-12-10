@@ -2,6 +2,7 @@ package com.clinic.management.doctor.service;
 
 import com.clinic.management.appointment.repository.AppointmentRepository;
 import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.appointment.service.AppointmentDurations;
 import com.clinic.management.common.enums.AppointmentStatus;
 import com.clinic.management.common.enums.ClinicDayOfWeek;
 import com.clinic.management.doctor.dto.DoctorScheduleRequest;
@@ -260,11 +261,10 @@ public class DoctorScheduleService {
             }
 
             LocalTime appointmentEnd = appointment.getStartTime()
-                    .plusMinutes(
-                            appointment.getVisitType().name().equals("LONG")
-                                    ? 30
-                                    : 15
-                    );
+                    .plusMinutes(switch (appointment.getVisitType()) {
+                        case STANDARD -> AppointmentDurations.STANDARD_DURATION_MINUTES;
+                        case LONG -> AppointmentDurations.LONG_DURATION_MINUTES;
+                    });
 
             boolean wasCovered = isWithinSchedule(
                     appointment,

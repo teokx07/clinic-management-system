@@ -50,8 +50,6 @@ import java.util.List;
 @Transactional
 public class AppointmentService {
 
-    private static final int STANDARD_DURATION_MINUTES = 15;
-    private static final int LONG_DURATION_MINUTES = 30;
     private static final int MINIMUM_BOOKING_LEAD_MINUTES = 10;
     private static final int APPOINTMENT_MODIFICATION_CUTOFF_HOURS = 24;
 
@@ -726,8 +724,8 @@ public class AppointmentService {
                 );
 
         int duration = visitType == AppointmentVisitType.LONG
-                ? LONG_DURATION_MINUTES
-                : STANDARD_DURATION_MINUTES;
+                ? AppointmentDurations.LONG_DURATION_MINUTES
+                : AppointmentDurations.STANDARD_DURATION_MINUTES;
 
         java.util.TreeSet<LocalTime> candidates = new java.util.TreeSet<>();
 
@@ -1327,24 +1325,26 @@ public class AppointmentService {
             );
         }
 
-        int duration = switch (visitType) {
-            case STANDARD -> STANDARD_DURATION_MINUTES;
-            case LONG -> LONG_DURATION_MINUTES;
-        };
-
         if (startTime.getSecond() != 0 || startTime.getNano() != 0) {
             throw new IllegalArgumentException(
                     "Appointment start time cannot contain seconds or nanoseconds."
             );
         }
 
-        if (startTime.plusMinutes(duration).isBefore(startTime)) {
+        int duration = switch (visitType) {
+            case STANDARD -> AppointmentDurations.STANDARD_DURATION_MINUTES;
+            case LONG -> AppointmentDurations.LONG_DURATION_MINUTES;
+        };
+
+        LocalTime endTime = startTime.plusMinutes(duration);
+
+        if (!endTime.isAfter(startTime)) {
             throw new IllegalArgumentException(
                     "Appointment cannot extend beyond midnight."
             );
         }
 
-        return startTime.plusMinutes(duration);
+        return endTime;
     }
 
     private String normalizeReason(String reason) {
