@@ -117,6 +117,14 @@ public class InventoryService {
             throw new BusinessRuleException("medicationId", "Select a medicine, or tick 'New medicine'.");
         }
         CreateMedicationInventoryRequest r = new CreateMedicationInventoryRequest();
+        final Long checkId = medicationId;
+        final String batch = f.getBatchNumber().trim();
+        if (!f.isNewMedication() && call(() -> inventoryService.getBranchInventory(actor)).stream()
+                .anyMatch(i -> checkId.equals(i.getMedicationId())
+                        && batch.equalsIgnoreCase(i.getBatchNumber()))) {
+            throw new BusinessRuleException("batchNumber", "This batch number already exists for this medicine in your "
+                    + "branch. Open the existing batch and edit its quantity instead.");
+        }
         r.setMedicationId(medicationId);
         r.setBatchNumber(f.getBatchNumber().trim());
         r.setExpiryDate(f.getExpiryDate());

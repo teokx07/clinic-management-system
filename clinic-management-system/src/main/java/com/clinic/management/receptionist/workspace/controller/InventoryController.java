@@ -66,6 +66,9 @@ public class InventoryController {
                 return "redirect:/receptionist/inventory/" + i.getInventoryId();
             } catch (BusinessRuleException ex) {
                 FormErrors.reject(result, ex);
+            } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+                FormErrors.reject(result, new BusinessRuleException("batchNumber",
+                        "This batch number already exists for this medicine in your branch."));
             }
         }
         return formView(user, model, null);
