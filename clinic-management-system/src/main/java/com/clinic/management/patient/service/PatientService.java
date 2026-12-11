@@ -399,8 +399,6 @@ public class PatientService {
                 request.dateOfBirth(),
                 request.gender()
         );
-
-        requireText(request.address(), "Address");
     }
 
     private void validateCommonFields(
