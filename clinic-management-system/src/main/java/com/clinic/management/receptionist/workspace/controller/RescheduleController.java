@@ -1,20 +1,19 @@
 package com.clinic.management.receptionist.workspace.controller;
 
+import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.common.enums.AppointmentVisitType;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.common.FormErrors;
 import com.clinic.management.receptionist.workspace.dto.RescheduleForm;
-import com.clinic.management.receptionist.workspace.entity.RescheduleRequest;
-import com.clinic.management.receptionist.workspace.entity.RescheduleStatus;
-import com.clinic.management.receptionist.workspace.security.AuthInterceptor;
 import com.clinic.management.receptionist.workspace.service.RescheduleService;
+import com.clinic.management.security.CustomUserDetails;
 import jakarta.validation.Valid;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-
-import java.util.List;
 
 @Controller
 @RequestMapping("/receptionist/reschedules")
@@ -27,18 +26,9 @@ public class RescheduleController {
     }
 
     @GetMapping
-    public String list(@RequestParam(name = "appointmentId", required = false) Long appointmentId,
-                       @RequestParam(name = "status", required = false, defaultValue = "ALL") String status,
-                       Model model) {
-        try {
-            model.addAttribute("rows", rescheduleService.search(appointmentId, status));
-        } catch (BusinessRuleException ex) {
-            model.addAttribute("rows", List.of());
-            model.addAttribute("error", ex.getMessage());
-        }
+    public String list(@RequestParam(name = "appointmentId", required = false) Long appointmentId, Model model) {
+        model.addAttribute("rows", rescheduleService.search(appointmentId));
         model.addAttribute("appointmentId", appointmentId);
-        model.addAttribute("status", status);
-        model.addAttribute("statuses", RescheduleStatus.values());
         return "receptionist/reschedules/list";
     }
 
@@ -52,24 +42,28 @@ public class RescheduleController {
     public String newForm(@RequestParam(name = "appointmentId", required = false) Long appointmentId, Model model) {
         RescheduleForm form = new RescheduleForm();
         form.setAppointmentId(appointmentId);
+        Appointment a = rescheduleService.findAppointment(appointmentId);
+        form.setVisitType(a != null ? a.getVisitType() : AppointmentVisitType.STANDARD);
         model.addAttribute("form", form);
+        model.addAttribute("visitTypes", AppointmentVisitType.values());
         return "receptionist/reschedules/form";
     }
 
     @PostMapping
-    public String create(@Valid @ModelAttribute("form") RescheduleForm form, BindingResult result,
-                         @SessionAttribute(name = AuthInterceptor.SESSION_STAFF_ID, required = false) Long staffId,
-                         RedirectAttributes ra) {
+    public String create(@AuthenticationPrincipal CustomUserDetails user,
+                         @Valid @ModelAttribute("form") RescheduleForm form, BindingResult result,
+                         Model model, RedirectAttributes ra) {
         if (!result.hasErrors()) {
             try {
-                RescheduleRequest r = rescheduleService.submit(form, staffId);
-                ra.addFlashAttribute("success", "Reschedule request #" + r.getRequestId()
-                        + " submitted. The new time is reserved for 30 minutes while the doctor decides.");
-                return "redirect:/receptionist/reschedules/" + r.getRequestId();
+                rescheduleService.reschedule(user.getUserAccount(), form);
+                ra.addFlashAttribute("success", "Appointment #" + form.getAppointmentId()
+                        + " has been rescheduled. The patient is notified by e-mail.");
+                return "redirect:/receptionist/appointments/" + form.getAppointmentId();
             } catch (BusinessRuleException ex) {
                 FormErrors.reject(result, ex);
             }
         }
+        model.addAttribute("visitTypes", AppointmentVisitType.values());
         return "receptionist/reschedules/form";
     }
 }

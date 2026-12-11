@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{receptionist/fragments/common :: head('Reschedule Request')}"></head>
+<head th:replace="~{receptionist/fragments/common :: head('Reschedule Appointment')}"></head>
 <body class="app">
 <nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
 <div class="container py-4">
     <div th:replace="~{receptionist/fragments/common :: flash}"></div>
-    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Submit reschedule request</h1><div class="d-flex gap-2"></div></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Reschedule appointment</h1><div class="d-flex gap-2"></div></div>
     <div class="card"><div class="card-body">
     <form th:object="${form}" th:action="@{/receptionist/reschedules}" method="post" novalidate>
         <input type="hidden" name="_csrf" th:value="${csrfToken}">
@@ -17,12 +17,12 @@
                 <div class="invalid-feedback" th:errors="*{appointmentId}"></div>
             </div>
             <div class="col-md-4">
-                <label class="form-label" for="proposedDate">Proposed date</label>
+                <label class="form-label" for="proposedDate">New date</label>
                 <input type="date" class="form-control" th:field="*{proposedDate}" th:errorclass="is-invalid" >
                 <div class="invalid-feedback" th:errors="*{proposedDate}"></div>
             </div>
             <div class="col-md-4">
-                <label class="form-label" for="proposedTime">Proposed time</label>
+                <label class="form-label" for="proposedTime">New time</label>
                 <select class="form-select" th:field="*{proposedTime}" th:errorclass="is-invalid">
                     <option value="">-- Select time --</option>
                     <option th:each="m : ${#numbers.sequence(24, 91)}"
@@ -32,6 +32,13 @@
                 </select>
                 <div class="invalid-feedback" th:errors="*{proposedTime}"></div>
             </div>
+            <div class="col-md-4">
+                <label class="form-label" for="visitType">Visit type</label>
+                <select class="form-select" th:field="*{visitType}" th:errorclass="is-invalid">
+                    <option th:each="v : ${visitTypes}" th:value="${v}" th:text="${v}"></option>
+                </select>
+                <div class="invalid-feedback" th:errors="*{visitType}"></div>
+            </div>
             <div class="col-md-12">
                 <label class="form-label" for="reason">Reason for rescheduling</label>
                 <input type="text" class="form-control" th:field="*{reason}" th:errorclass="is-invalid" >
@@ -39,12 +46,12 @@
             </div>
         </div>
         <div class="mt-4 d-flex gap-2">
-            <button type="submit" class="btn btn-primary">Submit request</button>
+            <button type="submit" class="btn btn-primary">Reschedule now</button>
             <a class="btn btn-outline-secondary" th:href="@{/receptionist/reschedules}">Cancel</a>
         </div>
     </form>
     </div></div>
-    <p class="text-muted small mt-2">The visit type of the original appointment is kept. The proposed slot is reserved for 30 minutes while the doctor decides.</p>
+    <p class="text-muted small mt-2">The appointment moves immediately. Same rules as the patient: only CONFIRMED appointments, at least 24 hours before the start, inside the doctor's schedule and the branch hours, with no clash. The patient is notified by e-mail.</p>
 
 </div>
 <script th:replace="~{receptionist/fragments/common :: scripts}"></script>

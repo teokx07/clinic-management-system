@@ -53,11 +53,14 @@ public class RcptBranchService {
     private final BranchOperatingHoursRepository hoursRepository;
     private final BranchService branchService;
     private final AppointmentGateway appointmentGateway;
+    private final com.clinic.management.receptionist.workspace.security.BranchScope scope;
 
     public RcptBranchService(BranchRepository branchRepository,
                              BranchOperatingHoursRepository hoursRepository,
                              BranchService branchService,
-                             AppointmentGateway appointmentGateway) {
+                             AppointmentGateway appointmentGateway,
+                             com.clinic.management.receptionist.workspace.security.BranchScope scope) {
+        this.scope = scope;
         this.branchRepository = branchRepository;
         this.hoursRepository = hoursRepository;
         this.branchService = branchService;
@@ -70,6 +73,7 @@ public class RcptBranchService {
     public List<Branch> search(String keyword, String status) {
         String kw = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
         return branchRepository.findAll().stream()
+                .filter(b -> scope.allows(b.getBranchId()))
                 .filter(b -> kw.isEmpty()
                         || String.valueOf(b.getBranchId()).equals(kw)
                         || (b.getBranchName() != null && b.getBranchName().toLowerCase(Locale.ROOT).contains(kw))
@@ -87,14 +91,17 @@ public class RcptBranchService {
 
     @Transactional(readOnly = true)
     public Branch get(Long id) {
-        return branchRepository.findById(id)
+        Branch b = branchRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Branch not found."));
+        scope.require(b.getBranchId());
+        return b;
     }
 
     /** For drop-down lists in other modules (e.g. the Doctor's assigned branch). */
     @Transactional(readOnly = true)
     public List<BranchOption> findActiveForSelect() {
         return branchRepository.findAll().stream()
+                .filter(b -> scope.allows(b.getBranchId()))
                 .filter(Branch::isActive)
                 .sorted(Comparator.comparing(Branch::getBranchName, String.CASE_INSENSITIVE_ORDER))
                 .map(b -> new BranchOption(b.getBranchId(), b.getBranchName()))
@@ -104,6 +111,7 @@ public class RcptBranchService {
     @Transactional(readOnly = true)
     public List<BranchOption> findAllForSelect() {
         return branchRepository.findAll().stream()
+                .filter(b -> scope.allows(b.getBranchId()))
                 .sorted(Comparator.comparing(Branch::getBranchName, String.CASE_INSENSITIVE_ORDER))
                 .map(b -> new BranchOption(b.getBranchId(), b.getBranchName()))
                 .toList();

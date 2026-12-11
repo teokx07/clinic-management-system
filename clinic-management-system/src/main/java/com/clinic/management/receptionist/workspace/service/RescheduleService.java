@@ -1,118 +1,100 @@
 package com.clinic.management.receptionist.workspace.service;
 
+import com.clinic.management.account.entity.UserAccount;
+import com.clinic.management.appointment.dto.AppointmentRescheduleRequest;
+import com.clinic.management.appointment.dto.AppointmentResponse;
 import com.clinic.management.appointment.entity.Appointment;
+import com.clinic.management.appointment.entity.AppointmentHistory;
 import com.clinic.management.appointment.repository.AppointmentRepository;
-import com.clinic.management.common.enums.AppointmentStatus;
-import com.clinic.management.doctor.entity.Doctor;
-import com.clinic.management.doctor.repository.DoctorRepository;
+import com.clinic.management.appointment.service.AppointmentService;
+import com.clinic.management.common.enums.AppointmentHistoryAction;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.dto.ReceptionViews.RescheduleRow;
 import com.clinic.management.receptionist.workspace.dto.RescheduleForm;
-import com.clinic.management.receptionist.workspace.entity.RescheduleRequest;
-import com.clinic.management.receptionist.workspace.entity.RescheduleStatus;
-import com.clinic.management.receptionist.workspace.repository.RescheduleRequestRepository;
+import com.clinic.management.receptionist.workspace.repository.RcptRescheduleHistoryRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.List;
+import java.util.Locale;
 
+/**
+ * Reschedules work exactly like the patient's: the appointment is moved immediately through the team's
+ * AppointmentService (same 24-hour rule, doctor schedule, branch hours, clash check, history row and
+ * e-mail to the patient). The Reschedules page lists the RESCHEDULED rows of the team's appointment_history.
+ */
 @Service
 public class RescheduleService {
 
-    public static final int RESERVATION_MINUTES = 30;
-
-    private final RescheduleRequestRepository requestRepository;
+    private final AppointmentService appointmentService;
     private final AppointmentRepository appointmentRepository;
-    private final DoctorRepository doctorRepository;
-    private final SlotChecker slotChecker;
+    private final RcptRescheduleHistoryRepository historyRepository;
+    private final com.clinic.management.receptionist.workspace.security.BranchScope scope;
 
-    public RescheduleService(RescheduleRequestRepository requestRepository,
+    public RescheduleService(AppointmentService appointmentService,
                              AppointmentRepository appointmentRepository,
-                             DoctorRepository doctorRepository,
-                             SlotChecker slotChecker) {
-        this.requestRepository = requestRepository;
+                             RcptRescheduleHistoryRepository historyRepository,
+                             com.clinic.management.receptionist.workspace.security.BranchScope scope) {
+        this.scope = scope;
+        this.appointmentService = appointmentService;
         this.appointmentRepository = appointmentRepository;
-        this.doctorRepository = doctorRepository;
-        this.slotChecker = slotChecker;
+        this.historyRepository = historyRepository;
     }
 
     @Transactional(readOnly = true)
-    public List<RescheduleRow> search(Long appointmentId, String status) {
-        boolean all = status == null || status.isBlank() || "ALL".equalsIgnoreCase(status);
-        RescheduleStatus st = null;
-        if (!all) {
-            try {
-                st = RescheduleStatus.valueOf(status.toUpperCase());
-            } catch (IllegalArgumentException ex) {
-                throw new BusinessRuleException("Unknown status: " + status);
-            }
-        }
-        List<RescheduleRequest> list = requestRepository.search(
-                appointmentId == null ? 0 : appointmentId, all,
-                all ? RescheduleStatus.PENDING : st);
-        return list.stream().map(this::row).toList();
+    public List<RescheduleRow> search(Long appointmentId) {
+        return historyRepository.search(AppointmentHistoryAction.RESCHEDULED,
+                appointmentId == null ? 0 : appointmentId).stream()
+                .filter(h -> scope.allows(h.getAppointment().getBranch().getBranchId()))
+                .map(this::row).toList();
     }
 
     @Transactional(readOnly = true)
     public RescheduleRow get(Long id) {
-        return row(requestRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reschedule request not found.")));
+        AppointmentHistory h = historyRepository.findById(id)
+                .filter(x -> x.getActionType() == AppointmentHistoryAction.RESCHEDULED)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reschedule record not found."));
+        scope.require(h.getAppointment().getBranch().getBranchId());
+        return row(h);
     }
 
-    @Transactional
-    public RescheduleRequest submit(RescheduleForm form, Long receptionistId) {
-        if (receptionistId == null) {
-            throw new BusinessRuleException("Your receptionist ID is missing from the session, so the request cannot be recorded.");
-        }
-        Appointment a = appointmentRepository.findById(form.getAppointmentId())
-                .orElseThrow(() -> new BusinessRuleException("appointmentId", "No appointment with ID "
-                        + form.getAppointmentId() + "."));
-        if (a.getStatus() != AppointmentStatus.CONFIRMED) {
-            throw new BusinessRuleException("appointmentId",
-                    "Only CONFIRMED appointments can be rescheduled (this one is " + a.getStatus() + ").");
-        }
-        if (requestRepository.existsByAppointmentIdAndStatus(a.getAppointmentId(), RescheduleStatus.PENDING)) {
-            throw new BusinessRuleException("appointmentId", "This appointment already has a pending reschedule request.");
-        }
-        if (form.getProposedDate().equals(a.getAppointmentDate()) && form.getProposedTime().equals(a.getStartTime())) {
-            throw new BusinessRuleException("proposedTime", "The proposed time is the same as the current appointment.");
-        }
-        LocalDateTime proposed = LocalDateTime.of(form.getProposedDate(), form.getProposedTime());
-        if (!proposed.isAfter(LocalDateTime.now())) {
-            throw new BusinessRuleException("proposedDate", "The proposed date and time must be in the future.");
-        }
+    /** Used to pre-fill the form (current visit type) and show the current slot. */
+    @Transactional(readOnly = true)
+    public Appointment findAppointment(Long id) {
+        return id == null ? null : appointmentRepository.findById(id)
+                .filter(a -> scope.allows(a.getBranch().getBranchId())).orElse(null);
+    }
+
+    public AppointmentResponse reschedule(UserAccount actor, RescheduleForm f) {
         try {
-            slotChecker.requireAvailable(
-                    a.getDoctor().getDoctorId(),
-                    a.getBranch().getBranchId(),
-                    form.getProposedDate(),
-                    form.getProposedTime(),
-                    a.getVisitType(),
-                    a.getAppointmentId());
-        } catch (BusinessRuleException ex) {
-            throw new BusinessRuleException("proposedTime", ex.getMessage());
+            return appointmentService.rescheduleAppointment(f.getAppointmentId(),
+                    new AppointmentRescheduleRequest(f.getProposedDate(), f.getProposedTime(),
+                            f.getVisitType(), f.getReason().trim()),
+                    actor);
+        } catch (EntityNotFoundException | AccessDeniedException ex) {
+            throw new BusinessRuleException("appointmentId", ex.getMessage());
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            String m = ex.getMessage() == null ? "The appointment could not be rescheduled." : ex.getMessage();
+            String lower = m.toLowerCase(Locale.ROOT);
+            if (lower.startsWith("only confirmed") || lower.contains("appointment not found")) {
+                throw new BusinessRuleException("appointmentId", m);
+            }
+            if (lower.contains("24 hours") || lower.contains("inactive")) {
+                throw new BusinessRuleException(m);
+            }
+            if (lower.contains("date")) {
+                throw new BusinessRuleException("proposedDate", m);
+            }
+            throw new BusinessRuleException("proposedTime", m);
         }
-
-        LocalTime endTime = SlotChecker.endTime(form.getProposedTime(), a.getVisitType());
-        RescheduleRequest r = new RescheduleRequest();
-        r.setAppointmentId(a.getAppointmentId());
-        r.setRequestedDate(form.getProposedDate());
-        r.setRequestedStartTime(form.getProposedTime());
-        r.setRequestedEndTime(endTime);
-        r.setReason(form.getReason().trim());
-        r.setStatus(RescheduleStatus.PENDING);
-        return requestRepository.save(r);
     }
 
-    private RescheduleRow row(RescheduleRequest r) {
-        Appointment a = appointmentRepository.findById(r.getAppointmentId()).orElse(null);
-        String patient = a == null ? "-" : a.getPatient().getFullName();
-        String doctor = a == null ? "-" : doctorRepository.findById(a.getDoctor().getDoctorId())
-                .map(Doctor::getFullName).orElse("Doctor #" + a.getDoctor().getDoctorId());
-        return new RescheduleRow(r, a, patient, doctor);
+    private RescheduleRow row(AppointmentHistory h) {
+        Appointment a = h.getAppointment();
+        return new RescheduleRow(h, a, a.getPatient().getFullName(), a.getDoctor().getFullName());
     }
 }

@@ -2,6 +2,7 @@ package com.clinic.management.receptionist.workspace.repository;
 
 import com.clinic.management.receptionist.workspace.dto.PatientForm;
 import com.clinic.management.receptionist.workspace.dto.PatientInfo;
+import com.clinic.management.receptionist.workspace.security.BranchScope;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
@@ -30,21 +31,43 @@ public class PatientJdbcRepository {
             rs.getObject("date_of_birth", LocalDate.class), rs.getString("gender"), rs.getString("address"));
 
     private final JdbcTemplate jdbc;
+    private final BranchScope scope;
 
-    public PatientJdbcRepository(JdbcTemplate jdbc) {
+    public PatientJdbcRepository(JdbcTemplate jdbc, BranchScope scope) {
         this.jdbc = jdbc;
+        this.scope = scope;
     }
+
+    /**
+     * Walk-in patients (no user account) are only visible to the branch that registered them, or to a branch
+     * where they have an appointment. Online patients (with an account) and old walk-ins without a branch
+     * record stay visible everywhere.
+     */
+    private static final String VISIBLE = " AND (user_account_id IS NOT NULL"
+            + " OR NOT EXISTS (SELECT 1 FROM rcpt_walkin_patients w WHERE w.patient_id = patients.patient_id)"
+            + " OR EXISTS (SELECT 1 FROM rcpt_walkin_patients w WHERE w.patient_id = patients.patient_id AND w.branch_id = ?)"
+            + " OR EXISTS (SELECT 1 FROM appointments ap WHERE ap.patient_id = patients.patient_id AND ap.branch_id = ?))";
 
     public List<PatientInfo> search(String keyword) {
         String k = keyword == null ? "" : keyword.trim().toLowerCase();
         String like = "%" + k + "%";
-        return jdbc.query("SELECT " + COLUMNS + " FROM patients WHERE ? = '' OR CAST(patient_id AS CHAR) = ? "
-                        + "OR LOWER(full_name) LIKE ? OR LOWER(email) LIKE ? OR phone LIKE ? ORDER BY patient_id",
-                MAPPER, k, k, like, like, like);
+        Long b = scope.current();
+        String match = "(? = '' OR CAST(patient_id AS CHAR) = ? OR LOWER(full_name) LIKE ? OR LOWER(email) LIKE ? OR phone LIKE ?)";
+        if (b == null) {
+            return jdbc.query("SELECT " + COLUMNS + " FROM patients WHERE " + match + " ORDER BY patient_id",
+                    MAPPER, k, k, like, like, like);
+        }
+        return jdbc.query("SELECT " + COLUMNS + " FROM patients WHERE " + match + VISIBLE + " ORDER BY patient_id",
+                MAPPER, k, k, like, like, like, b, b);
     }
 
     public Optional<PatientInfo> findById(Long id) {
-        return jdbc.query("SELECT " + COLUMNS + " FROM patients WHERE patient_id = ?", MAPPER, id).stream().findFirst();
+        Long b = scope.current();
+        if (b == null) {
+            return jdbc.query("SELECT " + COLUMNS + " FROM patients WHERE patient_id = ?", MAPPER, id).stream().findFirst();
+        }
+        return jdbc.query("SELECT " + COLUMNS + " FROM patients WHERE patient_id = ?" + VISIBLE, MAPPER, id, b, b)
+                .stream().findFirst();
     }
 
     public boolean emailTaken(String email, Long ownId) {
@@ -80,7 +103,11 @@ public class PatientJdbcRepository {
             return ps;
         }, keys);
         Number key = keys.getKey();
-        return key == null ? null : key.longValue();
+        Long id = key == null ? null : key.longValue();
+        if (id != null && scope.current() != null) {
+            jdbc.update("INSERT INTO rcpt_walkin_patients (patient_id, branch_id) VALUES (?, ?)", id, scope.current());
+        }
+        return id;
     }
 
     public void update(Long id, PatientForm f) {

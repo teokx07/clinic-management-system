@@ -11,6 +11,7 @@ import com.clinic.management.doctor.repository.DoctorScheduleRepository;
 import com.clinic.management.doctor.service.DoctorService;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.dto.DoctorForm;
+import com.clinic.management.receptionist.workspace.security.BranchScope;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,13 +29,17 @@ import java.util.List;
 @Service
 public class RcptDoctorService {
 
+    private final BranchScope scope;
+
     private final DoctorRepository doctorRepository;
     private final DoctorScheduleRepository scheduleRepository;
     private final DoctorService doctorService;
     private final AppointmentRepository appointmentRepository;
 
     public RcptDoctorService(DoctorRepository doctorRepository, DoctorScheduleRepository scheduleRepository,
-                             DoctorService doctorService, AppointmentRepository appointmentRepository) {
+                             DoctorService doctorService, AppointmentRepository appointmentRepository,
+                             BranchScope scope) {
+        this.scope = scope;
         this.doctorRepository = doctorRepository;
         this.scheduleRepository = scheduleRepository;
         this.doctorService = doctorService;
@@ -45,6 +50,7 @@ public class RcptDoctorService {
     public List<DoctorResponse> search(String keyword, Long branchId, String status) {
         String k = keyword == null ? "" : keyword.trim().toLowerCase();
         return doctorRepository.findAll().stream()
+                .filter(d -> scope.allows(d.getBranch().getBranchId()))
                 .filter(d -> branchId == null || branchId == 0 || d.getBranch().getBranchId().equals(branchId))
                 .filter(d -> !"active".equalsIgnoreCase(status) || d.isActive())
                 .filter(d -> !"inactive".equalsIgnoreCase(status) || !d.isActive())
@@ -59,7 +65,8 @@ public class RcptDoctorService {
 
     @Transactional(readOnly = true)
     public DoctorResponse get(Long id) {
-        return doctorRepository.findById(id).map(this::toResponse)
+        return doctorRepository.findById(id)
+                .filter(d -> scope.allows(d.getBranch().getBranchId())).map(this::toResponse)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Doctor not found."));
     }
 
@@ -76,6 +83,7 @@ public class RcptDoctorService {
     @Transactional(readOnly = true)
     public List<DoctorResponse> findActive() {
         return doctorRepository.findAll().stream().filter(Doctor::isActive)
+                .filter(d -> scope.allows(d.getBranch().getBranchId()))
                 .sorted(Comparator.comparing(Doctor::getFullName, String.CASE_INSENSITIVE_ORDER))
                 .map(this::toResponse).toList();
     }
@@ -95,7 +103,7 @@ public class RcptDoctorService {
         DoctorResponse current = get(id);
         try {
             return doctorService.updateDoctor(id, new DoctorRequest(
-                    current.userAccountId(), form.getBranchId(), form.getFullName().trim(),
+                    current.userAccountId(), current.branchId(), form.getFullName().trim(),
                     form.getPhone().trim(), form.getQualification().trim(),
                     form.getSpecialisation() == null ? null : form.getSpecialisation().trim()));
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -106,6 +114,7 @@ public class RcptDoctorService {
     /** Returns the number of upcoming CONFIRMED appointments still assigned (shown as a warning on deactivation). */
     @Transactional
     public long setActive(Long id, boolean active) {
+        get(id);
         try {
             if (active) {
                 doctorService.reactivateDoctor(id);

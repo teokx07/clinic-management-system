@@ -11,6 +11,7 @@ import com.clinic.management.receptionist.workspace.common.BusinessRuleException
 import com.clinic.management.receptionist.workspace.common.FormErrors;
 import com.clinic.management.receptionist.workspace.dto.AppointmentForm;
 import com.clinic.management.receptionist.workspace.security.AuthInterceptor;
+import com.clinic.management.receptionist.workspace.security.BranchScope;
 import com.clinic.management.receptionist.workspace.service.RcptAppointmentService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -31,13 +32,16 @@ public class RcptAppointmentController {
     private final RcptAppointmentService appointmentService;
     private final DoctorRepository doctorRepository;
     private final BranchRepository branchRepository;
+    private final BranchScope scope;
 
     public RcptAppointmentController(RcptAppointmentService appointmentService,
                                      DoctorRepository doctorRepository,
-                                     BranchRepository branchRepository) {
+                                     BranchRepository branchRepository,
+                                     BranchScope scope) {
         this.appointmentService = appointmentService;
         this.doctorRepository = doctorRepository;
         this.branchRepository = branchRepository;
+        this.scope = scope;
     }
 
     @GetMapping
@@ -60,8 +64,10 @@ public class RcptAppointmentController {
         }
         model.addAttribute("counts", appointmentService.statusCounts());
         model.addAttribute("statuses", AppointmentStatus.values());
-        model.addAttribute("doctors", doctorRepository.findAll());
-        model.addAttribute("branches", branchRepository.findAll());
+        model.addAttribute("doctors", doctorRepository.findAll().stream()
+                .filter(d -> scope.allows(d.getBranch().getBranchId())).toList());
+        model.addAttribute("branches", branchRepository.findAll().stream()
+                .filter(b -> scope.allows(b.getBranchId())).toList());
         model.addAttribute("appointmentId", appointmentId);
         model.addAttribute("patientId", patientId);
         model.addAttribute("doctorId", doctorId);
@@ -99,7 +105,8 @@ public class RcptAppointmentController {
             model.addAttribute("searched", true);
         }
         model.addAttribute("slots", slots);
-        model.addAttribute("doctors", doctorRepository.findAll().stream().filter(Doctor::isActive).toList());
+        model.addAttribute("doctors", doctorRepository.findAll().stream().filter(Doctor::isActive)
+                .filter(d -> scope.allows(d.getBranch().getBranchId())).toList());
         model.addAttribute("doctorId", doctorId);
         model.addAttribute("date", date);
         model.addAttribute("visitType", visitType);
@@ -157,7 +164,8 @@ public class RcptAppointmentController {
     }
 
     private String formView(Model model) {
-        model.addAttribute("doctors", doctorRepository.findAll().stream().filter(Doctor::isActive).toList());
+        model.addAttribute("doctors", doctorRepository.findAll().stream().filter(Doctor::isActive)
+                .filter(d -> scope.allows(d.getBranch().getBranchId())).toList());
         model.addAttribute("types", AppointmentType.values());
         model.addAttribute("visitTypes", AppointmentVisitType.values());
         return "receptionist/appointments/form";

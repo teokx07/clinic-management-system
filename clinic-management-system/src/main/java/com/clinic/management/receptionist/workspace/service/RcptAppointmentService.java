@@ -13,9 +13,7 @@ import com.clinic.management.patient.repository.PatientRepository;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
 import com.clinic.management.receptionist.workspace.dto.AppointmentForm;
 import com.clinic.management.receptionist.workspace.dto.ReceptionViews.AppointmentRow;
-import com.clinic.management.receptionist.workspace.entity.RescheduleRequest;
-import com.clinic.management.receptionist.workspace.entity.RescheduleStatus;
-import com.clinic.management.receptionist.workspace.repository.RescheduleRequestRepository;
+import com.clinic.management.receptionist.workspace.security.BranchScope;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,21 +33,24 @@ public class RcptAppointmentService {
     private final DoctorRepository doctorRepository;
     private final PatientRepository patientRepository;
     private final UserAccountRepository userAccountRepository;
-    private final RescheduleRequestRepository rescheduleRepository;
     private final SlotChecker slotChecker;
+    private final BranchScope scope;
+    private final com.clinic.management.receptionist.workspace.repository.PatientJdbcRepository visiblePatients;
 
     public RcptAppointmentService(AppointmentRepository appointmentRepository,
                                   DoctorRepository doctorRepository,
                                   PatientRepository patientRepository,
                                   UserAccountRepository userAccountRepository,
-                                  RescheduleRequestRepository rescheduleRepository,
-                                  SlotChecker slotChecker) {
+                                  SlotChecker slotChecker,
+                                  BranchScope scope,
+                                  com.clinic.management.receptionist.workspace.repository.PatientJdbcRepository visiblePatients) {
+        this.visiblePatients = visiblePatients;
         this.appointmentRepository = appointmentRepository;
         this.doctorRepository = doctorRepository;
         this.patientRepository = patientRepository;
         this.userAccountRepository = userAccountRepository;
-        this.rescheduleRepository = rescheduleRepository;
         this.slotChecker = slotChecker;
+        this.scope = scope;
     }
 
     @Transactional(readOnly = true)
@@ -69,6 +70,9 @@ public class RcptAppointmentService {
         if (f.isAfter(t)) {
             throw new BusinessRuleException("The 'from' date must not be after the 'to' date.");
         }
+        if (scope.current() != null) {
+            branchId = scope.current();
+        }
         List<Appointment> list = appointmentRepository.searchForReceptionist(
                 n(appointmentId), n(patientId), n(doctorId), n(branchId),
                 all, all ? AppointmentStatus.CONFIRMED : st, f, t);
@@ -77,8 +81,10 @@ public class RcptAppointmentService {
 
     @Transactional(readOnly = true)
     public Appointment get(Long id) {
-        return appointmentRepository.findById(id)
+        Appointment a = appointmentRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Appointment not found."));
+        scope.require(a.getBranch().getBranchId());
+        return a;
     }
 
     @Transactional(readOnly = true)
@@ -100,7 +106,12 @@ public class RcptAppointmentService {
     public Map<AppointmentStatus, Long> statusCounts() {
         Map<AppointmentStatus, Long> m = new EnumMap<>(AppointmentStatus.class);
         for (AppointmentStatus s : AppointmentStatus.values()) {
-            m.put(s, appointmentRepository.countByStatus(s));
+            m.put(s, 0L);
+        }
+        Long b = scope.current();
+        for (Appointment a : appointmentRepository.searchForReceptionist(0, 0, 0, b == null ? 0 : b, true, null,
+                LocalDate.of(2000, 1, 1), LocalDate.of(2999, 12, 31))) {
+            m.merge(a.getStatus(), 1L, Long::sum);
         }
         return m;
     }
@@ -109,6 +120,7 @@ public class RcptAppointmentService {
     public List<LocalTime> availability(Long doctorId, LocalDate date, AppointmentVisitType visit) {
         Doctor d = doctorRepository.findById(doctorId)
                 .orElseThrow(() -> new BusinessRuleException("The selected doctor does not exist."));
+        scope.require(d.getBranch().getBranchId());
         return slotChecker.freeStarts(doctorId, d.getBranch().getBranchId(), date, visit);
     }
 
@@ -119,6 +131,10 @@ public class RcptAppointmentService {
         }
         UserAccount creator = userAccountRepository.findById(userAccountId)
                 .orElseThrow(() -> new BusinessRuleException("Logged-in account not found."));
+        if (visiblePatients.findById(form.getPatientId()).isEmpty()) {
+            throw new BusinessRuleException("patientId", "No patient with ID " + form.getPatientId()
+                    + " in your branch. Register the patient first (Patient Management).");
+        }
         Patient patient = patientRepository.findById(form.getPatientId())
                 .orElseThrow(() -> new BusinessRuleException("patientId", "No patient with ID " + form.getPatientId()
                         + ". Register the patient first (Patient Management)."));
@@ -129,6 +145,10 @@ public class RcptAppointmentService {
                 .orElseThrow(() -> new BusinessRuleException("doctorId", "The selected doctor does not exist."));
 
         Long branchId = doctor.getBranch().getBranchId();
+        if (!scope.allows(branchId)) {
+            throw new BusinessRuleException("doctorId", "Dr. " + doctor.getFullName()
+                    + " works at another branch. Choose a doctor from your own branch.");
+        }
         form.setBranchId(branchId);
 
         LocalDate date = form.getAppointmentDate();
@@ -166,12 +186,6 @@ public class RcptAppointmentService {
         }
         a.setStatus(AppointmentStatus.CANCELLED);
         appointmentRepository.save(a);
-
-        for (RescheduleRequest r : rescheduleRepository.findByAppointmentIdAndStatus(id, RescheduleStatus.PENDING)) {
-            r.setStatus(RescheduleStatus.REJECTED);
-            r.setReviewedAt(LocalDateTime.now());
-            rescheduleRepository.save(r);
-        }
     }
 
     private static long n(Long v) {

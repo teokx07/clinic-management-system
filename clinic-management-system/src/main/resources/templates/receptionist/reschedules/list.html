@@ -1,42 +1,36 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{receptionist/fragments/common :: head('Reschedule Requests')}"></head>
+<head th:replace="~{receptionist/fragments/common :: head('Reschedules')}"></head>
 <body class="app">
 <nav th:replace="~{receptionist/fragments/navbar :: navbar}"></nav>
 <div class="container py-4">
     <div th:replace="~{receptionist/fragments/common :: flash}"></div>
-    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Reschedule Requests</h1><div class="d-flex gap-2"><a class="btn btn-primary" th:href="@{/receptionist/reschedules/new}">Submit request for a patient</a></div></div>
+    <div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h3 mb-0">Reschedules</h1><div class="d-flex gap-2"><a class="btn btn-primary" th:href="@{/receptionist/reschedules/new}">Reschedule an appointment</a></div></div>
     <form class="card card-body mb-3" method="get" th:action="@{/receptionist/reschedules}">
         <div class="row g-2 align-items-end">
             <div class="col-md-3"><label class="form-label" for="appointmentId">Appointment ID</label>
-                <input type="text" class="form-control" id="appointmentId" name="appointmentId" th:value="${appointmentId}" placeholder=""></div>
-            <div class="col-md-3"><label class="form-label" for="status">Status</label>
-                <select class="form-select" id="status" name="status">
-                    <option value="ALL" th:selected="${status == 'ALL'}">All</option><option th:each="s : ${statuses}" th:value="${s}" th:text="${s}" th:selected="${status == s.name()}"></option>
-                </select></div>
+                <input type="text" class="form-control" id="appointmentId" name="appointmentId" th:value="${appointmentId}"></div>
             <div class="col-md-3 d-flex gap-2"><button type="submit" class="btn btn-outline-primary">Search</button>
                 <a class="btn btn-outline-secondary" th:href="@{/receptionist/reschedules}">Reset</a></div>
         </div>
     </form>
     <div class="card"><div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead><tr><th>ID</th><th>Appointment</th><th>Patient</th><th>Doctor</th><th>Current</th><th>Proposed</th><th>Status</th><th>Requested</th><th></th></tr></thead>
+            <thead><tr><th>ID</th><th>Appointment</th><th>Patient</th><th>Doctor</th><th>From</th><th>To</th><th>Changed at</th><th></th></tr></thead>
             <tbody>
             <tr th:each="r : ${rows}">
-                <td th:text="${r.request.requestId}"></td>
-                <td><a th:href="@{/receptionist/appointments/{id}(id=${r.request.appointmentId})}" th:text="'#' + ${r.request.appointmentId}"></a></td>
+                <td th:text="${r.history.appointmentHistoryId}"></td>
+                <td><a th:href="@{/receptionist/appointments/{id}(id=${r.appointment.appointmentId})}" th:text="'#' + ${r.appointment.appointmentId}"></a></td>
                 <td th:text="${r.patientName}"></td><td th:text="${r.doctorName}"></td>
-                <td th:text="${r.appointment != null} ? ${r.appointment.appointmentDate} + ' ' + ${r.appointment.startTime} : '-'"></td>
-                <td th:text="${r.request.requestedDate} + ' ' + ${r.request.requestedStartTime} + ' - ' + ${r.request.requestedEndTime}"></td>
-                <td><span class="badge" th:classappend="${r.request.status.name() == 'PENDING' ? 'bg-warning text-dark' : r.request.status.name() == 'APPROVED' ? 'bg-success' : r.request.status.name() == 'REJECTED' ? 'bg-danger' : 'bg-secondary'}" th:text="${r.request.status.name()}">x</span></td>
-                <td th:text="${r.request.createdAt != null ? #temporals.format(r.request.createdAt,'yyyy-MM-dd HH:mm') : '-'}"></td>
-                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/reschedules/{id}(id=${r.request.requestId})}">View</a></td>
+                <td th:text="${r.history.oldAppointmentDate} + ' ' + ${r.history.oldStartTime}"></td>
+                <td th:text="${r.history.newAppointmentDate} + ' ' + ${r.history.newStartTime}"></td>
+                <td th:text="${r.history.changedAt != null ? #temporals.format(r.history.changedAt,'yyyy-MM-dd HH:mm') : '-'}"></td>
+                <td class="text-end"><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/reschedules/{id}(id=${r.history.appointmentHistoryId})}">View</a></td>
             </tr>
-            <tr th:if="${#lists.isEmpty(rows)}"><td colspan="9" class="text-center text-muted py-4">Nothing found.</td></tr>
+            <tr th:if="${#lists.isEmpty(rows)}"><td colspan="8" class="text-center text-muted py-4">No reschedules yet.</td></tr>
             </tbody>
         </table>
     </div></div>
-
 </div>
 <script th:replace="~{receptionist/fragments/common :: scripts}"></script>
 </body>

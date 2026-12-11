@@ -14,14 +14,10 @@ import com.clinic.management.doctor.entity.DoctorSchedule;
 import com.clinic.management.doctor.repository.DoctorRepository;
 import com.clinic.management.doctor.repository.DoctorScheduleRepository;
 import com.clinic.management.receptionist.workspace.common.BusinessRuleException;
-import com.clinic.management.receptionist.workspace.entity.RescheduleRequest;
-import com.clinic.management.receptionist.workspace.entity.RescheduleStatus;
-import com.clinic.management.receptionist.workspace.repository.RescheduleRequestRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -36,20 +32,17 @@ public class SlotChecker {
     private final BranchRepository branchRepository;
     private final BranchOperatingHoursRepository hoursRepository;
     private final AppointmentRepository appointmentRepository;
-    private final RescheduleRequestRepository rescheduleRepository;
 
     public SlotChecker(DoctorRepository doctorRepository,
                        DoctorScheduleRepository scheduleRepository,
                        BranchRepository branchRepository,
                        BranchOperatingHoursRepository hoursRepository,
-                       AppointmentRepository appointmentRepository,
-                       RescheduleRequestRepository rescheduleRepository) {
+                       AppointmentRepository appointmentRepository) {
         this.doctorRepository = doctorRepository;
         this.scheduleRepository = scheduleRepository;
         this.branchRepository = branchRepository;
         this.hoursRepository = hoursRepository;
         this.appointmentRepository = appointmentRepository;
-        this.rescheduleRepository = rescheduleRepository;
     }
 
     public static int blocks(AppointmentVisitType type) {
@@ -116,21 +109,6 @@ public class SlotChecker {
             if (overlaps(time, end, a.getStartTime(), endTime(a.getStartTime(), a.getVisitType()))) {
                 throw new BusinessRuleException("The doctor already has an appointment (#" + a.getAppointmentId()
                         + ") at " + a.getStartTime() + " that overlaps this time.");
-            }
-        }
-
-        LocalDateTime cutoff = LocalDateTime.now().minusMinutes(RescheduleService.RESERVATION_MINUTES);
-        List<RescheduleRequest> reservations =
-                rescheduleRepository.findActiveReservations(RescheduleStatus.PENDING, cutoff, date);
-        for (RescheduleRequest r : reservations) {
-            if (r.getAppointmentId().equals(ignoreAppointmentId)) {
-                continue;
-            }
-            Appointment original = appointmentRepository.findById(r.getAppointmentId()).orElse(null);
-            if (original != null && original.getDoctor().getDoctorId().equals(doctorId)
-                    && overlaps(time, end, r.getRequestedStartTime(), r.getRequestedEndTime())) {
-                throw new BusinessRuleException("This time is temporarily reserved for a pending reschedule request (#"
-                        + r.getRequestId() + ").");
             }
         }
     }

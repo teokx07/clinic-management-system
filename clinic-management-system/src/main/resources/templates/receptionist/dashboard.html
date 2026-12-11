@@ -12,7 +12,7 @@
         <div class="col-6 col-lg-3"><a class="stat" th:href="@{/receptionist/appointments}">
             <div class="n" th:text="${todayAppointments}">0</div><div class="l">Appointments today</div></a></div>
         <div class="col-6 col-lg-3"><a class="stat" th:href="@{/receptionist/reschedules}">
-            <div class="n" th:text="${pendingReschedules}">0</div><div class="l">Pending reschedule requests</div></a></div>
+            <div class="n" th:text="${rescheduledToday}">0</div><div class="l">Rescheduled today</div></a></div>
         <div class="col-6 col-lg-3"><a class="stat" th:href="@{/receptionist/billing}">
             <div class="n" th:text="${unpaidBills}">0</div><div class="l">Unpaid bills</div></a></div>
         <div class="col-6 col-lg-3"><a class="stat" th:href="@{/receptionist/inventory}">

@@ -19,8 +19,11 @@ public class PatientManagementService {
 
     private final PatientJdbcRepository patients;
     private final AppointmentRepository appointmentRepository;
+    private final com.clinic.management.receptionist.workspace.security.BranchScope scope;
 
-    public PatientManagementService(PatientJdbcRepository patients, AppointmentRepository appointmentRepository) {
+    public PatientManagementService(PatientJdbcRepository patients, AppointmentRepository appointmentRepository,
+                                    com.clinic.management.receptionist.workspace.security.BranchScope scope) {
+        this.scope = scope;
         this.patients = patients;
         this.appointmentRepository = appointmentRepository;
     }
@@ -37,7 +40,7 @@ public class PatientManagementService {
     @Transactional(readOnly = true)
     public List<Appointment> history(Long patientId) {
         return appointmentRepository.searchForReceptionist(
-                0, patientId, 0, 0, true, null,
+                0, patientId, 0, scope.current() == null ? 0 : scope.current(), true, null,
                 LocalDate.of(2000, 1, 1), LocalDate.of(2999, 12, 31));
     }
 

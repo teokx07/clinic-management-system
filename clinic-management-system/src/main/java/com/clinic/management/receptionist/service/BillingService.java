@@ -58,6 +58,9 @@ public class BillingService {
     private final OrderedTestRepository orderedTestRepository;
     private final ApplicationEventPublisher eventPublisher;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.clinic.management.receptionist.workspace.security.BranchScope scope;
+
     public BillingService(BillRepository billRepository,
                           BillItemRepository billItemRepository,
                           PaymentRepository paymentRepository,
@@ -137,6 +140,9 @@ public class BillingService {
 
         List<BillSummary> result = new ArrayList<>();
         for (Bill bill : bills) {
+            if (!scope.allows(bill.getBranch().getBranchId())) {
+                continue;
+            }
             BigDecimal paid = money(bill.getPaidAmount());
             BigDecimal balance = bill.getPaymentStatus() == BillStatus.CANCELLED
                     ? money(BigDecimal.ZERO)
@@ -150,6 +156,7 @@ public class BillingService {
     public BillDetail getDetail(Long billId) {
         Bill bill = billRepository.findById(billId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bill not found."));
+        scope.require(bill.getBranch().getBranchId());
         return buildDetail(bill);
     }
 
@@ -276,6 +283,9 @@ public class BillingService {
         List<PaymentView> result = new ArrayList<>();
         for (Payment p : payments) {
             Bill b = p.getBill();
+            if (!scope.allows(b.getBranch().getBranchId())) {
+                continue;
+            }
             result.add(new PaymentView(p, b.getBillId(), b.getBillNumber(),
                     b.getPatient().getPatientId(), b.getPatient().getFullName()));
         }
@@ -289,6 +299,7 @@ public class BillingService {
         if (payment.getPaymentStatus() != PaymentStatus.SUCCESS) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "A receipt exists only for successful payments.");
         }
+        scope.require(payment.getBill().getBranch().getBranchId());
         return new Receipt(payment, buildDetail(payment.getBill()));
     }
 
@@ -306,8 +317,10 @@ public class BillingService {
     }
 
     private Bill lockBill(Long billId) {
-        return billRepository.findByBillIdForUpdate(billId)
+        Bill bill = billRepository.findByBillIdForUpdate(billId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Bill not found."));
+        scope.require(bill.getBranch().getBranchId());
+        return bill;
     }
 
     private void assertEditable(Bill bill) {
