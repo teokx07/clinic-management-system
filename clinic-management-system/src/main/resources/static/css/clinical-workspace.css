@@ -179,6 +179,13 @@
 
 .clinical-status.success {
     color: var(--success-txt);
+    font-weight: 600;
+    font-size: 14px;
+    background: #eaf7ee;
+    border: 1px solid #b7e1c1;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-top: 10px;
 }
 
 .test-list {
