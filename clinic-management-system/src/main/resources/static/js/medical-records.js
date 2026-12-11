@@ -114,28 +114,42 @@
                 `/api/doctor/medical-records/appointments/${appointment.value}/versions`
             );
 
-            const draft = records.find(record =>
-                record.current && record.recordStatus === "DRAFT"
-            );
+            const currentRecord = records.find(record => record.current);
 
-            if (draft) {
-                medicalRecordId = draft.medicalRecordId;
+            if (currentRecord) {
+                medicalRecordId = currentRecord.medicalRecordId;
 
                 $("recordForm").elements.namedItem("symptoms").value =
-                    draft.symptoms || "";
+                    currentRecord.symptoms || "";
 
                 $("recordForm").elements.namedItem("diagnosis").value =
-                    draft.diagnosis || "";
+                    currentRecord.diagnosis || "";
 
                 $("recordForm").elements.namedItem("treatmentPlan").value =
-                    draft.treatmentPlan || "";
+                    currentRecord.treatmentPlan || "";
 
                 $("recordForm").elements.namedItem("doctorNotes").value =
-                    draft.doctorNotes || "";
+                    currentRecord.doctorNotes || "";
 
                 $("medicalRecordId").textContent = `#${medicalRecordId}`;
 
-                notify("Existing draft loaded. You can continue editing it.", "success");
+                const isAwaitingResults =
+                    currentRecord.recordStatus === "AWAITING_TEST_RESULTS";
+
+                const saveButton =
+                    $("recordForm").querySelector('button[type="submit"]');
+
+                saveButton.disabled = isAwaitingResults;
+                $("finalizeRecord").disabled = isAwaitingResults;
+
+                if (isAwaitingResults) {
+                    notify(
+                        "Your draft is saved. Waiting for the receptionist to record all clinical test results.",
+                        "success"
+                    );
+                } else {
+                    notify("Existing draft loaded. You can continue editing it.", "success");
+                }
             }
 
         } catch (e) {
