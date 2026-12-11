@@ -56,6 +56,10 @@
         const host = $("orderedTests");
         try {
             const tests = await api(`/api/clinical-tests/appointments/${appointment.value}`);
+            const allTestsReviewed = tests.every(
+                test => test.testStatus === "REVIEWED"
+            );
+            $("finalizeRecord").disabled = !medicalRecordId || !allTestsReviewed;
             host.replaceChildren();
             if (!tests.length) {
                 host.textContent = "No tests have been requested for this appointment.";

@@ -454,16 +454,16 @@ public class OrderedTestService {
                                 medicalRecord.getMedicalRecordId()
                         );
 
-        boolean allResultsRecorded = !tests.isEmpty()
+        boolean allTestsReviewed = !tests.isEmpty()
                 && tests.stream().allMatch(test ->
-                test.getTestStatus() != ClinicalTestStatus.PENDING
+                test.getTestStatus() == ClinicalTestStatus.REVIEWED
         );
 
         boolean wasAwaitingResults =
                 medicalRecord.getRecordStatus()
                         == MedicalRecordStatus.AWAITING_TEST_RESULTS;
 
-        if (allResultsRecorded) {
+        if (allTestsReviewed) {
             medicalRecord.setRecordStatus(MedicalRecordStatus.DRAFT);
             medicalRecordRepository.save(medicalRecord);
 
@@ -475,10 +475,10 @@ public class OrderedTestService {
                         null,
                         "MEDICAL_RECORD",
                         medicalRecord.getMedicalRecordId(),
-                        "All clinical test results received",
+                        "All clinical test results reviewed",
                         "All requested clinical test results for medical record "
                                 + medicalRecord.getMedicalRecordId()
-                                + " have been recorded. You can review the results and complete the medical record.",
+                                + " have been reviewed. You can now complete the medical record.",
                         "CLINICAL_TESTS_COMPLETED",
                         MedicalRecordStatus.AWAITING_TEST_RESULTS.name(),
                         MedicalRecordStatus.DRAFT.name()
