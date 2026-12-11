@@ -214,7 +214,7 @@ public class OrderedTestService {
                 .map(this::toOrderedTestResponse)
                 .toList();
     }
-    
+
     @Transactional(readOnly = true)
     public List<OrderedClinicalTestResponse> getBranchTests(UserAccount actor) {
         Receptionist receptionist = getActiveReceptionist(actor);
@@ -273,6 +273,7 @@ public class OrderedTestService {
         orderedTest.setTestStatus(ClinicalTestStatus.RECORDED);
 
         OrderedTest savedTest = orderedTestRepository.save(orderedTest);
+
 
         notifyDoctorOfResultUpdate(savedTest, receptionist);
         updateMedicalRecordTestStatus(savedTest.getMedicalRecord());
@@ -394,6 +395,8 @@ public class OrderedTestService {
         orderedTest.setTestStatus(ClinicalTestStatus.REVIEWED);
 
         OrderedTest savedTest = orderedTestRepository.save(orderedTest);
+
+        updateMedicalRecordTestStatus(savedTest.getMedicalRecord());
 
         return toOrderedTestResponse(savedTest);
     }
