@@ -53,7 +53,7 @@ public class MedicalRecord {
     private String doctorNotes;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "record_status", nullable = false, length = 20)
+    @Column(name = "record_status", nullable = false, length = 30)
     private MedicalRecordStatus recordStatus = MedicalRecordStatus.DRAFT;
 
     @Enumerated(EnumType.STRING)
@@ -161,9 +161,13 @@ public class MedicalRecord {
         this.recordStatus = recordStatus;
     }
 
-    public MedicationDecision getMedicationDecision() { return medicationDecision; }
+    public MedicationDecision getMedicationDecision() {
+        return medicationDecision;
+    }
 
-    public void setMedicationDecision(MedicationDecision medicationDecision) { this.medicationDecision = medicationDecision; }
+    public void setMedicationDecision(MedicationDecision medicationDecision) {
+        this.medicationDecision = medicationDecision;
+    }
 
     public String getChangeReason() {
         return changeReason;
