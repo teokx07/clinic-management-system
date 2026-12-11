@@ -46,6 +46,7 @@
                 <button type="button" class="btn btn-sm btn-outline-primary" id="addItem">+ Add item</button>
             </div>
             <div class="card-body">
+                <p class="text-muted small mb-2">The consultation fee is set by your branch (Branches page) and is applied automatically. Medicine and test charges are added from Medication Dispensing and the clinical tests.</p>
                 <div class="text-danger small mb-2" th:if="${#fields.hasErrors('items')}" th:errors="*{items}"></div>
                 <div id="itemRows">
                     <div class="row g-2 mb-2 item-row" th:each="item, st : *{items}">

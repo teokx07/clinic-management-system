@@ -75,8 +75,14 @@ public class BillingController {
     public String newForm(@RequestParam(name = "patientId", required = false) Long patientId,
                           @RequestParam(name = "appointmentId", required = false) Long appointmentId,
                           @RequestParam(name = "medicalRecordId", required = false) Long medicalRecordId,
+                          @SessionAttribute(name = AuthInterceptor.SESSION_USER_ACCOUNT, required = false) Long userAccountId,
                           Model model) {
         BillForm form = new BillForm();
+        java.math.BigDecimal fee = billingService.consultationFee(userAccountId);
+        if (fee != null && !form.getItems().isEmpty()) {
+            form.getItems().get(0).setDescription("Consultation");
+            form.getItems().get(0).setUnitPrice(fee);
+        }
         form.setPatientId(patientId);
         form.setAppointmentId(appointmentId);
         form.setMedicalRecordId(medicalRecordId);
@@ -248,7 +254,7 @@ public class BillingController {
     private String billFormView(Model model, boolean creating, Long billId) {
         model.addAttribute("creating", creating);
         model.addAttribute("billId", billId);
-        model.addAttribute("itemTypes", BillItemType.values());
+        model.addAttribute("itemTypes", new BillItemType[]{BillItemType.CONSULTATION});
         return "receptionist/billing/form";
     }
 

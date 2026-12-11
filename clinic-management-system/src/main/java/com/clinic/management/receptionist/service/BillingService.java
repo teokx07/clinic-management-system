@@ -303,6 +303,13 @@ public class BillingService {
         return new Receipt(payment, buildDetail(payment.getBill()));
     }
 
+    /** Consultation fee of the logged-in receptionist's branch (shown pre-filled on the bill form). */
+    @Transactional(readOnly = true)
+    public BigDecimal consultationFee(Long userAccountId) {
+        BigDecimal fee = requireReceptionist(userAccountId).getBranch().getConsultationFee();
+        return fee == null ? null : money(fee);
+    }
+
     private Receptionist requireReceptionist(Long userAccountId) {
         if (userAccountId == null) {
             throw new BusinessRuleException("Missing logged-in receptionist account.");
@@ -340,6 +347,13 @@ public class BillingService {
             throw new BusinessRuleException("Add at least one bill item.");
         }
 
+        for (BillItemForm row : rows) {
+            if (row.getItemType() != com.clinic.management.common.enums.BillItemType.CONSULTATION) {
+                throw new BusinessRuleException("Only CONSULTATION items can be added by hand. Medication items are "
+                        + "added from Medication Dispensing and test items from the ordered clinical tests.");
+            }
+        }
+
         if (!creating) {
             List<BillItem> existing = billItemRepository.findAllByBillBillIdOrderByCreatedAtAsc(bill.getBillId());
             if (!existing.isEmpty()) {
@@ -351,7 +365,11 @@ public class BillingService {
         List<BillItem> newItems = new ArrayList<>();
         BigDecimal subtotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         for (BillItemForm row : rows) {
-            BigDecimal unitPrice = money(row.getUnitPrice());
+            // The consultation fee is set per branch (Branches page), so it is not typed in by hand.
+            BigDecimal unitPrice = row.getItemType() == com.clinic.management.common.enums.BillItemType.CONSULTATION
+                    && bill.getBranch().getConsultationFee() != null
+                    ? money(bill.getBranch().getConsultationFee())
+                    : money(row.getUnitPrice());
             BigDecimal lineSubtotal = unitPrice.multiply(BigDecimal.valueOf(row.getQuantity()))
                     .setScale(2, RoundingMode.HALF_UP);
 
