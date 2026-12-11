@@ -13,10 +13,10 @@
             <thead><tr><th>ID</th><th>Date</th><th>Time</th><th>Doctor</th><th>Branch</th><th>Type</th><th>Visit</th><th>Status</th><th></th></tr></thead>
             <tbody>
             <tr th:each="r : ${history}">
-                <td th:text="${r.appointment.id}"></td><td th:text="${r.appointment.appointmentDate}"></td><td th:text="${r.appointment.appointmentTime}"></td>
+                <td th:text="${r.appointment.appointmentId}"></td><td th:text="${r.appointment.appointmentDate}"></td><td th:text="${r.appointment.startTime}"></td>
                 <td th:text="${r.doctorName}"></td><td th:text="${r.branchName}"></td><td th:text="${r.appointment.appointmentType}"></td><td th:text="${r.appointment.visitType}"></td>
                 <td><span class="badge" th:classappend="${r.appointment.status.name() == 'CONFIRMED' ? 'bg-success' : r.appointment.status.name() == 'PENDING' ? 'bg-warning text-dark' : r.appointment.status.name() == 'COMPLETED' ? 'bg-primary' : r.appointment.status.name() == 'CANCELLED' ? 'bg-secondary' : r.appointment.status.name() == 'REJECTED' ? 'bg-danger' : r.appointment.status.name() == 'NO_SHOW' ? 'bg-dark' : 'bg-secondary'}" th:text="${r.appointment.status.name()}">x</span></td>
-                <td><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/appointments/{id}(id=${r.appointment.id})}">View</a></td>
+                <td><a class="btn btn-sm btn-outline-primary" th:href="@{/receptionist/appointments/{id}(id=${r.appointment.appointmentId})}">View</a></td>
             </tr>
             <tr th:if="${#lists.isEmpty(history)}"><td colspan="9" class="text-center text-muted py-4">Nothing found.</td></tr>
             </tbody>

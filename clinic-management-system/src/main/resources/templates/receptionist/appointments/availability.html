@@ -10,7 +10,7 @@
         <div class="row g-2 align-items-end">
             <div class="col-md-4"><label class="form-label" for="doctorId">Doctor</label>
                 <select class="form-select" id="doctorId" name="doctorId">
-<option value="">Select doctor...</option><option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.fullName} + ' - ' + ${d.specialization}" th:selected="${doctorId != null and doctorId == d.id}"></option>
+<option value="">Select doctor...</option><option th:each="d : ${doctors}" th:value="${d.doctorId}" th:text="${d.fullName} + ' - ' + ${d.specialisation}" th:selected="${doctorId != null and doctorId == d.doctorId}"></option>
                 </select></div>
             <div class="col-md-3"><label class="form-label" for="date">Date</label>
                 <input type="date" class="form-control" id="date" name="date" th:value="${date}" placeholder=""></div>

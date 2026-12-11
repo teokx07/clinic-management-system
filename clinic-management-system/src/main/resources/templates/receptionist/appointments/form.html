@@ -19,7 +19,7 @@
             <div class="col-md-5">
                 <label class="form-label" for="doctorId">Doctor</label>
                 <select class="form-select" th:field="*{doctorId}" th:errorclass="is-invalid">
-<option value="">Select doctor...</option><option th:each="d : ${doctors}" th:value="${d.id}" th:text="${d.fullName} + ' - ' + ${d.specialization}"></option>
+<option value="">Select doctor...</option><option th:each="d : ${doctors}" th:value="${d.doctorId}" th:text="${d.fullName} + ' - ' + ${d.specialisation}"></option>
                 </select>
                 <div class="invalid-feedback" th:errors="*{doctorId}"></div>
             </div>
