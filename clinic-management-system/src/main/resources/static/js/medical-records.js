@@ -139,7 +139,7 @@
                 const saveButton =
                     $("recordForm").querySelector('button[type="submit"]');
 
-                saveButton.disabled = isAwaitingResults;
+                saveButton.disabled = false;
                 $("finalizeRecord").disabled = isAwaitingResults;
 
                 if (isAwaitingResults) {

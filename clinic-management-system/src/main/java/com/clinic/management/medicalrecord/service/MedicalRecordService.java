@@ -86,6 +86,12 @@ public class MedicalRecordService {
             );
         }
 
+        if (isBlank(request.symptoms())) {
+            throw new IllegalArgumentException(
+                    "Symptoms are required to save a medical record."
+            );
+        }
+
         Appointment appointment = appointmentRepository
                 .findByAppointmentIdAndDoctor(
                         request.appointmentId(),
@@ -150,13 +156,19 @@ public class MedicalRecordService {
             );
         }
 
+        if (isBlank(request.symptoms())) {
+            throw new IllegalArgumentException(
+                    "Symptoms are required to save a medical record."
+            );
+        }
+
         MedicalRecord medicalRecord = getCurrentRecord(
                 medicalRecordId,
                 doctor
         );
 
-        if (medicalRecord.getRecordStatus()
-                != MedicalRecordStatus.DRAFT) {
+        if (medicalRecord.getRecordStatus() != MedicalRecordStatus.DRAFT
+                && medicalRecord.getRecordStatus() != MedicalRecordStatus.AWAITING_TEST_RESULTS) {
             throw new IllegalStateException(
                     "Only draft medical records can be updated directly."
             );
@@ -204,9 +216,21 @@ public class MedicalRecordService {
             );
         }
 
+        if (isBlank(medicalRecord.getSymptoms())) {
+            throw new IllegalArgumentException(
+                    "Symptoms are required before finalizing a medical record."
+            );
+        }
+
         if (isBlank(medicalRecord.getDiagnosis())) {
             throw new IllegalArgumentException(
                     "Diagnosis is required before finalizing a medical record."
+            );
+        }
+
+        if (isBlank(medicalRecord.getTreatmentPlan())) {
+            throw new IllegalArgumentException(
+                    "Treatment plan is required before finalizing a medical record."
             );
         }
 
